@@ -9,8 +9,10 @@ import { ConnectionDialog } from '@/components/connection-dialog'
 import { HostKeyDialog } from '@/components/host-key-dialog'
 import { TabBar } from '@/components/tab-bar'
 import { TerminalView } from '@/components/terminal-view'
+import { FilesView } from '@/components/files-view'
+import { wireTransfers } from '@/transfers'
 import { useApp } from '@/store'
-import { useSessions, wireSessionEvents } from '@/sessions'
+import { useSessions, wireSessionEvents, type Tab } from '@/sessions'
 
 export default function App(): React.JSX.Element {
   const phase = useApp((s) => s.phase)
@@ -22,9 +24,11 @@ export default function App(): React.JSX.Element {
     void init()
     const offLock = window.api.vault.onLocked(locked)
     const offSessions = wireSessionEvents()
+    const offTransfers = wireTransfers()
     return () => {
       offLock()
       offSessions()
+      offTransfers()
     }
   }, [init, locked])
 
@@ -60,11 +64,31 @@ function Workspace(): React.JSX.Element {
         <div className="flex min-h-0 flex-1">
           {active === 'home' && <Home />}
           {tabs.map((t) => (
-            <TerminalView key={t.key} tab={t} visible={active === t.key} />
+            <TabContent key={t.key} tab={t} visible={active === t.key} />
           ))}
         </div>
       </div>
       <ConnectionDialog />
+    </>
+  )
+}
+
+function TabContent({ tab, visible }: { tab: Tab; visible: boolean }): React.JSX.Element {
+  const showFiles = visible && tab.view === 'files'
+  return (
+    <>
+      <TerminalView tab={tab} visible={visible && tab.view === 'terminal'} />
+      {tab.filesOpened && (
+        <div className="flex min-w-0 flex-1" hidden={!showFiles}>
+          {tab.status === 'ready' && tab.sessionId ? (
+            <FilesView sessionId={tab.sessionId} />
+          ) : (
+            <p className="m-auto text-sm text-muted-foreground">
+              {tab.status === 'connecting' || tab.status === 'verifying' ? 'Conectando…' : 'Reconecte para ver os arquivos.'}
+            </p>
+          )}
+        </div>
+      )}
     </>
   )
 }

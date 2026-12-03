@@ -9,6 +9,9 @@ export interface Tab {
   sessionId?: string
   status: SessionStatus
   message?: string
+  view: 'terminal' | 'files'
+  // FilesView só monta depois do 1º uso e fica montado (mantém pastas abertas)
+  filesOpened?: boolean
 }
 
 interface State {
@@ -27,7 +30,7 @@ export const useSessions = create<State>((set, get) => ({
   open: (c) => {
     const key = crypto.randomUUID()
     set((s) => ({
-      tabs: [...s.tabs, { key, connId: c.id, title: c.name, status: 'connecting' }],
+      tabs: [...s.tabs, { key, connId: c.id, title: c.name, status: 'connecting', view: 'terminal' }],
       active: key
     }))
   },

@@ -10,7 +10,10 @@ const MESSAGES: Record<ErrorCode, string> = {
   'not-found': 'Item não encontrado.',
   'auth-failed': 'Senha incorreta.',
   corrupt: 'Cofre corrompido ou ilegível.',
-  'newer-schema': 'Este cofre foi criado por uma versão mais nova do ClientSSH.'
+  'newer-schema': 'Este cofre foi criado por uma versão mais nova do ClientSSH.',
+  denied: 'Sem permissão.',
+  failed: 'A operação falhou.',
+  'session-closed': 'A conexão foi encerrada. Reconecte para continuar.'
 }
 
 export const errorMessage = (code: ErrorCode): string => MESSAGES[code]

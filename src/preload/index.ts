@@ -1,6 +1,7 @@
-import { contextBridge, ipcRenderer } from 'electron'
+import { contextBridge, ipcRenderer, webUtils } from 'electron'
 import type { ConnInput, ConnList, Group, Result, VaultStatus } from '../shared/vault'
 import type { HostKeyPrompt, StatusEvent } from '../shared/ssh'
+import type { Direction, Listing, Transfer } from '../shared/files'
 
 function on<T extends unknown[]>(ch: string, cb: (...args: T) => void): () => void {
   const h = (_e: unknown, ...args: unknown[]): void => cb(...(args as T))
@@ -30,6 +31,34 @@ const api = {
     onData: (cb: (id: string, data: Uint8Array) => void): (() => void) => on('ssh:data', cb),
     onStatus: (cb: (e: StatusEvent) => void): (() => void) => on('ssh:status', cb),
     onHostKey: (cb: (p: HostKeyPrompt) => void): (() => void) => on('ssh:hostkey', cb)
+  },
+  local: {
+    home: (): Promise<Result<string>> => ipcRenderer.invoke('local:home'),
+    list: (path: string): Promise<Result<Listing>> => ipcRenderer.invoke('local:list', path),
+    mkdir: (dir: string, name: string): Promise<Result> => ipcRenderer.invoke('local:mkdir', dir, name),
+    rename: (dir: string, from: string, to: string): Promise<Result> =>
+      ipcRenderer.invoke('local:rename', dir, from, to),
+    trash: (dir: string, names: string[]): Promise<Result> => ipcRenderer.invoke('local:trash', dir, names),
+    // Caminho real de um arquivo arrastado do Finder/Explorer
+    pathForFile: (f: File): string => webUtils.getPathForFile(f)
+  },
+  sftp: {
+    home: (id: string): Promise<Result<string>> => ipcRenderer.invoke('sftp:home', id),
+    list: (id: string, path: string): Promise<Result<Listing>> => ipcRenderer.invoke('sftp:list', id, path),
+    mkdir: (id: string, dir: string, name: string): Promise<Result> =>
+      ipcRenderer.invoke('sftp:mkdir', id, dir, name),
+    rename: (id: string, dir: string, from: string, to: string): Promise<Result> =>
+      ipcRenderer.invoke('sftp:rename', id, dir, from, to),
+    rm: (id: string, dir: string, names: string[]): Promise<Result> => ipcRenderer.invoke('sftp:rm', id, dir, names),
+    chmod: (id: string, dir: string, name: string, mode: number): Promise<Result> =>
+      ipcRenderer.invoke('sftp:chmod', id, dir, name, mode)
+  },
+  transfer: {
+    enqueue: (id: string, dir: Direction, fromDir: string, toDir: string, names: string[]): Promise<Result<string[]>> =>
+      ipcRenderer.invoke('transfer:enqueue', id, dir, fromDir, toDir, names),
+    list: (): Promise<Result<Transfer[]>> => ipcRenderer.invoke('transfer:list'),
+    clear: (): Promise<Result> => ipcRenderer.invoke('transfer:clear'),
+    onUpdate: (cb: (t: Transfer) => void): (() => void) => on('transfer:update', cb)
   },
   openExternal: (url: string): void => ipcRenderer.send('shell:openExternal', url),
   conn: {

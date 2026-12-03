@@ -5,7 +5,7 @@ import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import type { ConnMeta, Group } from '../../../shared/vault'
-import { call, useApp } from '@/store'
+import { ok, useApp } from '@/store'
 import { useSessions } from '@/sessions'
 import { ConfirmDialog } from './confirm-dialog'
 import { GroupDialog } from './group-dialog'
@@ -44,12 +44,12 @@ export function Sidebar(): React.JSX.Element {
 
   async function confirmDelete(): Promise<void> {
     if (!pending) return
-    const r =
+    const done =
       pending.kind === 'conn'
-        ? await call(window.api.conn.delete(pending.item.id))
-        : await call(window.api.conn.deleteGroup(pending.item.id))
+        ? await ok(window.api.conn.delete(pending.item.id))
+        : await ok(window.api.conn.deleteGroup(pending.item.id))
     setPending(null)
-    if (r === undefined) return
+    if (!done) return
     toast.success(pending.kind === 'conn' ? 'Conexão excluída' : 'Grupo excluído')
     await refresh()
   }

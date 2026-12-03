@@ -1,4 +1,4 @@
-import { House, X } from 'lucide-react'
+import { FolderTree, House, SquareTerminal, X } from 'lucide-react'
 import { cn } from 'cn'
 import { useSessions, type Tab } from '@/sessions'
 
@@ -15,6 +15,8 @@ export function TabBar(): React.JSX.Element {
   const active = useSessions((s) => s.active)
   const activate = useSessions((s) => s.activate)
   const close = useSessions((s) => s.close)
+  const patch = useSessions((s) => s.patch)
+  const current = tabs.find((t) => t.key === active)
 
   return (
     <div role="tablist" className="flex h-9 shrink-0 items-stretch overflow-x-auto border-b border-border/60 text-sm">
@@ -59,6 +61,30 @@ export function TabBar(): React.JSX.Element {
           {active === t.key && <span className="absolute inset-x-0 bottom-0 h-px bg-foreground" />}
         </div>
       ))}
+      {current && (
+        <div role="radiogroup" aria-label="Modo da aba" className="ml-auto flex items-center gap-3 px-3">
+          {(
+            [
+              ['terminal', 'Terminal', SquareTerminal],
+              ['files', 'Arquivos', FolderTree]
+            ] as const
+          ).map(([view, label, Icon]) => (
+            <button
+              key={view}
+              role="radio"
+              aria-checked={current.view === view}
+              onClick={() => patch(current.key, { view, filesOpened: current.filesOpened || view === 'files' })}
+              className={cn(
+                'flex items-center gap-1.5 text-xs transition-colors',
+                current.view === view ? 'text-foreground' : 'text-muted-foreground hover:text-foreground'
+              )}
+            >
+              <Icon className="size-4" strokeWidth={1.75} />
+              {label}
+            </button>
+          ))}
+        </div>
+      )}
     </div>
   )
 }

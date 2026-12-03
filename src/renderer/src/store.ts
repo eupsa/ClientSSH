@@ -1,6 +1,6 @@
 import { create } from 'zustand'
 import { toast } from 'sonner'
-import type { ConnMeta, Group, Result } from '../../shared/vault'
+import type { ConnMeta, ErrorCode, Group, Result } from '../../shared/vault'
 import { errorMessage } from './errors'
 
 type Phase = 'loading' | 'setup' | 'locked' | 'unlocked'
@@ -43,10 +43,21 @@ export const useApp = create<State>((set, get) => ({
 }))
 
 // Mostra erro em toast; devolve o valor quando ok.
+// Atenção: p/ operações sem retorno (Result<undefined>) use ok(): o valor é undefined mesmo no sucesso.
 export async function call<T>(p: Promise<Result<T>>): Promise<T | undefined> {
   const r = await p
-  if (r.ok) return r.value
-  if (r.error === 'locked') useApp.getState().locked()
-  toast.error(errorMessage(r.error))
+  return r.ok ? r.value : fail(r.error)
+}
+
+// Operação sem retorno: true no sucesso, false (com toast) no erro.
+export async function ok(p: Promise<Result<unknown>>): Promise<boolean> {
+  const r = await p
+  if (!r.ok) fail(r.error)
+  return r.ok
+}
+
+function fail(error: ErrorCode): undefined {
+  if (error === 'locked') useApp.getState().locked()
+  toast.error(errorMessage(error))
   return undefined
 }

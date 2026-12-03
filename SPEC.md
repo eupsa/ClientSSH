@@ -55,7 +55,7 @@ T5|x|tela desbloqueio + criar senha mestra|I.ui,V4
 T6|x|CRUD conexões + grupos + busca na sidebar|I.ui,I.ipc,V1
 T7|x|sessão SSH: ssh2 + xterm.js em abas, resize, reconectar|C5,C9,I.ipc
 T8|x|host key verify + store|V7
-T9|.|gerenciador SFTP painel duplo, drag entre painéis, fila transferências c/ progresso|I.ui,I.ipc,V10
+T9|x|gerenciador SFTP painel duplo, drag entre painéis, fila transferências c/ progresso|I.ui,I.ipc,V10
 T10|.|SCP upload/download|C8,I.ipc
 T11|.|importar ~/.ssh/config + teste parser|I.sshcfg
 T12|.|exportar/importar .clientssh c/ senha própria + merge/substituir|I.export,V8,V9
@@ -66,3 +66,4 @@ T15|.|tour guiado app inteiro: modal tela cheia pós-setup + driver.js tematizad
 ## §B — bugs
 
 id|date|cause|fix
+B1|2026-12-02|`call()` no renderer devolve `r.value`; em Result<undefined> sucesso = undefined = tratado como erro → excluir conexão/grupo e ops de arquivo não recarregavam a lista|helper `ok()` p/ ops sem retorno; `call()` só p/ ops c/ valor

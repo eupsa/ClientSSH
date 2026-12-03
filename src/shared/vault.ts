@@ -13,6 +13,9 @@ export type ErrorCode =
   | 'auth-failed'
   | 'corrupt'
   | 'newer-schema'
+  | 'denied'
+  | 'failed'
+  | 'session-closed'
 
 export type Result<T = undefined> = { ok: true; value: T } | { ok: false; error: ErrorCode }
 

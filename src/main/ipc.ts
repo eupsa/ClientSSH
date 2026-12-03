@@ -1,11 +1,14 @@
 import { app, dialog, ipcMain, powerMonitor, shell, type BrowserWindow } from 'electron'
 import { readFile, stat } from 'node:fs/promises'
 import { homedir } from 'node:os'
-import { join } from 'node:path'
 import { Vault, VaultError } from './vault.ts'
 import * as conn from './connections.ts'
 import { SshManager } from './ssh.ts'
-import { MIN_PASSWORD, type Result, type VaultStatus } from '../shared/vault'
+import { local, remote } from './files.ts'
+import { TransferQueue } from './transfers.ts'
+import * as paths from './paths.ts'
+import { join, posix } from 'node:path'
+import { MIN_PASSWORD, type ErrorCode, type Result, type VaultStatus } from '../shared/vault'
 
 // Fronteira de confiança: tudo que vem do renderer é validado aqui (SPEC §V10).
 function password(v: unknown): string {
@@ -15,14 +18,26 @@ function password(v: unknown): string {
   return v
 }
 
+// Erros de fs local (string) e SFTP (número do protocolo) → código do app.
+function fsError(e: unknown): ErrorCode | undefined {
+  const code = (e as { code?: string | number })?.code
+  if (code === 'EACCES' || code === 'EPERM' || code === 3) return 'denied'
+  if (code === 'ENOENT' || code === 2) return 'not-found'
+  if (code === 'EEXIST') return 'exists'
+  if (code === 'session-closed') return 'session-closed'
+  return undefined
+}
+
 async function run<T>(fn: () => Promise<T> | T): Promise<Result<T>> {
   try {
     return { ok: true, value: await fn() }
   } catch (e) {
     if (e instanceof VaultError) return { ok: false, error: e.code }
+    const fs = fsError(e)
+    if (fs) return { ok: false, error: fs }
     // Nunca logar a mensagem/objeto: pode carregar dado sensível (V4).
     console.error('ipc: erro inesperado', e instanceof Error ? e.name : typeof e)
-    return { ok: false, error: 'corrupt' }
+    return { ok: false, error: 'failed' }
   }
 }
 
@@ -100,6 +115,7 @@ export function registerVaultIpc(vault: Vault, getWindow: () => BrowserWindow | 
       if (status === 'closed' || status === 'error') {
         hostKeyAnswers.get(id)?.(false)
         hostKeyAnswers.delete(id)
+        transfers.failSession(id)
       }
       send('ssh:status', { sessionId: id, status, message })
     }
@@ -130,6 +146,78 @@ export function registerVaultIpc(vault: Vault, getWindow: () => BrowserWindow | 
     hostKeyAnswers.delete(id)
   })
   app.on('before-quit', () => ssh.closeAll())
+
+  // --- Arquivos (T9). Todo caminho validado em paths.ts (V10); nada de shell. ---
+  const transfers = new TransferQueue({
+    getSftp: (id) => ssh.sftp(id),
+    emit: (t) => send('transfer:update', t)
+  })
+  const sid = (v: unknown): string => {
+    if (!isId(v)) throw new VaultError('invalid-input')
+    return v
+  }
+  const sftpOf = (v: unknown) => ssh.sftp(sid(v))
+
+  ipcMain.handle('local:home', () => run(() => local.home()))
+  ipcMain.handle('local:list', (_e, p: unknown) => run(() => local.list(paths.localPath(p))))
+  ipcMain.handle('local:mkdir', (_e, dir: unknown, name: unknown) =>
+    run(() => local.mkdir(join(paths.localPath(dir), paths.itemName(name))))
+  )
+  ipcMain.handle('local:rename', (_e, dir: unknown, from: unknown, to: unknown) =>
+    run(() => {
+      const d = paths.localPath(dir)
+      return local.rename(join(d, paths.itemName(from)), join(d, paths.itemName(to)))
+    })
+  )
+  // Local vai p/ a lixeira (recuperável), nunca rm definitivo.
+  ipcMain.handle('local:trash', (_e, dir: unknown, names: unknown) =>
+    run(async () => {
+      const d = paths.localPath(dir)
+      for (const n of paths.names(names)) await shell.trashItem(join(d, n))
+    })
+  )
+
+  ipcMain.handle('sftp:home', (_e, id: unknown) => run(async () => remote.home(await sftpOf(id))))
+  ipcMain.handle('sftp:list', (_e, id: unknown, p: unknown) =>
+    run(async () => remote.list(await sftpOf(id), paths.remotePath(p)))
+  )
+  ipcMain.handle('sftp:mkdir', (_e, id: unknown, dir: unknown, name: unknown) =>
+    run(async () => remote.mkdir(await sftpOf(id), posix.join(paths.remotePath(dir), paths.itemName(name))))
+  )
+  ipcMain.handle('sftp:rename', (_e, id: unknown, dir: unknown, from: unknown, to: unknown) =>
+    run(async () => {
+      const d = paths.remotePath(dir)
+      return remote.rename(await sftpOf(id), posix.join(d, paths.itemName(from)), posix.join(d, paths.itemName(to)))
+    })
+  )
+  ipcMain.handle('sftp:rm', (_e, id: unknown, dir: unknown, names: unknown) =>
+    run(async () => {
+      const d = paths.remotePath(dir)
+      const s = await sftpOf(id)
+      for (const n of paths.names(names)) await remote.rm(s, posix.join(d, n))
+    })
+  )
+  ipcMain.handle('sftp:chmod', (_e, id: unknown, dir: unknown, name: unknown, mode: unknown) =>
+    run(async () => {
+      if (typeof mode !== 'number' || !Number.isInteger(mode) || mode < 0 || mode > 0o7777) {
+        throw new VaultError('invalid-input')
+      }
+      return remote.chmod(await sftpOf(id), posix.join(paths.remotePath(dir), paths.itemName(name)), mode)
+    })
+  )
+
+  ipcMain.handle('transfer:enqueue', (_e, id: unknown, dir: unknown, fromDir: unknown, toDir: unknown, names: unknown) =>
+    run(() => {
+      if (dir !== 'download' && dir !== 'upload') throw new VaultError('invalid-input')
+      const [from, to] =
+        dir === 'download'
+          ? [paths.remotePath(fromDir), paths.localPath(toDir)]
+          : [paths.localPath(fromDir), paths.remotePath(toDir)]
+      return transfers.enqueue(sid(id), dir, from, to, paths.names(names))
+    })
+  )
+  ipcMain.handle('transfer:list', () => run(() => transfers.list()))
+  ipcMain.handle('transfer:clear', () => run(() => transfers.clearFinished()))
 
   // Links clicados no terminal abrem no navegador do sistema; só http(s).
   ipcMain.on('shell:openExternal', (_e, url: unknown) => {

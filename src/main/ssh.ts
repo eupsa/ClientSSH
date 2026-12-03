@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto'
-import { Client, type ClientChannel, type ConnectConfig } from 'ssh2'
+import { Client, type ClientChannel, type ConnectConfig, type SFTPWrapper } from 'ssh2'
 import type { Connection } from './vault.ts'
 import { checkHostKey, fingerprint, hostId, keyType } from './hostkey.ts'
 import type { HostKeyPrompt, SessionStatus } from '../shared/ssh'
@@ -18,6 +18,8 @@ interface Session {
   stream?: ClientChannel
   closed: boolean
   rejected?: boolean
+  ready?: boolean
+  sftp?: Promise<SFTPWrapper>
 }
 
 const MAX_DIM = 1000
@@ -103,6 +105,7 @@ export class SshManager {
             return this.close(id)
           }
           s.stream = stream
+          s.ready = true
           status('ready')
           stream.on('data', (d: Buffer) => this.deps.onData(id, d))
           stream.stderr.on('data', (d: Buffer) => this.deps.onData(id, d))
@@ -132,6 +135,15 @@ export class SshManager {
       })
     }
     return id
+  }
+
+  // Canal SFTP na mesma conexão SSH, aberto sob demanda e reaproveitado.
+  sftp(id: string): Promise<SFTPWrapper> {
+    const s = this.sessions.get(id)
+    if (!s?.ready) return Promise.reject(Object.assign(new Error('session-closed'), { code: 'session-closed' }))
+    s.sftp ??= new Promise<SFTPWrapper>((res, rej) => s.client.sftp((err, w) => (err ? rej(err) : res(w))))
+    s.sftp.catch(() => (s.sftp = undefined))
+    return s.sftp
   }
 
   write(id: string, data: string): void {
