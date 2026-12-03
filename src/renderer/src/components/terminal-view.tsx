@@ -1,0 +1,195 @@
+import { useCallback, useEffect, useRef, useState } from 'react'
+import { Terminal } from '@xterm/xterm'
+import { FitAddon } from '@xterm/addon-fit'
+import { SearchAddon } from '@xterm/addon-search'
+import { WebLinksAddon } from '@xterm/addon-web-links'
+import { WebglAddon } from '@xterm/addon-webgl'
+import '@xterm/xterm/css/xterm.css'
+import { ArrowDown, ArrowUp, Loader2, RotateCw, ShieldCheck, X } from 'lucide-react'
+import { Button } from '@/components/ui/button'
+import { Input } from '@/components/ui/input'
+import { errorMessage } from '@/errors'
+import { registerWriter, useSessions, type Tab } from '@/sessions'
+import { TERMINAL_BG, terminalTheme } from '@/terminal-theme'
+
+const FONT = '"Geist Mono Variable", ui-monospace, monospace'
+const isMac = window.api.platform === 'darwin'
+
+export function TerminalView({ tab, visible }: { tab: Tab; visible: boolean }): React.JSX.Element {
+  const host = useRef<HTMLDivElement>(null)
+  const term = useRef<Terminal | null>(null)
+  const fit = useRef<FitAddon | null>(null)
+  const search = useRef<SearchAddon | null>(null)
+  const session = useRef<string | undefined>(undefined)
+  const patch = useSessions((s) => s.patch)
+  const [searching, setSearching] = useState(false)
+  const [query, setQuery] = useState('')
+
+  const connect = useCallback(async () => {
+    const t = term.current
+    if (!t) return
+    patch(tab.key, { status: 'connecting', message: undefined, sessionId: undefined })
+    const r = await window.api.ssh.open(tab.connId, t.cols, t.rows)
+    if (!r.ok) return patch(tab.key, { status: 'error', message: errorMessage(r.error) })
+    session.current = r.value
+    registerWriter(r.value, (d) => t.write(d))
+    patch(tab.key, { sessionId: r.value })
+  }, [tab.key, tab.connId, patch])
+
+  // Cria o xterm uma vez por aba.
+  useEffect(() => {
+    let disposed = false
+    const t = new Terminal({
+      fontFamily: FONT,
+      fontSize: 13,
+      lineHeight: 1.2,
+      cursorBlink: true,
+      scrollback: 10_000,
+      theme: terminalTheme,
+      macOptionIsMeta: true,
+      allowProposedApi: true
+    })
+    const f = new FitAddon()
+    const s = new SearchAddon()
+    t.loadAddon(f)
+    t.loadAddon(s)
+    t.loadAddon(new WebLinksAddon((_e, uri) => window.api.openExternal(uri)))
+    term.current = t
+    fit.current = f
+    search.current = s
+
+    t.onData((d) => session.current && window.api.ssh.write(session.current, d))
+    t.onResize(({ cols, rows }) => session.current && window.api.ssh.resize(session.current, cols, rows))
+
+    // Copiar/colar no Win/Linux: Ctrl+Shift+C/V (Ctrl+C fica p/ o SIGINT). Busca: Cmd/Ctrl+F.
+    t.attachCustomKeyEventHandler((e) => {
+      if (e.type !== 'keydown') return true
+      const mod = isMac ? e.metaKey : e.ctrlKey
+      if (mod && e.key.toLowerCase() === 'f') {
+        setSearching(true)
+        return false
+      }
+      if (!isMac && e.ctrlKey && e.shiftKey && e.code === 'KeyC') {
+        void navigator.clipboard.writeText(t.getSelection())
+        return false
+      }
+      if (!isMac && e.ctrlKey && e.shiftKey && e.code === 'KeyV') {
+        void navigator.clipboard.readText().then((txt) => t.paste(txt))
+        return false
+      }
+      return true
+    })
+
+    // Fonte precisa estar carregada antes de medir células, senão o grid sai torto.
+    void document.fonts.load(`13px ${FONT}`).then(() => {
+      if (disposed || !host.current) return
+      t.open(host.current)
+      try {
+        const gl = new WebglAddon()
+        gl.onContextLoss(() => gl.dispose())
+        t.loadAddon(gl)
+      } catch {
+        // sem WebGL: xterm usa o renderer DOM
+      }
+      f.fit()
+      t.focus()
+      void connect()
+    })
+
+    const ro = new ResizeObserver(() => {
+      if (host.current?.offsetParent) f.fit()
+    })
+    if (host.current) ro.observe(host.current)
+
+    return () => {
+      disposed = true
+      ro.disconnect()
+      t.dispose()
+    }
+    // connect muda só se a aba mudar; o xterm é por aba
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
+
+  useEffect(() => {
+    if (!visible) return
+    requestAnimationFrame(() => {
+      fit.current?.fit()
+      if (!searching) term.current?.focus()
+    })
+  }, [visible, searching])
+
+  function find(next: boolean): void {
+    const opts = { caseSensitive: false, decorations: { matchOverviewRuler: '#facc15', activeMatchColorOverviewRuler: '#fafafa' } }
+    if (next) search.current?.findNext(query, opts)
+    else search.current?.findPrevious(query, opts)
+  }
+
+  const dead = tab.status === 'closed' || tab.status === 'error'
+
+  return (
+    <div className="relative flex-1" style={{ background: TERMINAL_BG }} hidden={!visible}>
+      <div ref={host} className="absolute inset-0 px-3 py-2" />
+
+      {searching && (
+        <div className="absolute top-2 right-3 z-10 flex items-center gap-1 rounded-md border border-border bg-popover p-1 shadow-lg">
+          <Input
+            autoFocus
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter') find(!e.shiftKey)
+              if (e.key === 'Escape') {
+                setSearching(false)
+                search.current?.clearDecorations()
+              }
+            }}
+            placeholder="Buscar no terminal"
+            className="h-7 w-52 text-xs"
+          />
+          <Bare label="Anterior" onClick={() => find(false)}><ArrowUp /></Bare>
+          <Bare label="Próximo" onClick={() => find(true)}><ArrowDown /></Bare>
+          <Bare label="Fechar busca" onClick={() => { setSearching(false); search.current?.clearDecorations() }}><X /></Bare>
+        </div>
+      )}
+
+      {(tab.status === 'connecting' || tab.status === 'verifying') && (
+        <div className="pointer-events-none absolute inset-0 flex items-center justify-center">
+          <span className="flex items-center gap-2 text-sm text-muted-foreground">
+            {tab.status === 'verifying' ? (
+              <ShieldCheck className="size-4" strokeWidth={1.75} />
+            ) : (
+              <Loader2 className="size-4 animate-spin" strokeWidth={1.75} />
+            )}
+            {tab.status === 'verifying' ? 'Verificando chave do servidor…' : 'Conectando…'}
+          </span>
+        </div>
+      )}
+
+      {dead && (
+        <div className="absolute inset-x-0 bottom-0 flex items-center justify-between gap-3 border-t border-border/60 bg-background/90 px-4 py-2.5 backdrop-blur">
+          <span className={tab.status === 'error' ? 'text-sm text-destructive' : 'text-sm text-muted-foreground'}>
+            {tab.message ?? 'Conexão encerrada.'}
+          </span>
+          <Button size="sm" variant="outline" onClick={() => void connect()}>
+            <RotateCw strokeWidth={1.75} />
+            Reconectar
+          </Button>
+        </div>
+      )}
+    </div>
+  )
+}
+
+function Bare({ label, onClick, children }: { label: string; onClick: () => void; children: React.ReactNode }): React.JSX.Element {
+  return (
+    <button
+      type="button"
+      title={label}
+      aria-label={label}
+      onClick={onClick}
+      className="flex size-7 items-center justify-center text-muted-foreground transition-colors hover:text-foreground [&_svg]:size-3.5 [&_svg]:stroke-[1.75]"
+    >
+      {children}
+    </button>
+  )
+}

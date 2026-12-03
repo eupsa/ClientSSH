@@ -26,6 +26,7 @@ App desktop Electron, cliente SSH + SFTP/SCP 100% local. Salva conexões em cofr
 - I.kdf scrypt `N=2^17, r=8, p=1, keylen=32`, `maxmem=256MiB`. Cifra AES-256-GCM.
 - I.sshcfg leitura de `~/.ssh/config`: `Host`, `HostName`, `User`, `Port`, `IdentityFile`. Ignora `Host` c/ wildcard (`*`, `?`, `!`). `Include` ? (v1 ignora, avisa user).
 - I.ipc API tipada exposta via `contextBridge` no preload: `vault.*`, `conn.*`, `ssh.*` (open/write/resize/close), `sftp.*` (list/stat/get/put/mkdir/rename/rm/chmod), `scp.*`, `local.*` (fs local p/ painel esquerdo), `io.export`, `io.import`, `sshcfg.import`.
+- I.tour tour guiado c/ `driver.js` (MIT, sem dep de React). Pergunta em modal tela cheia na 1ª vez após criar cofre; flag `prefs.tourSeen`; reabrível em prefs e ⌘K. Cobre app inteiro: cofre, conexões/grupos, terminal/abas, SFTP, SCP, import ssh config, export/import, prefs, auto-lock.
 - I.ui telas: desbloqueio (senha mestra / criar cofre), sidebar conexões c/ grupos + busca, abas de sessão (terminal | arquivos), gerenciador painel duplo local/remoto c/ fila de transferências, prefs (auto-lock, tema terminal, fonte), paleta ⌘K/Ctrl+K.
 
 ## §V — invariants
@@ -52,14 +53,15 @@ T3|x|cripto: scrypt + AES-256-GCM encode/decode I.vaultfmt + teste round-trip e 
 T4|x|vault: criar/desbloquear/salvar atômico/auto-lock|I.vault,V1,V5,V6,V9
 T5|x|tela desbloqueio + criar senha mestra|I.ui,V4
 T6|x|CRUD conexões + grupos + busca na sidebar|I.ui,I.ipc,V1
-T7|.|sessão SSH: ssh2 + xterm.js em abas, resize, reconectar|C5,C9,I.ipc
-T8|.|host key verify + store|V7
+T7|x|sessão SSH: ssh2 + xterm.js em abas, resize, reconectar|C5,C9,I.ipc
+T8|x|host key verify + store|V7
 T9|.|gerenciador SFTP painel duplo, drag entre painéis, fila transferências c/ progresso|I.ui,I.ipc,V10
 T10|.|SCP upload/download|C8,I.ipc
 T11|.|importar ~/.ssh/config + teste parser|I.sshcfg
 T12|.|exportar/importar .clientssh c/ senha própria + merge/substituir|I.export,V8,V9
 T13|.|paleta ⌘K + prefs (auto-lock, tema/fonte terminal)|I.ui,V5
 T14|.|empacotamento electron-builder mac/win/linux|C2
+T15|.|tour guiado app inteiro: modal tela cheia pós-setup + driver.js tematizado, ícones sem bg|I.tour,V11,V12
 
 ## §B — bugs
 

@@ -1,0 +1,160 @@
+import { randomUUID } from 'node:crypto'
+import { Client, type ClientChannel, type ConnectConfig } from 'ssh2'
+import type { Connection } from './vault.ts'
+import { checkHostKey, fingerprint, hostId, keyType } from './hostkey.ts'
+import type { HostKeyPrompt, SessionStatus } from '../shared/ssh'
+
+export interface SshDeps {
+  getConnection: (id: string) => Connection | undefined
+  knownHosts: () => Record<string, string>
+  saveHostKey: (id: string, fp: string) => Promise<void>
+  askHostKey: (p: HostKeyPrompt) => Promise<boolean>
+  onData: (sessionId: string, data: Uint8Array) => void
+  onStatus: (sessionId: string, status: SessionStatus, message?: string) => void
+}
+
+interface Session {
+  client: Client
+  stream?: ClientChannel
+  closed: boolean
+  rejected?: boolean
+}
+
+const MAX_DIM = 1000
+
+// Traduz erros do ssh2 p/ pt-BR. Nunca repassa a mensagem crua (pode ecoar dados do servidor).
+export function errorText(e: unknown): string {
+  const err = e as { level?: string; code?: string; message?: string }
+  if (err?.level === 'client-authentication') return 'Autenticação falhou. Confira usuário, senha ou chave.'
+  if (err?.code === 'ENOTFOUND' || err?.code === 'EAI_AGAIN') return 'Host não encontrado.'
+  if (err?.code === 'ECONNREFUSED') return 'Conexão recusada pelo servidor.'
+  if (err?.code === 'ETIMEDOUT' || err?.level === 'client-timeout') return 'Tempo esgotado ao conectar.'
+  if (err?.code === 'EHOSTUNREACH' || err?.code === 'ENETUNREACH') return 'Host inacessível.'
+  if (err?.code === 'ECONNRESET') return 'Conexão encerrada pelo servidor.'
+  if (err?.code === 'host-key-rejected') return 'Chave do servidor não confirmada. Conexão cancelada.'
+  const msg = err?.message ?? ''
+  if (/passphrase/i.test(msg)) return 'Passphrase da chave ausente ou incorreta.'
+  if (/privateKey|private key/i.test(msg)) return 'Não foi possível ler a chave privada.'
+  return 'Falha na conexão SSH.'
+}
+
+export class SshManager {
+  private sessions = new Map<string, Session>()
+  private deps: SshDeps
+
+  constructor(deps: SshDeps) {
+    this.deps = deps
+  }
+
+  open(connectionId: string, cols: number, rows: number): string {
+    const c = this.deps.getConnection(connectionId)
+    if (!c) throw new Error('not-found')
+    const id = randomUUID()
+    const client = new Client()
+    const s: Session = { client, closed: false }
+    this.sessions.set(id, s)
+    const status = (st: SessionStatus, msg?: string): void => {
+      if (!s.closed) this.deps.onStatus(id, st, msg)
+    }
+
+    const hid = hostId(c.host, c.port)
+    const config: ConnectConfig = {
+      host: c.host,
+      port: c.port,
+      username: c.username,
+      readyTimeout: 20_000,
+      keepaliveInterval: 15_000,
+      // V7: chave nova pergunta; chave diferente da salva bloqueia até o usuário aceitar.
+      hostVerifier: (key: Buffer, verify: (ok: boolean) => void) => {
+        const fp = fingerprint(key)
+        const known = this.deps.knownHosts()
+        const st = checkHostKey(known, hid, fp)
+        if (st === 'known') return verify(true)
+        status('verifying')
+        this.deps
+          .askHostKey({
+            sessionId: id,
+            host: c.host,
+            port: c.port,
+            keyType: keyType(key),
+            fingerprint: fp,
+            previous: st === 'changed' ? known[hid] : undefined
+          })
+          .then(async (ok) => {
+            // cofre trancado no meio: conecta mesmo assim, só não salva
+            if (ok) await this.deps.saveHostKey(hid, fp).catch(() => {})
+            else s.rejected = true
+            verify(ok)
+          })
+          .catch(() => verify(false))
+      }
+    }
+    if (c.authType === 'password') config.password = c.password
+    else {
+      config.privateKey = c.privateKey
+      if (c.passphrase) config.passphrase = c.passphrase
+    }
+
+    client
+      .on('ready', () => {
+        client.shell({ term: 'xterm-256color', cols: dim(cols, 80), rows: dim(rows, 24) }, (err, stream) => {
+          if (err) {
+            status('error', 'O servidor recusou abrir o terminal.')
+            return this.close(id)
+          }
+          s.stream = stream
+          status('ready')
+          stream.on('data', (d: Buffer) => this.deps.onData(id, d))
+          stream.stderr.on('data', (d: Buffer) => this.deps.onData(id, d))
+          stream.on('close', () => {
+            status('closed', 'Sessão encerrada.')
+            this.close(id)
+          })
+        })
+      })
+      .on('error', (e) => {
+        status('error', s.rejected ? errorText({ code: 'host-key-rejected' }) : errorText(e))
+        this.close(id)
+      })
+      .on('close', () => {
+        status('closed', 'Conexão encerrada.')
+        this.close(id)
+      })
+
+    status('connecting')
+    try {
+      client.connect(config)
+    } catch (e) {
+      // chave ilegível / passphrase errada estouram aqui, síncrono
+      queueMicrotask(() => {
+        status('error', errorText(e))
+        this.close(id)
+      })
+    }
+    return id
+  }
+
+  write(id: string, data: string): void {
+    this.sessions.get(id)?.stream?.write(data)
+  }
+
+  resize(id: string, cols: number, rows: number): void {
+    this.sessions.get(id)?.stream?.setWindow(dim(rows, 24), dim(cols, 80), 0, 0)
+  }
+
+  close(id: string): void {
+    const s = this.sessions.get(id)
+    if (!s) return
+    s.closed = true
+    this.sessions.delete(id)
+    s.client.end()
+  }
+
+  closeAll(): void {
+    for (const id of [...this.sessions.keys()]) this.close(id)
+  }
+}
+
+function dim(n: number, fallback: number): number {
+  return Number.isInteger(n) && n > 0 && n <= MAX_DIM ? n : fallback
+}

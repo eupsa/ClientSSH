@@ -1,0 +1,80 @@
+import { create } from 'zustand'
+import type { ConnMeta } from '../../shared/vault'
+import type { SessionStatus } from '../../shared/ssh'
+
+export interface Tab {
+  key: string
+  connId: string
+  title: string
+  sessionId?: string
+  status: SessionStatus
+  message?: string
+}
+
+interface State {
+  tabs: Tab[]
+  active: string // 'home' ou tab.key
+  open: (c: ConnMeta) => void
+  close: (key: string) => void
+  activate: (key: string) => void
+  patch: (key: string, p: Partial<Tab>) => void
+  bySession: (sessionId: string) => Tab | undefined
+}
+
+export const useSessions = create<State>((set, get) => ({
+  tabs: [],
+  active: 'home',
+  open: (c) => {
+    const key = crypto.randomUUID()
+    set((s) => ({
+      tabs: [...s.tabs, { key, connId: c.id, title: c.name, status: 'connecting' }],
+      active: key
+    }))
+  },
+  close: (key) => {
+    const s = get()
+    const tab = s.tabs.find((t) => t.key === key)
+    if (tab?.sessionId) window.api.ssh.close(tab.sessionId)
+    const idx = s.tabs.findIndex((t) => t.key === key)
+    const tabs = s.tabs.filter((t) => t.key !== key)
+    const active = s.active === key ? (tabs[Math.min(idx, tabs.length - 1)]?.key ?? 'home') : s.active
+    set({ tabs, active })
+  },
+  activate: (active) => set({ active }),
+  patch: (key, p) => set((s) => ({ tabs: s.tabs.map((t) => (t.key === key ? { ...t, ...p } : t)) })),
+  bySession: (id) => get().tabs.find((t) => t.sessionId === id)
+}))
+
+// Dados do terminal não passam pelo store (re-render a cada chunk). Roteia direto p/ o xterm.
+const writers = new Map<string, (d: Uint8Array) => void>()
+const pending = new Map<string, Uint8Array[]>()
+
+export function registerWriter(sessionId: string, w: (d: Uint8Array) => void): () => void {
+  writers.set(sessionId, w)
+  for (const d of pending.get(sessionId) ?? []) w(d)
+  pending.delete(sessionId)
+  return () => writers.delete(sessionId)
+}
+
+export function wireSessionEvents(): () => void {
+  const offData = window.api.ssh.onData((id, data) => {
+    const w = writers.get(id)
+    if (w) return w(data)
+    // chegou antes do xterm registrar; guarda só se a sessão é nossa
+    if (useSessions.getState().bySession(id)) pending.set(id, [...(pending.get(id) ?? []), data])
+  })
+  const offStatus = window.api.ssh.onStatus((e) => {
+    const s = useSessions.getState()
+    const tab = s.bySession(e.sessionId)
+    if (!tab) return
+    s.patch(tab.key, { status: e.status, message: e.message })
+    if (e.status === 'closed' || e.status === 'error') {
+      writers.delete(e.sessionId)
+      pending.delete(e.sessionId)
+    }
+  })
+  return () => {
+    offData()
+    offStatus()
+  }
+}

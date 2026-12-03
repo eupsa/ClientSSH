@@ -6,32 +6,66 @@ import { Titlebar } from '@/components/titlebar'
 import { UnlockScreen } from '@/components/unlock-screen'
 import { Sidebar } from '@/components/sidebar'
 import { ConnectionDialog } from '@/components/connection-dialog'
+import { HostKeyDialog } from '@/components/host-key-dialog'
+import { TabBar } from '@/components/tab-bar'
+import { TerminalView } from '@/components/terminal-view'
 import { useApp } from '@/store'
+import { useSessions, wireSessionEvents } from '@/sessions'
 
 export default function App(): React.JSX.Element {
   const phase = useApp((s) => s.phase)
   const init = useApp((s) => s.init)
   const locked = useApp((s) => s.locked)
+  const hasTabs = useSessions((s) => s.tabs.length > 0)
 
   useEffect(() => {
     void init()
-    return window.api.vault.onLocked(locked)
+    const offLock = window.api.vault.onLocked(locked)
+    const offSessions = wireSessionEvents()
+    return () => {
+      offLock()
+      offSessions()
+    }
   }, [init, locked])
+
+  const isLocked = phase === 'setup' || phase === 'locked'
+  // V5: sessões abertas continuam vivas com o cofre trancado; o workspace fica montado por baixo.
+  const showWorkspace = phase === 'unlocked' || hasTabs
 
   return (
     <div className="flex h-screen flex-col">
       <Titlebar />
-      {phase === 'setup' || phase === 'locked' ? (
-        <UnlockScreen key={phase} mode={phase} />
-      ) : phase === 'unlocked' ? (
-        <div className="flex min-h-0 flex-1">
-          <Sidebar />
-          <Home />
-          <ConnectionDialog />
-        </div>
-      ) : null}
+      <div className="relative flex min-h-0 flex-1">
+        {showWorkspace && <Workspace />}
+        {isLocked && (
+          <div className="absolute inset-0 z-20 flex bg-background">
+            <UnlockScreen key={phase} mode={phase} />
+          </div>
+        )}
+      </div>
+      <HostKeyDialog />
       <Toaster theme="dark" position="bottom-right" richColors />
     </div>
+  )
+}
+
+function Workspace(): React.JSX.Element {
+  const tabs = useSessions((s) => s.tabs)
+  const active = useSessions((s) => s.active)
+  return (
+    <>
+      <Sidebar />
+      <div className="flex min-w-0 flex-1 flex-col">
+        <TabBar />
+        <div className="flex min-h-0 flex-1">
+          {active === 'home' && <Home />}
+          {tabs.map((t) => (
+            <TerminalView key={t.key} tab={t} visible={active === t.key} />
+          ))}
+        </div>
+      </div>
+      <ConnectionDialog />
+    </>
   )
 }
 
@@ -46,7 +80,7 @@ function Home(): React.JSX.Element {
           {count ? `${count} ${count === 1 ? 'conexão salva' : 'conexões salvas'}` : 'Nenhuma conexão ainda'}
         </h1>
         <p className="text-sm text-muted-foreground">
-          {count ? 'Escolha uma conexão na barra lateral para editar.' : 'Crie a primeira para começar.'}
+          {count ? 'Clique numa conexão na barra lateral para abrir o terminal.' : 'Crie a primeira para começar.'}
         </p>
       </div>
       <Button onClick={() => edit(null)}>Nova conexão</Button>

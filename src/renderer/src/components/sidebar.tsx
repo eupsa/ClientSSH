@@ -6,6 +6,7 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import type { ConnMeta, Group } from '../../../shared/vault'
 import { call, useApp } from '@/store'
+import { useSessions } from '@/sessions'
 import { ConfirmDialog } from './confirm-dialog'
 import { GroupDialog } from './group-dialog'
 
@@ -16,6 +17,7 @@ export function Sidebar(): React.JSX.Element {
   const connections = useApp((s) => s.connections)
   const edit = useApp((s) => s.edit)
   const refresh = useApp((s) => s.refresh)
+  const connect = useSessions((s) => s.open)
   const [query, setQuery] = useState('')
   const [collapsed, setCollapsed] = useState<Set<string>>(new Set())
   const [groupDialog, setGroupDialog] = useState<Group | null | undefined>(undefined)
@@ -77,7 +79,7 @@ export function Sidebar(): React.JSX.Element {
 
       <nav className="flex-1 overflow-y-auto px-2 pb-2">
         {root.map((c) => (
-          <ConnRow key={c.id} conn={c} onEdit={() => edit(c)} onDelete={() => setPending({ kind: 'conn', item: c })} />
+          <ConnRow key={c.id} conn={c} onOpen={() => connect(c)} onEdit={() => edit(c)} onDelete={() => setPending({ kind: 'conn', item: c })} />
         ))}
 
         {groups.map((g) => {
@@ -100,7 +102,7 @@ export function Sidebar(): React.JSX.Element {
               </div>
               {open &&
                 items.map((c) => (
-                  <ConnRow key={c.id} conn={c} indent onEdit={() => edit(c)} onDelete={() => setPending({ kind: 'conn', item: c })} />
+                  <ConnRow key={c.id} conn={c} indent onOpen={() => connect(c)} onEdit={() => edit(c)} onDelete={() => setPending({ kind: 'conn', item: c })} />
                 ))}
             </div>
           )
@@ -134,17 +136,19 @@ export function Sidebar(): React.JSX.Element {
 function ConnRow({
   conn,
   indent,
+  onOpen,
   onEdit,
   onDelete
 }: {
   conn: ConnMeta
   indent?: boolean
+  onOpen: () => void
   onEdit: () => void
   onDelete: () => void
 }): React.JSX.Element {
   return (
     <div className={cn('group flex items-center rounded-md pr-1 hover:bg-accent/50', indent && 'pl-4')}>
-      <button onClick={onEdit} className="flex min-w-0 flex-1 items-center gap-2.5 px-2 py-1.5 text-left">
+      <button onClick={onOpen} title="Abrir terminal" className="flex min-w-0 flex-1 items-center gap-2.5 px-2 py-1.5 text-left">
         <Server className="size-4 shrink-0 text-muted-foreground" strokeWidth={1.75} />
         <span className="flex min-w-0 flex-col">
           <span className="truncate text-sm">{conn.name}</span>

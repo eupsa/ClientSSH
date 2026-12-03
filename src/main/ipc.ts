@@ -1,9 +1,10 @@
-import { dialog, ipcMain, powerMonitor, type BrowserWindow } from 'electron'
+import { app, dialog, ipcMain, powerMonitor, shell, type BrowserWindow } from 'electron'
 import { readFile, stat } from 'node:fs/promises'
 import { homedir } from 'node:os'
 import { join } from 'node:path'
 import { Vault, VaultError } from './vault.ts'
 import * as conn from './connections.ts'
+import { SshManager } from './ssh.ts'
 import { MIN_PASSWORD, type Result, type VaultStatus } from '../shared/vault'
 
 // Fronteira de confiança: tudo que vem do renderer é validado aqui (SPEC §V10).
@@ -79,6 +80,66 @@ export function registerVaultIpc(vault: Vault, getWindow: () => BrowserWindow | 
     }
     const r = win ? await dialog.showOpenDialog(win, opts) : await dialog.showOpenDialog(opts)
     return r.canceled ? null : r.filePaths[0]
+  })
+
+  // --- SSH (T7/T8) ---
+  const send = (ch: string, ...args: unknown[]): void => getWindow()?.webContents.send(ch, ...args)
+  const hostKeyAnswers = new Map<string, (ok: boolean) => void>()
+  const ssh = new SshManager({
+    getConnection: (id) => vault.data.connections.find((c) => c.id === id),
+    knownHosts: () => (vault.unlocked ? vault.data.knownHosts : {}),
+    saveHostKey: (id, fp) => vault.update((d) => void (d.knownHosts[id] = fp)),
+    askHostKey: (p) =>
+      new Promise((resolve) => {
+        hostKeyAnswers.set(p.sessionId, resolve)
+        send('ssh:hostkey', p)
+      }),
+    onData: (id, data) => send('ssh:data', id, data),
+    onStatus: (id, status, message) => {
+      // sessão morreu esperando resposta: libera o verify pendente
+      if (status === 'closed' || status === 'error') {
+        hostKeyAnswers.get(id)?.(false)
+        hostKeyAnswers.delete(id)
+      }
+      send('ssh:status', { sessionId: id, status, message })
+    }
+  })
+  const isId = (v: unknown): v is string => typeof v === 'string' && v.length <= 64
+
+  ipcMain.handle('ssh:open', (_e, connId: unknown, cols: unknown, rows: unknown) =>
+    run(() => {
+      if (!isId(connId) || typeof cols !== 'number' || typeof rows !== 'number') {
+        throw new VaultError('invalid-input')
+      }
+      if (!vault.data.connections.some((c) => c.id === connId)) throw new VaultError('not-found')
+      return ssh.open(connId, cols, rows)
+    })
+  )
+  ipcMain.on('ssh:write', (_e, id: unknown, data: unknown) => {
+    if (isId(id) && typeof data === 'string' && data.length <= 1024 * 1024) ssh.write(id, data)
+  })
+  ipcMain.on('ssh:resize', (_e, id: unknown, cols: unknown, rows: unknown) => {
+    if (isId(id) && typeof cols === 'number' && typeof rows === 'number') ssh.resize(id, cols, rows)
+  })
+  ipcMain.on('ssh:close', (_e, id: unknown) => {
+    if (isId(id)) ssh.close(id)
+  })
+  ipcMain.on('ssh:hostkeyAnswer', (_e, id: unknown, ok: unknown) => {
+    if (!isId(id)) return
+    hostKeyAnswers.get(id)?.(ok === true)
+    hostKeyAnswers.delete(id)
+  })
+  app.on('before-quit', () => ssh.closeAll())
+
+  // Links clicados no terminal abrem no navegador do sistema; só http(s).
+  ipcMain.on('shell:openExternal', (_e, url: unknown) => {
+    if (typeof url !== 'string') return
+    try {
+      const u = new URL(url)
+      if (u.protocol === 'http:' || u.protocol === 'https:') void shell.openExternal(u.href)
+    } catch {
+      // URL inválida: ignora
+    }
   })
 
   // Tela bloqueada ou suspensão também trancam o cofre.

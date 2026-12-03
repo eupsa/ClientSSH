@@ -1,0 +1,64 @@
+import { House, X } from 'lucide-react'
+import { cn } from 'cn'
+import { useSessions, type Tab } from '@/sessions'
+
+const DOT: Record<Tab['status'], string> = {
+  connecting: 'bg-yellow-400 animate-pulse',
+  verifying: 'bg-yellow-400 animate-pulse',
+  ready: 'bg-emerald-400',
+  closed: 'bg-zinc-500',
+  error: 'bg-red-400'
+}
+
+export function TabBar(): React.JSX.Element {
+  const tabs = useSessions((s) => s.tabs)
+  const active = useSessions((s) => s.active)
+  const activate = useSessions((s) => s.activate)
+  const close = useSessions((s) => s.close)
+
+  return (
+    <div role="tablist" className="flex h-9 shrink-0 items-stretch overflow-x-auto border-b border-border/60 text-sm">
+      <button
+        role="tab"
+        aria-selected={active === 'home'}
+        title="Início"
+        aria-label="Início"
+        onClick={() => activate('home')}
+        className={cn(
+          'flex items-center border-r border-border/60 px-3 transition-colors',
+          active === 'home' ? 'text-foreground' : 'text-muted-foreground hover:text-foreground'
+        )}
+      >
+        <House className="size-4" strokeWidth={1.75} />
+      </button>
+      {tabs.map((t) => (
+        <div
+          key={t.key}
+          role="tab"
+          aria-selected={active === t.key}
+          onClick={() => activate(t.key)}
+          onAuxClick={(e) => e.button === 1 && close(t.key)}
+          className={cn(
+            'group relative flex max-w-52 min-w-32 cursor-default items-center gap-2 border-r border-border/60 pr-1.5 pl-3 transition-colors',
+            active === t.key ? 'text-foreground' : 'text-muted-foreground hover:text-foreground'
+          )}
+        >
+          <span className={cn('size-1.5 shrink-0 rounded-full', DOT[t.status])} />
+          <span className="flex-1 truncate">{t.title}</span>
+          <button
+            title="Fechar aba"
+            aria-label={`Fechar ${t.title}`}
+            onClick={(e) => {
+              e.stopPropagation()
+              close(t.key)
+            }}
+            className="flex size-5 items-center justify-center text-muted-foreground opacity-0 transition-opacity group-hover:opacity-100 hover:text-foreground"
+          >
+            <X className="size-3.5" strokeWidth={1.75} />
+          </button>
+          {active === t.key && <span className="absolute inset-x-0 bottom-0 h-px bg-foreground" />}
+        </div>
+      ))}
+    </div>
+  )
+}
