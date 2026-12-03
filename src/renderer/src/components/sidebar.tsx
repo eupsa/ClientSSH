@@ -1,5 +1,5 @@
-import { useMemo, useState } from 'react'
-import { ChevronRight, FolderPlus, Pencil, Plus, Search, Server, Trash2 } from 'lucide-react'
+import { useCallback, useMemo, useState } from 'react'
+import { ChevronRight, FileInput, FolderPlus, Pencil, Plus, Search, Server, Trash2 } from 'lucide-react'
 import { cn } from 'cn'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
@@ -9,6 +9,7 @@ import { ok, useApp } from '@/store'
 import { useSessions } from '@/sessions'
 import { ConfirmDialog } from './confirm-dialog'
 import { GroupDialog } from './group-dialog'
+import { SshImportDialog } from './ssh-import-dialog'
 
 type Pending = { kind: 'conn'; item: ConnMeta } | { kind: 'group'; item: Group }
 
@@ -22,6 +23,8 @@ export function Sidebar(): React.JSX.Element {
   const [collapsed, setCollapsed] = useState<Set<string>>(new Set())
   const [groupDialog, setGroupDialog] = useState<Group | null | undefined>(undefined)
   const [pending, setPending] = useState<Pending | null>(null)
+  const [importing, setImporting] = useState(false)
+  const closeImport = useCallback(() => setImporting(false), [])
 
   const q = query.trim().toLowerCase()
   const visible = useMemo(
@@ -75,6 +78,9 @@ export function Sidebar(): React.JSX.Element {
         <IconButton label="Novo grupo" onClick={() => setGroupDialog(null)}>
           <FolderPlus />
         </IconButton>
+        <IconButton label="Importar ~/.ssh/config" onClick={() => setImporting(true)}>
+          <FileInput />
+        </IconButton>
       </div>
 
       <nav className="flex-1 overflow-y-auto px-2 pb-2">
@@ -117,6 +123,7 @@ export function Sidebar(): React.JSX.Element {
       </nav>
 
       <GroupDialog group={groupDialog} onClose={() => setGroupDialog(undefined)} />
+      <SshImportDialog open={importing} onClose={closeImport} />
       <ConfirmDialog
         open={pending !== null}
         onOpenChange={(o) => !o && setPending(null)}

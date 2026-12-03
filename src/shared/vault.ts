@@ -61,3 +61,18 @@ export interface ConnList {
   groups: Group[]
   connections: ConnMeta[]
 }
+
+// Prévia do ~/.ssh/config: só flags, nunca a chave (V1).
+export interface SshImportHost {
+  alias: string
+  host: string
+  port: number
+  username: string
+  auth: 'key' | 'key-locked' | 'password'
+  exists: boolean
+}
+
+export interface SshImportPreview {
+  hosts: SshImportHost[]
+  skipped: { include: boolean; match: boolean }
+}

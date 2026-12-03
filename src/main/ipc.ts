@@ -1,6 +1,8 @@
 import { app, dialog, ipcMain, powerMonitor, shell, type BrowserWindow } from 'electron'
 import { readFile, stat } from 'node:fs/promises'
-import { homedir } from 'node:os'
+import { homedir, userInfo } from 'node:os'
+import ssh2 from 'ssh2'
+import { loadCandidates } from './sshconfig.ts'
 import { Vault, VaultError } from './vault.ts'
 import * as conn from './connections.ts'
 import { SshManager } from './ssh.ts'
@@ -86,6 +88,46 @@ export function registerVaultIpc(vault: Vault, getWindow: () => BrowserWindow | 
   ipcMain.handle('conn:deleteGroup', (_e, id: unknown) =>
     run(() => vault.update((d) => conn.deleteGroup(d, id)))
   )
+  // --- Importar ~/.ssh/config (T11). Caminho fixo; nada de caminho vindo do renderer. ---
+  const sshConfig = async () => {
+    const home = homedir()
+    const text = await readFile(join(home, '.ssh', 'config'), 'utf8').catch((e) => {
+      if ((e as { code?: string }).code === 'ENOENT') throw new VaultError('not-found')
+      throw e
+    })
+    return loadCandidates(text, {
+      home,
+      localUser: userInfo().username,
+      readText: async (p, max) => {
+        const st = await stat(p).catch(() => null)
+        return st?.isFile() && st.size <= max ? readFile(p, 'utf8') : undefined
+      },
+      isPrivateKey: conn.isPrivateKey,
+      needsPassphrase: (k) => {
+        const r = ssh2.utils.parseKey(k)
+        return r instanceof Error && /encrypt|passphrase/i.test(r.message)
+      },
+      existing: vault.data.connections
+    })
+  }
+  ipcMain.handle('sshcfg:preview', () =>
+    run(async () => {
+      const { hosts, skipped } = await sshConfig()
+      // V1: chave não sai do main
+      return { skipped, hosts: hosts.map(({ privateKey: _k, ...h }) => h) }
+    })
+  )
+  ipcMain.handle('sshcfg:import', (_e, aliases: unknown) =>
+    run(async () => {
+      if (!Array.isArray(aliases) || aliases.length > 10_000 || !aliases.every((a) => typeof a === 'string')) {
+        throw new VaultError('invalid-input')
+      }
+      const want = new Set(aliases)
+      const { hosts } = await sshConfig()
+      return vault.update((d) => conn.importHosts(d, hosts.filter((h) => want.has(h.alias))))
+    })
+  )
+
   // Só devolve o caminho escolhido; o conteúdo é lido no conn:save.
   ipcMain.handle('conn:pickKey', async () => {
     const win = getWindow()

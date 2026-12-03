@@ -115,3 +115,31 @@ export function deleteGroup(d: VaultData, id: unknown): void {
   d.groups.splice(idx, 1)
   for (const c of d.connections) if (c.groupId === id) delete c.groupId
 }
+
+// Importação do ~/.ssh/config. Sem chave = autenticação por senha ainda sem senha: user completa ao editar.
+// Host inválido (espaço, controle, longo demais) é pulado.
+export function importHosts(
+  d: VaultData,
+  hosts: Array<{ alias: string; host: string; port: number; username: string; privateKey?: string }>
+): number {
+  let n = 0
+  for (const h of hosts) {
+    let c: Connection
+    try {
+      c = {
+        id: randomUUID(),
+        name: text(h.alias, 100),
+        host: text(h.host, 255, { spaces: false }),
+        port: h.port,
+        username: text(h.username, 100, { spaces: false }),
+        authType: h.privateKey ? 'key' : 'password'
+      }
+    } catch {
+      continue
+    }
+    if (h.privateKey) c.privateKey = h.privateKey
+    d.connections.push(c)
+    n++
+  }
+  return n
+}

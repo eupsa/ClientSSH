@@ -1,5 +1,5 @@
 import { contextBridge, ipcRenderer, webUtils } from 'electron'
-import type { ConnInput, ConnList, Group, Result, VaultStatus } from '../shared/vault'
+import type { ConnInput, ConnList, Group, Result, SshImportPreview, VaultStatus } from '../shared/vault'
 import type { HostKeyPrompt, StatusEvent } from '../shared/ssh'
 import type { Direction, Listing, Protocol, Transfer } from '../shared/files'
 
@@ -78,6 +78,10 @@ const api = {
       ipcRenderer.invoke('conn:saveGroup', g),
     deleteGroup: (id: string): Promise<Result> => ipcRenderer.invoke('conn:deleteGroup', id),
     pickKey: (): Promise<string | null> => ipcRenderer.invoke('conn:pickKey')
+  },
+  sshcfg: {
+    preview: (): Promise<Result<SshImportPreview>> => ipcRenderer.invoke('sshcfg:preview'),
+    import: (aliases: string[]): Promise<Result<number>> => ipcRenderer.invoke('sshcfg:import', aliases)
   }
 }
 
