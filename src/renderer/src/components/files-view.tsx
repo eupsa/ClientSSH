@@ -314,7 +314,7 @@ function TransferPanel({ sessionId }: { sessionId: string }): React.JSX.Element 
               <Icon
                 className={cn(
                   'size-3.5 shrink-0',
-                  t.status === 'done' ? 'text-emerald-400' : t.status === 'error' ? 'text-destructive' : 'text-muted-foreground'
+                  t.status === 'done' ? 'text-emerald-600 dark:text-emerald-400' : t.status === 'error' ? 'text-destructive' : 'text-muted-foreground'
                 )}
                 strokeWidth={1.75}
               />

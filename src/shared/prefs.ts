@@ -52,3 +52,8 @@ export function sanitizePrefs(raw: unknown, base: Prefs = DEFAULT_PREFS): Prefs 
     }
   }
 }
+
+// Tema da interface. Fica fora do cofre (precisa valer já na tela de desbloqueio) e não é segredo.
+export type AppTheme = 'system' | 'light' | 'dark'
+export const APP_THEMES: AppTheme[] = ['system', 'light', 'dark']
+export const isAppTheme = (v: unknown): v is AppTheme => APP_THEMES.includes(v as AppTheme)

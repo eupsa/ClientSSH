@@ -111,7 +111,7 @@ export function SshImportDialog({
                         <span
                           className={cn(
                             'mt-0.5 flex items-center gap-1 text-xs',
-                            h.auth === 'key' ? 'text-muted-foreground' : 'text-amber-400'
+                            h.auth === 'key' ? 'text-muted-foreground' : 'text-amber-600 dark:text-amber-400'
                           )}
                         >
                           <Icon className="size-3" strokeWidth={1.75} />

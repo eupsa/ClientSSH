@@ -10,7 +10,7 @@ import type {
   VaultStatus
 } from '../shared/vault'
 import type { HostKeyPrompt, StatusEvent } from '../shared/ssh'
-import type { Prefs, TerminalPrefs } from '../shared/prefs'
+import type { AppTheme, Prefs, TerminalPrefs } from '../shared/prefs'
 import type { Direction, Listing, Protocol, Transfer } from '../shared/files'
 
 function on<T extends unknown[]>(ch: string, cb: (...args: T) => void): () => void {
@@ -102,6 +102,10 @@ const api = {
     get: (): Promise<Result<Prefs>> => ipcRenderer.invoke('prefs:get'),
     set: (p: Partial<Omit<Prefs, 'terminal'>> & { terminal?: Partial<TerminalPrefs> }): Promise<Result<Prefs>> =>
       ipcRenderer.invoke('prefs:set', p)
+  },
+  theme: {
+    get: (): Promise<AppTheme> => ipcRenderer.invoke('theme:get'),
+    set: (t: AppTheme): Promise<boolean> => ipcRenderer.invoke('theme:set', t)
   },
   appInfo: (): Promise<{ version: string; electron: string; chrome: string; node: string }> => ipcRenderer.invoke('app:info'),
   sshcfg: {

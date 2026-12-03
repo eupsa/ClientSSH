@@ -31,7 +31,7 @@ import { useApp } from '@/store'
 
 function Note({ icon: Icon, children, warn }: { icon: LucideIcon; children: React.ReactNode; warn?: boolean }): React.JSX.Element {
   return (
-    <p className={cn('flex gap-2 text-xs leading-relaxed', warn ? 'text-amber-400' : 'text-muted-foreground')}>
+    <p className={cn('flex gap-2 text-xs leading-relaxed', warn ? 'text-amber-600 dark:text-amber-400' : 'text-muted-foreground')}>
       <Icon className="mt-0.5 size-3.5 shrink-0" strokeWidth={1.75} />
       <span>{children}</span>
     </p>

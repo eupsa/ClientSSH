@@ -2,7 +2,8 @@ import { create } from 'zustand'
 import { toast } from 'sonner'
 import type { ConnMeta, ErrorCode, Group, Result } from '../../shared/vault'
 import { errorMessage } from './errors'
-import { DEFAULT_PREFS, type Prefs, type TerminalPrefs } from '../../shared/prefs'
+import { applyTheme } from './theme'
+import { DEFAULT_PREFS, type AppTheme, type Prefs, type TerminalPrefs } from '../../shared/prefs'
 
 // Diálogos abríveis de qualquer lugar (sidebar, paleta ⌘K, configurações, boas-vindas)
 export type AppDialog = 'export' | 'import' | 'ssh-import' | 'new-group' | 'palette' | null
@@ -23,6 +24,8 @@ interface State {
   prefs: Prefs
   setPrefs: (p: PrefsPatch) => Promise<void>
   dialog: AppDialog
+  appTheme: AppTheme
+  setAppTheme: (t: AppTheme) => Promise<void>
   openDialog: (d: AppDialog) => void
   init: () => Promise<void>
   refresh: () => Promise<void>
@@ -51,8 +54,15 @@ export const useApp = create<State>((set, get) => ({
     }
   },
   dialog: null,
+  appTheme: 'system',
+  setAppTheme: async (appTheme) => {
+    set({ appTheme })
+    await window.api.theme.set(appTheme)
+    applyTheme()
+  },
   openDialog: (dialog) => set({ dialog }),
   init: async () => {
+    void window.api.theme.get().then((t) => set({ appTheme: t }))
     const s = await window.api.vault.status()
     if (s.unlocked) return get().unlocked()
     set({ phase: s.exists ? 'locked' : 'setup', welcome: !s.exists })

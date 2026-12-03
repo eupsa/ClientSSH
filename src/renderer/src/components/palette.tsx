@@ -16,6 +16,8 @@ import {
 } from 'lucide-react'
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog'
 import { useApp } from '@/store'
+import { APP_THEMES } from '../../../shared/prefs'
+import { APP_THEME_LABEL } from './settings'
 import { useSessions } from '@/sessions'
 import { IS_MAC, MOD, isPaletteKey, isSettingsKey } from '@/keys'
 
@@ -65,6 +67,8 @@ export function Palette(): React.JSX.Element {
   const connections = useApp((s) => s.connections)
   const groups = useApp((s) => s.groups)
   const edit = useApp((s) => s.edit)
+  const appTheme = useApp((s) => s.appTheme)
+  const setAppTheme = useApp((s) => s.setAppTheme)
   const tabs = useSessions((s) => s.tabs)
   const sessions = useSessions.getState()
 
@@ -127,6 +131,13 @@ export function Palette(): React.JSX.Element {
               <Item icon={House} label="Ir para o início" onSelect={run(() => sessions.activate('home'))} />
               <Item icon={Settings} label="Configurações" kbd={`${MOD},`} onSelect={run(sessions.openSettings)} />
               <Item icon={Lock} label="Trancar cofre" onSelect={run(() => void window.api.vault.lock())} />
+            </Command.Group>
+
+            <Command.Group heading="Tema do app" className={heading}>
+              {APP_THEMES.filter((t) => t !== appTheme).map((t) => {
+                const [label, Icon] = APP_THEME_LABEL[t]
+                return <Item key={t} value={`tema ${label} aparência`} icon={Icon} label={`Tema: ${label}`} onSelect={run(() => void setAppTheme(t))} />
+              })}
             </Command.Group>
           </Command.List>
           <footer className="flex items-center gap-3 border-t border-border/60 px-3 py-2 text-xs text-muted-foreground">

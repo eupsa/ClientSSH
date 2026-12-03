@@ -16,6 +16,7 @@ import { SettingsView } from '@/components/settings'
 import { Palette, useGlobalShortcuts } from '@/components/palette'
 import { wireTransfers } from '@/transfers'
 import { useApp } from '@/store'
+import { useDark } from '@/theme'
 import { useSessions, wireSessionEvents, type Tab } from '@/sessions'
 
 export default function App(): React.JSX.Element {
@@ -25,6 +26,7 @@ export default function App(): React.JSX.Element {
   const hasTabs = useSessions((s) => s.tabs.length > 0)
   const welcome = useApp((s) => s.welcome)
   useGlobalShortcuts()
+  const dark = useDark()
 
   useEffect(() => {
     void init()
@@ -59,7 +61,7 @@ export default function App(): React.JSX.Element {
         )}
       </div>
       <HostKeyDialog />
-      <Toaster theme="dark" position="bottom-right" richColors />
+      <Toaster theme={dark ? 'dark' : 'light'} position="bottom-right" richColors />
     </div>
     </TooltipProvider>
   )

@@ -1,5 +1,7 @@
 import { join } from 'node:path'
-import { app, BrowserWindow, nativeTheme } from 'electron'
+import { app, BrowserWindow, ipcMain, nativeTheme } from 'electron'
+import { applyChrome, loadTheme, saveTheme } from './theme.ts'
+import { isAppTheme } from '../shared/prefs.ts'
 import { windowOptions } from './window.ts'
 import { Vault } from './vault.ts'
 import { registerVaultIpc } from './ipc.ts'
@@ -11,6 +13,7 @@ function createWindow(): void {
     windowOptions(process.platform, join(__dirname, '../preload/index.js'))
   ))
   win.on('closed', () => (mainWindow = null))
+  applyChrome(win, nativeTheme.shouldUseDarkColors, process.platform)
 
   win.once('ready-to-show', () => win.show())
   // V11: nunca abrir nem navegar para URL remota de dentro do app
@@ -24,9 +27,18 @@ function createWindow(): void {
   }
 }
 
-app.whenReady().then(() => {
-  // UI é só escura: força vibrancy/mica escuros mesmo c/ o sistema no modo claro
-  nativeTheme.themeSource = 'dark'
+app.whenReady().then(async () => {
+  // themeSource decide o prefers-color-scheme do renderer e a cor do vibrancy/mica
+  const dir = app.getPath('userData')
+  nativeTheme.themeSource = await loadTheme(dir)
+  nativeTheme.on('updated', () => mainWindow && applyChrome(mainWindow, nativeTheme.shouldUseDarkColors, process.platform))
+  ipcMain.handle('theme:get', () => nativeTheme.themeSource)
+  ipcMain.handle('theme:set', async (_e, t: unknown) => {
+    if (!isAppTheme(t)) return false
+    nativeTheme.themeSource = t
+    await saveTheme(dir, t)
+    return true
+  })
   registerVaultIpc(new Vault(app.getPath('userData')), () => mainWindow)
   createWindow()
   app.on('activate', () => {

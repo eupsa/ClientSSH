@@ -28,7 +28,7 @@ App desktop Electron, cliente SSH + SFTP/SCP 100% local. Salva conexões em cofr
 - I.ipc API tipada exposta via `contextBridge` no preload: `vault.*`, `conn.*`, `ssh.*` (open/write/resize/close), `sftp.*` (list/stat/get/put/mkdir/rename/rm/chmod), `scp.*`, `local.*` (fs local p/ painel esquerdo), `io.export`, `io.import`, `sshcfg.import`.
 - I.welcome boas-vindas tela cheia na 1ª abertura (sem cofre): passos explicando o app → segurança (cofre cifrado, senha mestra sem recuperação, auto-lock, host key) → criar senha mestra → primeiros passos (importar ~/.ssh/config | nova conexão | explorar). Desemboca no tour (I.tour).
 - I.tour tour guiado c/ `driver.js` (MIT, sem dep de React). Pergunta em modal tela cheia na 1ª vez após criar cofre; flag `prefs.tourSeen`; reabrível em prefs e ⌘K. Cobre app inteiro: cofre, conexões/grupos, terminal/abas, SFTP, SCP, import ssh config, export/import, prefs, auto-lock.
-- I.ui telas: desbloqueio (senha mestra / criar cofre), sidebar conexões c/ grupos + busca, abas de sessão (terminal | arquivos), gerenciador painel duplo local/remoto c/ fila de transferências, prefs (auto-lock, tema terminal, fonte), paleta ⌘K/Ctrl+K.
+- I.ui telas: desbloqueio (senha mestra / criar cofre), sidebar conexões c/ grupos + busca, abas de sessão (terminal | arquivos), gerenciador painel duplo local/remoto c/ fila de transferências, prefs (auto-lock, tema terminal, fonte), tema app claro/escuro/sistema (ui.json fora do cofre, vale já no desbloqueio), paleta ⌘K/Ctrl+K.
 
 ## §V — invariants
 
@@ -64,6 +64,7 @@ T12|x|exportar/importar .clientssh c/ senha própria + merge/substituir|I.export
 T13|x|paleta ⌘K + tela configurações (auto-lock, trancar ao dormir, trocar senha mestra, tema/fonte/cursor terminal ao vivo)|I.ui,V5
 T14|.|empacotamento electron-builder mac/win/linux|C2
 T16|x|tela de boas-vindas tela cheia c/ passos explicativos + criar cofre + primeiros passos (antes de T15)|I.welcome,V4,V12
+T17|x|tema app claro/escuro/sistema; nativeTheme.themeSource + cores nativas barra|I.ui
 T15|.|tour guiado app inteiro: modal tela cheia pós-setup + driver.js tematizado, ícones sem bg|I.tour,V11,V12
 
 ## §B — bugs

@@ -11,12 +11,16 @@ import {
   KeyRound,
   Loader2,
   Lock,
+  MonitorCog,
   MonitorOff,
+  Moon,
   Palette,
   RotateCcw,
   Settings,
   ShieldCheck,
   SquareTerminal,
+  Sun,
+  SunMoon,
   TextCursor,
   Type,
   UnfoldVertical,
@@ -32,6 +36,7 @@ import { Label } from '@/components/ui/label'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Slider } from '@/components/ui/slider'
 import { Switch } from '@/components/ui/switch'
+import { APP_THEMES, type AppTheme } from '../../../shared/prefs'
 import { AUTO_LOCK_OPTIONS, DEFAULT_PREFS, THEMES, FONTS, type CursorStyle } from '../../../shared/prefs'
 import { MIN_PASSWORD } from '../../../shared/vault'
 import { TERMINAL_FONTS, TERMINAL_THEMES } from '@/terminal-theme'
@@ -40,8 +45,9 @@ import { useApp } from '@/store'
 
 // Tela de configurações (SPEC I.ui): abre como aba. Tudo salva na hora, no cofre.
 
-type Section = 'security' | 'terminal' | 'data' | 'about'
+type Section = 'appearance' | 'security' | 'terminal' | 'data' | 'about'
 const SECTIONS: Array<[Section, string, LucideIcon]> = [
+  ['appearance', 'Aparência', SunMoon],
   ['security', 'Segurança', ShieldCheck],
   ['terminal', 'Terminal', SquareTerminal],
   ['data', 'Dados', Database],
@@ -49,7 +55,7 @@ const SECTIONS: Array<[Section, string, LucideIcon]> = [
 ]
 
 export function SettingsView(): React.JSX.Element {
-  const [section, setSection] = useState<Section>('security')
+  const [section, setSection] = useState<Section>('appearance')
   return (
     <div className="flex min-w-0 flex-1">
       <nav aria-label="Seções" className="flex w-48 shrink-0 flex-col gap-0.5 border-r border-border/60 p-3">
@@ -74,6 +80,7 @@ export function SettingsView(): React.JSX.Element {
       </nav>
       <div className="min-w-0 flex-1 overflow-y-auto">
         <div className="mx-auto flex max-w-2xl flex-col gap-8 p-8">
+          {section === 'appearance' && <AppearanceSection />}
           {section === 'security' && <SecuritySection />}
           {section === 'terminal' && <TerminalSection />}
           {section === 'data' && <DataSection />}
@@ -110,6 +117,70 @@ function Row({ icon: Icon, label, hint, children, htmlFor }: { icon: LucideIcon;
         {hint && <p className="text-xs text-muted-foreground">{hint}</p>}
       </div>
       {children}
+    </div>
+  )
+}
+
+export const APP_THEME_LABEL: Record<AppTheme, [string, LucideIcon, string]> = {
+  system: ['Sistema', MonitorCog, 'Segue o modo claro/escuro do computador'],
+  light: ['Claro', Sun, 'Sempre claro'],
+  dark: ['Escuro', Moon, 'Sempre escuro']
+}
+
+function AppearanceSection(): React.JSX.Element {
+  const theme = useApp((s) => s.appTheme)
+  const setTheme = useApp((s) => s.setAppTheme)
+  return (
+    <Group icon={SunMoon} title="Tema do app" text="O tema do terminal é separado: escolha em Terminal.">
+      <div role="radiogroup" aria-label="Tema do app" className="grid grid-cols-3 gap-3 p-4">
+        {APP_THEMES.map((id) => {
+          const [label, Icon, hint] = APP_THEME_LABEL[id]
+          return (
+            <button
+              key={id}
+              role="radio"
+              aria-checked={theme === id}
+              onClick={() => void setTheme(id)}
+              className={cn(
+                'flex flex-col items-start gap-2 rounded-md border p-3 text-left transition-colors',
+                theme === id ? 'border-foreground' : 'border-border/60 hover:border-foreground/40'
+              )}
+            >
+              <ThemeSwatch id={id} />
+              <span className="flex items-center gap-1.5 text-sm font-medium">
+                <Icon className={cn('size-4', theme !== id && 'text-muted-foreground')} strokeWidth={1.75} />
+                {label}
+              </span>
+              <span className="text-xs leading-snug text-muted-foreground">{hint}</span>
+            </button>
+          )
+        })}
+      </div>
+    </Group>
+  )
+}
+
+// Miniatura da janela: claro, escuro ou metade de cada (sistema)
+function ThemeSwatch({ id }: { id: AppTheme }): React.JSX.Element {
+  const pane = (dark: boolean): React.JSX.Element => (
+    <div className={cn('flex flex-1 gap-1 p-1.5', dark ? 'bg-zinc-950' : 'bg-white')}>
+      <div className={cn('w-1/3 rounded-sm', dark ? 'bg-zinc-800' : 'bg-zinc-200')} />
+      <div className="flex flex-1 flex-col gap-1">
+        <div className={cn('h-1.5 w-3/4 rounded-full', dark ? 'bg-zinc-600' : 'bg-zinc-300')} />
+        <div className={cn('h-1.5 w-1/2 rounded-full', dark ? 'bg-zinc-700' : 'bg-zinc-200')} />
+      </div>
+    </div>
+  )
+  return (
+    <div className="flex h-14 w-full overflow-hidden rounded border border-border/60">
+      {id === 'system' ? (
+        <>
+          {pane(false)}
+          {pane(true)}
+        </>
+      ) : (
+        pane(id === 'dark')
+      )}
     </div>
   )
 }

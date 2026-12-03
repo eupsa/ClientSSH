@@ -156,7 +156,7 @@ export function Welcome(): React.JSX.Element {
             {current === 3 && (
               <>
                 <Heading
-                  icon={<ShieldCheck className="size-9 text-emerald-400" strokeWidth={1.5} />}
+                  icon={<ShieldCheck className="size-9 text-emerald-600 dark:text-emerald-400" strokeWidth={1.5} />}
                   title="Cofre criado"
                   text="Agora adicione seus servidores. Dá para trazer o que você já usa no terminal ou cadastrar um novo."
                 />
