@@ -1,5 +1,5 @@
 import { useEffect } from 'react'
-import { Plus, Server } from 'lucide-react'
+import { Loader2, Plus, RotateCw, Server, Unplug } from 'lucide-react'
 import { Toaster } from 'sonner'
 import { Button } from '@/components/ui/button'
 import { TooltipProvider } from '@/components/ui/tooltip'
@@ -101,13 +101,37 @@ function TabContent({ tab, visible }: { tab: Tab; visible: boolean }): React.JSX
           {tab.status === 'ready' && tab.sessionId ? (
             <FilesView sessionId={tab.sessionId} />
           ) : (
-            <p className="m-auto text-sm text-muted-foreground">
-              {tab.status === 'connecting' || tab.status === 'verifying' ? 'Conectando…' : 'Reconecte para ver os arquivos.'}
-            </p>
+            <FilesOffline tab={tab} />
           )}
         </div>
       )}
     </>
+  )
+}
+
+function FilesOffline({ tab }: { tab: Tab }): React.JSX.Element {
+  const patch = useSessions((s) => s.patch)
+  const busy = tab.status === 'connecting' || tab.status === 'verifying'
+  return (
+    <div className="m-auto flex flex-col items-center gap-3 text-sm text-muted-foreground">
+      {busy ? (
+        <span className="flex items-center gap-2">
+          <Loader2 className="size-4 animate-spin" strokeWidth={1.75} />
+          Conectando…
+        </span>
+      ) : (
+        <>
+          <span className="flex items-center gap-2">
+            <Unplug className="size-4" strokeWidth={1.75} />
+            {tab.message ?? 'Conexão encerrada.'}
+          </span>
+          <Button size="sm" variant="outline" onClick={() => patch(tab.key, { reconnectReq: Date.now() })}>
+            <RotateCw strokeWidth={1.75} />
+            Reconectar
+          </Button>
+        </>
+      )}
+    </div>
   )
 }
 

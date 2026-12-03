@@ -9,8 +9,10 @@ import { startTour } from '@/tour'
 export function TourOffer(): React.JSX.Element | null {
   const seen = useApp((s) => s.prefs.tourSeen)
   const setPrefs = useApp((s) => s.setPrefs)
+  // fica escondida enquanto há diálogo aberto (ex.: importar backup logo após criar o cofre)
+  const busy = useApp((s) => s.dialog !== null || s.editing !== undefined)
   const [answered, setAnswered] = useState(false)
-  if (seen || answered) return null
+  if (seen || answered || busy) return null
 
   const answer = (go: boolean) => (): void => {
     setAnswered(true)

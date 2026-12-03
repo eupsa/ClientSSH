@@ -39,6 +39,11 @@ export function TerminalView({ tab, visible }: { tab: Tab; visible: boolean }): 
     patch(tab.key, { sessionId: r.value })
   }, [tab.key, tab.connId, patch])
 
+  // Reconectar pedido pela visão Arquivos.
+  useEffect(() => {
+    if (tab.reconnectReq) void connect()
+  }, [tab.reconnectReq, connect])
+
   // Cria o xterm uma vez por aba.
   useEffect(() => {
     let disposed = false

@@ -1,5 +1,6 @@
 import { useEffect } from 'react'
 import { Command } from 'cmdk'
+import { paletteFilter } from '@/palette-filter'
 import {
   AppWindow,
   Compass,
@@ -86,7 +87,7 @@ export function Palette(): React.JSX.Element {
       <DialogContent showCloseButton={false} className="top-[20%] translate-y-0 gap-0 overflow-hidden p-0 sm:max-w-lg">
         <DialogTitle className="sr-only">Paleta de comandos</DialogTitle>
         <DialogDescription className="sr-only">Busque conexões, abas e ações.</DialogDescription>
-        <Command loop label="Paleta de comandos" className="flex flex-col">
+        <Command loop filter={paletteFilter} label="Paleta de comandos" className="flex flex-col">
           <div className="flex items-center gap-2 border-b border-border/60 px-3">
             <Search className="size-4 shrink-0 text-muted-foreground" strokeWidth={1.75} />
             <Command.Input

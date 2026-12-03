@@ -12,6 +12,8 @@ export interface Tab {
   view: 'terminal' | 'files'
   // FilesView só monta depois do 1º uso e fica montado (mantém pastas abertas)
   filesOpened?: boolean
+  // pedido de reconexão vindo de fora do terminal (visão Arquivos); TerminalView reage à mudança
+  reconnectReq?: number
 }
 
 interface State {
