@@ -1,11 +1,18 @@
 import { randomUUID } from 'node:crypto'
 import { Client, type ClientChannel, type ConnectConfig, type SFTPWrapper } from 'ssh2'
+import type { SshPrefs } from '../shared/prefs'
 import type { Connection } from './vault.ts'
 import { checkHostKey, fingerprint, hostId, keyType } from './hostkey.ts'
 import type { HostKeyPrompt, SessionStatus } from '../shared/ssh'
 
+// Prefs → ssh2. keepalive 0 desliga; sem resposta a keepaliveMax pings seguidos → cai.
+export function timing(p: SshPrefs): Pick<ConnectConfig, 'readyTimeout' | 'keepaliveInterval' | 'keepaliveCountMax'> {
+  return { readyTimeout: p.connectTimeoutSec * 1000, keepaliveInterval: p.keepaliveSec * 1000, keepaliveCountMax: p.keepaliveMax }
+}
+
 export interface SshDeps {
   getConnection: (id: string) => Connection | undefined
+  sshPrefs: () => SshPrefs
   knownHosts: () => Record<string, string>
   saveHostKey: (id: string, fp: string) => Promise<void>
   askHostKey: (p: HostKeyPrompt) => Promise<boolean>
@@ -66,8 +73,7 @@ export class SshManager {
       host: c.host,
       port: c.port,
       username: c.username,
-      readyTimeout: 20_000,
-      keepaliveInterval: 15_000,
+      ...timing(this.deps.sshPrefs()),
       // V7: chave nova pergunta; chave diferente da salva bloqueia até o usuário aceitar.
       hostVerifier: (key: Buffer, verify: (ok: boolean) => void) => {
         const fp = fingerprint(key)

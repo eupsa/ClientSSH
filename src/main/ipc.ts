@@ -13,7 +13,7 @@ import { scpHome } from './scp.ts'
 import * as paths from './paths.ts'
 import { basename, join, posix } from 'node:path'
 import { MIN_PASSWORD, type ErrorCode, type Result, type VaultStatus } from '../shared/vault'
-import { sanitizePrefs } from '../shared/prefs.ts'
+import { DEFAULT_PREFS, mergePrefs } from '../shared/prefs.ts'
 
 // Fronteira de confiança: tudo que vem do renderer é validado aqui (SPEC §V10).
 function password(v: unknown): string {
@@ -90,9 +90,7 @@ export function registerVaultIpc(vault: Vault, getWindow: () => BrowserWindow | 
   ipcMain.handle('prefs:set', (_e, partial: unknown) =>
     run(() =>
       vault.update((d) => {
-        const cur = d.prefs
-        const p = (partial ?? {}) as { terminal?: object }
-        d.prefs = sanitizePrefs({ ...cur, ...p, terminal: { ...cur.terminal, ...p.terminal } }, cur)
+        d.prefs = mergePrefs(d.prefs, partial)
         return d.prefs
       })
     )
@@ -133,7 +131,7 @@ export function registerVaultIpc(vault: Vault, getWindow: () => BrowserWindow | 
       localUser: userInfo().username,
       readText: async (p, max) => {
         const st = await stat(p).catch(() => null)
-        return st?.isFile() && st.size <= max ? readFile(p, 'utf8') : undefined
+        return st?.isFile() && st.size <= max ? readFile(p, 'utf8').then(conn.normalizeKey) : undefined
       },
       isPrivateKey: conn.isPrivateKey,
       needsPassphrase: (k) => {
@@ -226,6 +224,7 @@ export function registerVaultIpc(vault: Vault, getWindow: () => BrowserWindow | 
   const hostKeyAnswers = new Map<string, (ok: boolean) => void>()
   const ssh = new SshManager({
     getConnection: (id) => vault.data.connections.find((c) => c.id === id),
+    sshPrefs: () => (vault.unlocked ? vault.data.prefs.ssh : DEFAULT_PREFS.ssh),
     knownHosts: () => (vault.unlocked ? vault.data.knownHosts : {}),
     saveHostKey: (id, fp) => vault.update((d) => void (d.knownHosts[id] = fp)),
     askHostKey: (p) =>

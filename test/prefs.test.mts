@@ -49,3 +49,13 @@ test('trocar senha mestra: atual errada recusa; depois só a nova abre', async (
   await v.unlock('senha-nova-1')
   assert.deepEqual(v.data.groups.map((g) => g.id), ['g', 'h'])
 })
+
+test('prefs ssh: padrão, merge parcial e valores fora da lista; timing p/ ssh2', async () => {
+  const { mergePrefs } = await import('../src/shared/prefs.ts')
+  const { timing } = await import('../src/main/ssh.ts')
+  assert.deepEqual(DEFAULT_PREFS.ssh, { connectTimeoutSec: 30, keepaliveSec: 15, keepaliveMax: 10 })
+  const p = mergePrefs(DEFAULT_PREFS, { ssh: { keepaliveSec: 30, keepaliveMax: 999 } })
+  assert.deepEqual(p.ssh, { connectTimeoutSec: 30, keepaliveSec: 30, keepaliveMax: 10 })
+  assert.equal(p.terminal.theme, 'clientssh')
+  assert.deepEqual(timing({ connectTimeoutSec: 60, keepaliveSec: 0, keepaliveMax: 5 }), { readyTimeout: 60_000, keepaliveInterval: 0, keepaliveCountMax: 5 })
+})

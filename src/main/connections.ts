@@ -29,6 +29,21 @@ export function isPrivateKey(s: string): boolean {
   return KEY_RE.test(s)
 }
 
+// Chave que perdeu as quebras de linha (CR solto do Mac antigo, CRLF, tudo numa linha só,
+// colada de e-mail/console web). O conteúdo está certo: refaz o PEM no formato padrão.
+export function normalizeKey(s: string): string {
+  const t = s.replace(/\r\n?/g, '\n').trim()
+  const m = t.match(/^-----BEGIN ([A-Z0-9 ]+)-----([\s\S]*?)-----END \1-----$/)
+  if (!m) return t + '\n'
+  const lines = m[2].trim().split('\n')
+  // cabeçalhos "Proc-Type:/DEK-Info:" (PEM cifrado) ficam como estão
+  const headers = lines.filter((l) => /^[A-Za-z-]+:/.test(l))
+  const body = lines.filter((l) => !/^[A-Za-z-]+:/.test(l)).join('').replace(/\s+/g, '')
+  const wrapped = body.match(/.{1,64}/g) ?? []
+  const head = headers.length ? [...headers, ''] : []
+  return [`-----BEGIN ${m[1]}-----`, ...head, ...wrapped, `-----END ${m[1]}-----`, ''].join('\n')
+}
+
 // Abre a chave como o ssh2 vai abrir na conexão: erro aparece ao salvar, não só ao conectar.
 export function keyProblem(key: string, passphrase?: string): ErrorCode | undefined {
   const r = ssh2.utils.parseKey(key, passphrase)
@@ -77,7 +92,8 @@ export function saveConnection(d: VaultData, raw: unknown, keyFile?: string): st
   }
   const password = secret(i.password)
   const passphrase = secret(i.passphrase)
-  const privateKey = keyFile ?? secret(i.privateKey)
+  const rawKey = keyFile ?? secret(i.privateKey)
+  const privateKey = rawKey ? normalizeKey(rawKey) : rawKey
   if (privateKey && !isPrivateKey(privateKey)) throw new VaultError('invalid-key')
 
   // Monta numa cópia e só grava no cofre depois de validar: erro ⊥ deixa dado pela metade.
@@ -151,7 +167,7 @@ export function importHosts(
     } catch {
       continue
     }
-    if (h.privateKey) c.privateKey = h.privateKey
+    if (h.privateKey) c.privateKey = normalizeKey(h.privateKey)
     d.connections.push(c)
     n++
   }

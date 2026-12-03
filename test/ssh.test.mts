@@ -1,4 +1,5 @@
 import { test } from 'node:test'
+import { DEFAULT_PREFS } from '../src/shared/prefs.ts'
 import assert from 'node:assert/strict'
 import { createHash } from 'node:crypto'
 import ssh2 from 'ssh2'
@@ -73,6 +74,7 @@ function harness(conn: Connection, answer: boolean | ((n: number) => boolean)) {
   const waiters: Array<() => void> = []
   const deps: SshDeps = {
     getConnection: () => conn,
+    sshPrefs: () => DEFAULT_PREFS.ssh,
     knownHosts: () => known,
     saveHostKey: async (id, fp) => void (known[id] = fp),
     askHostKey: async (p) => {

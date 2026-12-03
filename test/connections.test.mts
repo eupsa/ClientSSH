@@ -98,3 +98,18 @@ test('B2: chave c/ passphrase validada ao salvar', () => {
   conn.saveConnection(d, { ...base, id, name: 'Renomeada', authType: 'key' })
   assert.equal(d.connections.find((c) => c.id === id)?.passphrase, 'pp')
 })
+
+test('B3: chave PEM sem quebras de linha (CR solto, CRLF, uma linha só) é refeita e aceita', async () => {
+  const { generateKeyPairSync } = await import('node:crypto')
+  const rsa = generateKeyPairSync('rsa', { modulusLength: 2048 }).privateKey.export({ type: 'pkcs1', format: 'pem' }) as string
+  for (const broken of [rsa.replace(/\n/g, '\r'), rsa.replace(/\n/g, '\r\n'), rsa.replace(/\n/g, '')]) {
+    assert.ok(ssh2.utils.parseKey(broken) instanceof Error || broken.includes('\r\n'))
+    const fixed = conn.normalizeKey(broken)
+    assert.equal(fixed, rsa)
+    const d = emptyVault()
+    const id = conn.saveConnection(d, { ...base, authType: 'key', privateKey: broken })
+    assert.equal(d.connections.find((c) => c.id === id)!.privateKey, rsa)
+  }
+  // chave já certa não muda
+  assert.equal(conn.normalizeKey(PLAIN), PLAIN)
+})

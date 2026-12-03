@@ -12,6 +12,10 @@ import {
   Loader2,
   Lock,
   MonitorCog,
+  HeartPulse,
+  Plug,
+  Timer,
+  Unplug,
   MonitorOff,
   Moon,
   Palette,
@@ -36,7 +40,7 @@ import { Label } from '@/components/ui/label'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Slider } from '@/components/ui/slider'
 import { Switch } from '@/components/ui/switch'
-import { APP_THEMES, type AppTheme } from '../../../shared/prefs'
+import { APP_THEMES, CONNECT_TIMEOUT_OPTIONS, KEEPALIVE_MAX_OPTIONS, KEEPALIVE_OPTIONS, type AppTheme, type SshPrefs } from '../../../shared/prefs'
 import { AUTO_LOCK_OPTIONS, DEFAULT_PREFS, THEMES, FONTS, type CursorStyle } from '../../../shared/prefs'
 import { MIN_PASSWORD } from '../../../shared/vault'
 import { TERMINAL_FONTS, TERMINAL_THEMES } from '@/terminal-theme'
@@ -45,11 +49,12 @@ import { useApp } from '@/store'
 
 // Tela de configurações (SPEC I.ui): abre como aba. Tudo salva na hora, no cofre.
 
-type Section = 'appearance' | 'security' | 'terminal' | 'data' | 'about'
+type Section = 'appearance' | 'security' | 'terminal' | 'connection' | 'data' | 'about'
 const SECTIONS: Array<[Section, string, LucideIcon]> = [
   ['appearance', 'Aparência', SunMoon],
   ['security', 'Segurança', ShieldCheck],
   ['terminal', 'Terminal', SquareTerminal],
+  ['connection', 'Conexão', Plug],
   ['data', 'Dados', Database],
   ['about', 'Sobre', Info]
 ]
@@ -83,6 +88,7 @@ export function SettingsView(): React.JSX.Element {
           {section === 'appearance' && <AppearanceSection />}
           {section === 'security' && <SecuritySection />}
           {section === 'terminal' && <TerminalSection />}
+          {section === 'connection' && <ConnectionSection />}
           {section === 'data' && <DataSection />}
           {section === 'about' && <AboutSection />}
         </div>
@@ -421,6 +427,49 @@ function Preview(): React.JSX.Element {
         </span>
       </pre>
     </section>
+  )
+}
+
+function Choice({ label, value, options, fmt, onChange }: { label: string; value: number; options: number[]; fmt: (n: number) => string; onChange: (n: number) => void }): React.JSX.Element {
+  return (
+    <Select value={String(value)} onValueChange={(v) => onChange(Number(v))}>
+      <SelectTrigger size="sm" className="w-40" aria-label={label}>
+        <SelectValue />
+      </SelectTrigger>
+      <SelectContent>
+        {options.map((n) => (
+          <SelectItem key={n} value={String(n)}>
+            {fmt(n)}
+          </SelectItem>
+        ))}
+      </SelectContent>
+    </Select>
+  )
+}
+
+const secs = (n: number): string => (n < 60 ? `${n} segundos` : `${n / 60} ${n === 60 ? 'minuto' : 'minutos'}`)
+
+function ConnectionSection(): React.JSX.Element {
+  const s = useApp((x) => x.prefs.ssh)
+  const setPrefs = useApp((x) => x.setPrefs)
+  const set = (p: Partial<SshPrefs>): void => void setPrefs({ ssh: p })
+  const drop = s.keepaliveSec * s.keepaliveMax
+  return (
+    <Group icon={Plug} title="Conexão SSH" text="Vale para as próximas conexões. Terminais já abertos mantêm o valor de quando conectaram.">
+      <Row icon={Timer} label="Tempo para conectar" hint="Quanto esperar o servidor responder antes de desistir.">
+        <Choice label="Tempo para conectar" value={s.connectTimeoutSec} options={CONNECT_TIMEOUT_OPTIONS} fmt={secs} onChange={(v) => set({ connectTimeoutSec: v })} />
+      </Row>
+      <Row icon={HeartPulse} label="Manter conexão viva" hint="Envia um sinal periódico para o roteador e o servidor não derrubarem a sessão parada.">
+        <Choice label="Manter conexão viva" value={s.keepaliveSec} options={KEEPALIVE_OPTIONS} fmt={(n) => (n === 0 ? 'Desligado' : `A cada ${secs(n)}`)} onChange={(v) => set({ keepaliveSec: v })} />
+      </Row>
+      <Row
+        icon={Unplug}
+        label="Desconectar após falhas"
+        hint={s.keepaliveSec ? `Sem resposta por cerca de ${secs(drop)}, a sessão é encerrada.` : 'Só vale com o sinal ligado.'}
+      >
+        <Choice label="Desconectar após falhas" value={s.keepaliveMax} options={KEEPALIVE_MAX_OPTIONS} fmt={(n) => `${n} sem resposta`} onChange={(v) => set({ keepaliveMax: v })} />
+      </Row>
+    </Group>
   )
 }
 

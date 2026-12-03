@@ -3,11 +3,10 @@ import { toast } from 'sonner'
 import type { ConnMeta, ErrorCode, Group, Result } from '../../shared/vault'
 import { errorMessage } from './errors'
 import { applyTheme } from './theme'
-import { DEFAULT_PREFS, type AppTheme, type Prefs, type TerminalPrefs } from '../../shared/prefs'
+import { DEFAULT_PREFS, type AppTheme, type Prefs, type PrefsPatch } from '../../shared/prefs'
 
 // Diálogos abríveis de qualquer lugar (sidebar, paleta ⌘K, configurações, boas-vindas)
 export type AppDialog = 'export' | 'import' | 'ssh-import' | 'new-group' | 'palette' | null
-export type PrefsPatch = Partial<Omit<Prefs, 'terminal'>> & { terminal?: Partial<TerminalPrefs> }
 
 type Phase = 'loading' | 'setup' | 'locked' | 'unlocked'
 
@@ -45,7 +44,7 @@ export const useApp = create<State>((set, get) => ({
   setPrefs: async (p) => {
     const prev = get().prefs
     // otimista: a UI muda na hora; o main valida e devolve o valor final
-    set({ prefs: { ...prev, ...p, terminal: { ...prev.terminal, ...p.terminal } } })
+    set({ prefs: { ...prev, ...p, terminal: { ...prev.terminal, ...p.terminal }, ssh: { ...prev.ssh, ...p.ssh } } })
     const r = await window.api.prefs.set(p)
     if (r.ok) set({ prefs: r.value })
     else {
