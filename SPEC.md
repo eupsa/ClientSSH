@@ -32,7 +32,7 @@ App desktop Electron, cliente SSH + SFTP/SCP 100% local. Salva conexões em cofr
 - I.ipc API tipada exposta via `contextBridge` no preload: `vault.*`, `conn.*`, `ssh.*` (open/write/resize/close), `sftp.*` (list/stat/get/put/mkdir/rename/rm/chmod), `scp.*`, `local.*` (fs local p/ painel esquerdo), `io.export`, `io.import`, `sshcfg.import`.
 - I.welcome boas-vindas tela cheia na 1ª abertura (sem cofre): passos explicando o app → segurança (cofre cifrado, senha mestra + chave de recuperação, auto-lock, host key) → criar senha mestra → chave de recuperação (copiar/salvar, confirmar que guardou) → primeiros passos (importar ~/.ssh/config | importar backup .clientssh | nova conexão | explorar). Desemboca no tour (I.tour).
 - I.tour tour guiado c/ `driver.js` (MIT, sem dep de React). Pergunta em modal tela cheia na 1ª vez após criar cofre; flag `prefs.tourSeen`; reabrível em prefs e ⌘K. Cobre app inteiro: cofre, conexões/grupos, terminal/abas, SFTP, SCP, import ssh config, export/import, prefs, auto-lock.
-- I.ui telas: desbloqueio (senha mestra / criar cofre), sidebar conexões c/ grupos + busca, abas de sessão (terminal | arquivos), gerenciador painel duplo local/remoto c/ fila de transferências, prefs (auto-lock, tema terminal, fonte), tema app claro/escuro/sistema (ui.json fora do cofre, vale já no desbloqueio), paleta ⌘K/Ctrl+K.
+- I.ui telas: desbloqueio (senha mestra / criar cofre), sidebar conexões c/ grupos + busca, abas de sessão (terminal | arquivos), gerenciador painel duplo local/remoto c/ fila de transferências + barra de caminho editável (digitar/colar, ~, relativo; ⌘L/Ctrl+L), prefs (auto-lock, tema terminal, fonte), tema app claro/escuro/sistema (ui.json fora do cofre, vale já no desbloqueio), paleta ⌘K/Ctrl+K.
 
 ## §V — invariants
 

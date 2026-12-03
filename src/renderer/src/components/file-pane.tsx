@@ -14,6 +14,7 @@ import {
   Laptop,
   Server,
   Send,
+  TextCursorInput,
   Trash2
 } from 'lucide-react'
 import { cn } from 'cn'
@@ -24,6 +25,9 @@ import { formatBytes, useTransfers } from '@/transfers'
 import { ConfirmDialog } from './confirm-dialog'
 import { PromptDialog, validName, type PromptSpec } from './prompt-dialog'
 import { Tip } from '@/components/ui/tooltip'
+import { Input } from '@/components/ui/input'
+import { IS_MAC } from '@/keys'
+import { resolvePathInput } from '@/path-input'
 
 export type Side = 'local' | 'remote'
 
@@ -91,26 +95,31 @@ export function FilePane({ api, title, active, onFocus, onState, onSend, onDrop 
   const [prompt, setPrompt] = useState<PromptSpec | null>(null)
   const [confirmDelete, setConfirmDelete] = useState(false)
   const [dragOver, setDragOver] = useState<string | null>(null) // '' = painel, nome = pasta
+  const [editing, setEditing] = useState<string | null>(null) // caminho sendo digitado
+  const home = useRef('')
   const scroller = useRef<HTMLDivElement>(null)
   const finished = useTransfers((s) => s.finished)
 
   const load = useCallback(
-    async (p: string, keepSelection = false) => {
+    async (p: string, keepSelection = false): Promise<boolean> => {
       setLoading(true)
       const r = await call(api.list(p))
       setLoading(false)
-      if (!r) return
+      if (!r) return false
       setPath(r.path)
       setEntries(r.entries)
       if (!keepSelection) setSelected(new Set())
       onState({ path: r.path, entries: r.entries })
+      return true
     },
     [api, onState]
   )
 
   useEffect(() => {
     void call(api.home()).then((h) => {
-      if (h) void load(h)
+      if (!h) return
+      home.current = h
+      void load(h)
     })
     // home só na montagem
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -206,8 +215,21 @@ export function FilePane({ api, title, active, onFocus, onState, onSend, onDrop 
     })
   }
 
+  // Ir para um caminho digitado ou colado (⌘L / Ctrl+L, clique na barra)
+  async function goTo(raw: string): Promise<void> {
+    if (!path) return
+    const p = resolvePathInput(raw, path, home.current || path, api.sep)
+    if (!p) return setEditing(null)
+    if (await load(p)) setEditing(null)
+  }
+
   function keyDown(e: React.KeyboardEvent): void {
     if (prompt || confirmDelete) return
+    if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'l') {
+      e.preventDefault()
+      if (path) setEditing(path)
+      return
+    }
     if (e.key === 'Enter' && single) open(single)
     else if (e.key === 'Backspace' && !sel.length && parent) void load(parent)
     else if ((e.key === 'Delete' || (e.key === 'Backspace' && e.metaKey)) && sel.length) setConfirmDelete(true)
@@ -299,7 +321,28 @@ export function FilePane({ api, title, active, onFocus, onState, onSend, onDrop 
           {title}
         </span>
         <Bare label="Pasta acima" disabled={!parent} onClick={() => parent && void load(parent)}><ArrowUp /></Bare>
-        <nav className="flex min-w-0 flex-1 items-center overflow-hidden font-mono text-xs text-muted-foreground">
+        {editing !== null ? (
+          <Input
+            autoFocus
+            aria-label="Caminho"
+            spellCheck={false}
+            autoComplete="off"
+            value={editing}
+            onFocus={(e) => e.currentTarget.select()}
+            onChange={(e) => setEditing(e.target.value)}
+            onBlur={() => setEditing(null)}
+            onKeyDown={(e) => {
+              e.stopPropagation() // Backspace/Enter não vão p/ a lista
+              if (e.key === 'Enter') void goTo(editing)
+              else if (e.key === 'Escape') setEditing(null)
+            }}
+            className="h-7 min-w-0 flex-1 px-2 font-mono text-xs md:text-xs"
+          />
+        ) : (
+        <nav
+          onClick={(e) => e.target === e.currentTarget && path && setEditing(path)}
+          className="flex h-7 min-w-0 flex-1 cursor-text items-center overflow-hidden font-mono text-xs text-muted-foreground"
+        >
           {path?.startsWith(api.sep) && (
             <button className="shrink-0 px-0.5 hover:text-foreground" onClick={() => void load(api.sep)}>
               {api.sep}
@@ -330,7 +373,9 @@ export function FilePane({ api, title, active, onFocus, onState, onSend, onDrop 
             </span>
           ))}
         </nav>
+        )}
         {loading && <Loader2 className="size-3.5 animate-spin text-muted-foreground" />}
+        <Bare label="Digitar caminho" kbd={IS_MAC ? '⌘L' : 'Ctrl+L'} onClick={() => path && setEditing(path)}><TextCursorInput /></Bare>
         <Bare label="Atualizar" onClick={() => path && void load(path, true)}><RotateCw /></Bare>
         <Bare label="Nova pasta" onClick={newFolder}><FolderPlus /></Bare>
       </header>
