@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { LockKeyhole } from 'lucide-react'
+import { Loader2, LockKeyhole, LockKeyholeOpen, ShieldPlus } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
@@ -76,6 +76,13 @@ export function UnlockScreen({ mode }: { mode: 'setup' | 'locked' }): React.JSX.
         )}
 
         <Button type="submit" disabled={busy || !password}>
+          {busy ? (
+            <Loader2 className="animate-spin" />
+          ) : setup ? (
+            <ShieldPlus strokeWidth={1.75} />
+          ) : (
+            <LockKeyholeOpen strokeWidth={1.75} />
+          )}
           {busy ? 'Aguarde…' : setup ? 'Criar cofre' : 'Desbloquear'}
         </Button>
 

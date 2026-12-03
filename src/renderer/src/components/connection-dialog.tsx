@@ -1,5 +1,22 @@
 import { useEffect, useState } from 'react'
-import { FileKey, KeyRound } from 'lucide-react'
+import {
+  AtSign,
+  Check,
+  FileKey,
+  Folder,
+  FolderOpen,
+  Globe,
+  Hash,
+  KeyRound,
+  Loader2,
+  LockKeyhole,
+  Pencil,
+  RefreshCw,
+  ServerCog,
+  ShieldCheck,
+  Tag,
+  type LucideIcon
+} from 'lucide-react'
 import { cn } from 'cn'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
@@ -109,28 +126,31 @@ export function ConnectionDialog(): React.JSX.Element {
       <DialogContent className="sm:max-w-md">
         <form onSubmit={submit} className="flex flex-col gap-4">
           <DialogHeader>
-            <DialogTitle>{current ? 'Editar conexão' : 'Nova conexão'}</DialogTitle>
+            <DialogTitle className="flex items-center gap-2">
+              {current ? <Pencil className="size-4" strokeWidth={1.75} /> : <ServerCog className="size-4" strokeWidth={1.75} />}
+              {current ? 'Editar conexão' : 'Nova conexão'}
+            </DialogTitle>
             <DialogDescription>Os dados ficam cifrados no cofre deste computador.</DialogDescription>
           </DialogHeader>
 
-          <Field label="Nome" id="c-name">
+          <Field label="Nome" id="c-name" icon={Tag}>
             <Input id="c-name" autoFocus value={name} onChange={(e) => setName(e.target.value)} placeholder="Servidor de produção" />
           </Field>
 
           <div className="grid grid-cols-[1fr_6rem] gap-3">
-            <Field label="Host" id="c-host">
+            <Field label="Host" id="c-host" icon={Globe}>
               <Input id="c-host" value={host} onChange={(e) => setHost(e.target.value)} placeholder="exemplo.com ou 10.0.0.5" spellCheck={false} />
             </Field>
-            <Field label="Porta" id="c-port">
+            <Field label="Porta" id="c-port" icon={Hash}>
               <Input id="c-port" inputMode="numeric" value={port} onChange={(e) => setPort(e.target.value.replace(/\D/g, ''))} />
             </Field>
           </div>
 
           <div className="grid grid-cols-2 gap-3">
-            <Field label="Usuário" id="c-user">
+            <Field label="Usuário" id="c-user" icon={AtSign}>
               <Input id="c-user" value={username} onChange={(e) => setUsername(e.target.value)} placeholder="root" spellCheck={false} />
             </Field>
-            <Field label="Grupo" id="c-group">
+            <Field label="Grupo" id="c-group" icon={Folder}>
               <Select value={groupId} onValueChange={setGroupId}>
                 <SelectTrigger id="c-group" className="w-full">
                   <SelectValue />
@@ -148,7 +168,10 @@ export function ConnectionDialog(): React.JSX.Element {
           </div>
 
           <div className="flex flex-col gap-2">
-            <Label>Autenticação</Label>
+            <Label className="flex items-center gap-1.5">
+              <ShieldCheck className="size-3.5 text-muted-foreground" strokeWidth={1.75} />
+              Autenticação
+            </Label>
             <div className="grid grid-cols-2 gap-1 rounded-md border border-input p-1">
               {(
                 [
@@ -173,7 +196,7 @@ export function ConnectionDialog(): React.JSX.Element {
           </div>
 
           {authType === 'password' ? (
-            <Field label="Senha" id="c-pw">
+            <Field label="Senha" id="c-pw" icon={KeyRound}>
               <Input
                 id="c-pw"
                 type="password"
@@ -192,14 +215,19 @@ export function ConnectionDialog(): React.JSX.Element {
                     Chave salva no cofre
                   </span>
                   <Button type="button" variant="ghost" size="sm" onClick={() => setReplaceKey(true)}>
+                    <RefreshCw strokeWidth={1.75} />
                     Trocar
                   </Button>
                 </div>
               ) : (
                 <div className="flex flex-col gap-2">
-                  <Label htmlFor="c-key">Chave privada</Label>
+                  <Label htmlFor="c-key" className="flex items-center gap-1.5">
+                    <FileKey className="size-3.5 text-muted-foreground" strokeWidth={1.75} />
+                    Chave privada
+                  </Label>
                   <div className="flex items-center gap-2">
                     <Button type="button" variant="outline" size="sm" onClick={pickKey}>
+                      <FolderOpen strokeWidth={1.75} />
                       Escolher arquivo…
                     </Button>
                     <span className="truncate text-sm text-muted-foreground">
@@ -219,7 +247,7 @@ export function ConnectionDialog(): React.JSX.Element {
                   )}
                 </div>
               )}
-              <Field label="Passphrase da chave (opcional)" id="c-pp">
+              <Field label="Passphrase da chave (opcional)" id="c-pp" icon={LockKeyhole}>
                 <Input
                   id="c-pp"
                   type="password"
@@ -237,6 +265,7 @@ export function ConnectionDialog(): React.JSX.Element {
               Cancelar
             </Button>
             <Button type="submit" disabled={busy || !name.trim() || !host.trim() || !username.trim() || !port}>
+              {busy ? <Loader2 className="animate-spin" /> : <Check strokeWidth={1.75} />}
               {busy ? 'Salvando…' : 'Salvar'}
             </Button>
           </DialogFooter>
@@ -246,10 +275,23 @@ export function ConnectionDialog(): React.JSX.Element {
   )
 }
 
-function Field({ label, id, children }: { label: string; id: string; children: React.ReactNode }): React.JSX.Element {
+function Field({
+  label,
+  id,
+  icon: Icon,
+  children
+}: {
+  label: string
+  id: string
+  icon: LucideIcon
+  children: React.ReactNode
+}): React.JSX.Element {
   return (
     <div className="flex flex-col gap-2">
-      <Label htmlFor={id}>{label}</Label>
+      <Label htmlFor={id} className="flex items-center gap-1.5">
+        <Icon className="size-3.5 text-muted-foreground" strokeWidth={1.75} />
+        {label}
+      </Label>
       {children}
     </div>
   )

@@ -1,6 +1,7 @@
 import { FolderTree, House, SquareTerminal, X } from 'lucide-react'
 import { cn } from 'cn'
 import { useSessions, type Tab } from '@/sessions'
+import { Tip } from '@/components/ui/tooltip'
 
 const DOT: Record<Tab['status'], string> = {
   connecting: 'bg-yellow-400 animate-pulse',
@@ -20,19 +21,20 @@ export function TabBar(): React.JSX.Element {
 
   return (
     <div role="tablist" className="flex h-9 shrink-0 items-stretch overflow-x-auto border-b border-border/60 text-sm">
-      <button
-        role="tab"
-        aria-selected={active === 'home'}
-        title="Início"
-        aria-label="Início"
-        onClick={() => activate('home')}
-        className={cn(
-          'flex items-center border-r border-border/60 px-3 transition-colors',
-          active === 'home' ? 'text-foreground' : 'text-muted-foreground hover:text-foreground'
-        )}
-      >
-        <House className="size-4" strokeWidth={1.75} />
-      </button>
+      <Tip label="Início">
+        <button
+          role="tab"
+          aria-selected={active === 'home'}
+          aria-label="Início"
+          onClick={() => activate('home')}
+          className={cn(
+            'flex items-center border-r border-border/60 px-3 transition-colors',
+            active === 'home' ? 'text-foreground' : 'text-muted-foreground hover:text-foreground'
+          )}
+        >
+          <House className="size-4" strokeWidth={1.75} />
+        </button>
+      </Tip>
       {tabs.map((t) => (
         <div
           key={t.key}
@@ -47,17 +49,18 @@ export function TabBar(): React.JSX.Element {
         >
           <span className={cn('size-1.5 shrink-0 rounded-full', DOT[t.status])} />
           <span className="flex-1 truncate">{t.title}</span>
-          <button
-            title="Fechar aba"
-            aria-label={`Fechar ${t.title}`}
-            onClick={(e) => {
-              e.stopPropagation()
-              close(t.key)
-            }}
-            className="flex size-5 items-center justify-center text-muted-foreground opacity-0 transition-opacity group-hover:opacity-100 hover:text-foreground"
-          >
-            <X className="size-3.5" strokeWidth={1.75} />
-          </button>
+          <Tip label="Fechar aba">
+            <button
+              aria-label={`Fechar ${t.title}`}
+              onClick={(e) => {
+                e.stopPropagation()
+                close(t.key)
+              }}
+              className="flex size-5 items-center justify-center text-muted-foreground opacity-0 transition-opacity group-hover:opacity-100 hover:text-foreground"
+            >
+              <X className="size-3.5" strokeWidth={1.75} />
+            </button>
+          </Tip>
           {active === t.key && <span className="absolute inset-x-0 bottom-0 h-px bg-foreground" />}
         </div>
       ))}

@@ -1,9 +1,11 @@
 import { useEffect } from 'react'
-import { Server } from 'lucide-react'
+import { Plus, Server } from 'lucide-react'
 import { Toaster } from 'sonner'
 import { Button } from '@/components/ui/button'
+import { TooltipProvider } from '@/components/ui/tooltip'
 import { Titlebar } from '@/components/titlebar'
 import { UnlockScreen } from '@/components/unlock-screen'
+import { Welcome } from '@/components/welcome'
 import { Sidebar } from '@/components/sidebar'
 import { ConnectionDialog } from '@/components/connection-dialog'
 import { HostKeyDialog } from '@/components/host-key-dialog'
@@ -19,6 +21,7 @@ export default function App(): React.JSX.Element {
   const init = useApp((s) => s.init)
   const locked = useApp((s) => s.locked)
   const hasTabs = useSessions((s) => s.tabs.length > 0)
+  const welcome = useApp((s) => s.welcome)
 
   useEffect(() => {
     void init()
@@ -32,24 +35,30 @@ export default function App(): React.JSX.Element {
     }
   }, [init, locked])
 
-  const isLocked = phase === 'setup' || phase === 'locked'
   // V5: sessões abertas continuam vivas com o cofre trancado; o workspace fica montado por baixo.
   const showWorkspace = phase === 'unlocked' || hasTabs
 
   return (
+    <TooltipProvider>
     <div className="flex h-screen flex-col">
       <Titlebar />
       <div className="relative flex min-h-0 flex-1">
         {showWorkspace && <Workspace />}
-        {isLocked && (
+        {(phase === 'setup' || (welcome && phase === 'unlocked')) && (
           <div className="absolute inset-0 z-20 flex bg-background">
-            <UnlockScreen key={phase} mode={phase} />
+            <Welcome />
+          </div>
+        )}
+        {phase === 'locked' && (
+          <div className="absolute inset-0 z-20 flex bg-background">
+            <UnlockScreen mode="locked" />
           </div>
         )}
       </div>
       <HostKeyDialog />
       <Toaster theme="dark" position="bottom-right" richColors />
     </div>
+    </TooltipProvider>
   )
 }
 
@@ -107,7 +116,10 @@ function Home(): React.JSX.Element {
           {count ? 'Clique numa conexão na barra lateral para abrir o terminal.' : 'Crie a primeira para começar.'}
         </p>
       </div>
-      <Button onClick={() => edit(null)}>Nova conexão</Button>
+      <Button onClick={() => edit(null)}>
+        <Plus strokeWidth={1.75} />
+        Nova conexão
+      </Button>
     </main>
   )
 }

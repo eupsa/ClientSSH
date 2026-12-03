@@ -7,7 +7,7 @@ App desktop Electron, cliente SSH + SFTP/SCP 100% local. Salva conexões em cofr
 ## §C — constraints
 
 - C1 sem servidor. Zero rede além das conexões SSH que user abre. Sem telemetria, sem auto-update remoto, sem login/conta.
-- C2 plataformas: macOS (x64 + arm64), Windows, Linux. Build: `.dmg`, `.exe` (NSIS) + portable, AppImage + `.deb`.
+- C2 plataformas: macOS (x64 + arm64), Windows, Linux. Build: `.dmg`, `.exe` (NSIS) + portable, AppImage + `.deb`. Nome do artefato mac/win ⊥ versão (ex.: `ClientSSH.dmg`, `ClientSSH-Setup.exe`, `ClientSSH-Portable.exe`). Instalador c/ arte própria no visual do app: fundo do DMG, imagens do NSIS, textos pt-BR.
 - C3 stack: Electron + electron-vite + React + TypeScript + Vite. Libs ! última versão estável compatível (ver AGENTS.md).
 - C4 UI: Tailwind CSS v4, shadcn/ui (Radix), Motion, lucide-react, Geist Sans + Geist Mono, sonner, cmdk, react-resizable-panels, TanStack Table + Virtual, Zustand.
 - C5 terminal: `@xterm/xterm` + addons `webgl`, `fit`, `search`, `web-links`. Tema = tokens da UI.
@@ -26,6 +26,7 @@ App desktop Electron, cliente SSH + SFTP/SCP 100% local. Salva conexões em cofr
 - I.kdf scrypt `N=2^17, r=8, p=1, keylen=32`, `maxmem=256MiB`. Cifra AES-256-GCM.
 - I.sshcfg leitura de `~/.ssh/config`: `Host`, `HostName`, `User`, `Port`, `IdentityFile`. Ignora `Host` c/ wildcard (`*`, `?`, `!`). `Include` ? (v1 ignora, avisa user).
 - I.ipc API tipada exposta via `contextBridge` no preload: `vault.*`, `conn.*`, `ssh.*` (open/write/resize/close), `sftp.*` (list/stat/get/put/mkdir/rename/rm/chmod), `scp.*`, `local.*` (fs local p/ painel esquerdo), `io.export`, `io.import`, `sshcfg.import`.
+- I.welcome boas-vindas tela cheia na 1ª abertura (sem cofre): passos explicando o app → segurança (cofre cifrado, senha mestra sem recuperação, auto-lock, host key) → criar senha mestra → primeiros passos (importar ~/.ssh/config | nova conexão | explorar). Desemboca no tour (I.tour).
 - I.tour tour guiado c/ `driver.js` (MIT, sem dep de React). Pergunta em modal tela cheia na 1ª vez após criar cofre; flag `prefs.tourSeen`; reabrível em prefs e ⌘K. Cobre app inteiro: cofre, conexões/grupos, terminal/abas, SFTP, SCP, import ssh config, export/import, prefs, auto-lock.
 - I.ui telas: desbloqueio (senha mestra / criar cofre), sidebar conexões c/ grupos + busca, abas de sessão (terminal | arquivos), gerenciador painel duplo local/remoto c/ fila de transferências, prefs (auto-lock, tema terminal, fonte), paleta ⌘K/Ctrl+K.
 
@@ -61,6 +62,7 @@ T11|x|importar ~/.ssh/config + teste parser|I.sshcfg
 T12|.|exportar/importar .clientssh c/ senha própria + merge/substituir|I.export,V8,V9
 T13|.|paleta ⌘K + prefs (auto-lock, tema/fonte terminal)|I.ui,V5
 T14|.|empacotamento electron-builder mac/win/linux|C2
+T16|x|tela de boas-vindas tela cheia c/ passos explicativos + criar cofre + primeiros passos (antes de T15)|I.welcome,V4,V12
 T15|.|tour guiado app inteiro: modal tela cheia pós-setup + driver.js tematizado, ícones sem bg|I.tour,V11,V12
 
 ## §B — bugs

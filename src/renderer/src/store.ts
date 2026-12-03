@@ -11,6 +11,9 @@ interface State {
   connections: ConnMeta[]
   // Diálogo de conexão: undefined = fechado, null = nova, ConnMeta = editar
   editing: ConnMeta | null | undefined
+  // boas-vindas da 1ª abertura (I.welcome): fica até o user sair dos primeiros passos
+  welcome: boolean
+  finishWelcome: () => void
   init: () => Promise<void>
   refresh: () => Promise<void>
   unlocked: () => Promise<void>
@@ -23,10 +26,12 @@ export const useApp = create<State>((set, get) => ({
   groups: [],
   connections: [],
   editing: undefined,
+  welcome: false,
+  finishWelcome: () => set({ welcome: false }),
   init: async () => {
     const s = await window.api.vault.status()
     if (s.unlocked) return get().unlocked()
-    set({ phase: s.exists ? 'locked' : 'setup' })
+    set({ phase: s.exists ? 'locked' : 'setup', welcome: !s.exists })
   },
   refresh: async () => {
     const r = await window.api.conn.list()

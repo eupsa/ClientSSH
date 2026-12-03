@@ -11,6 +11,7 @@ import { Input } from '@/components/ui/input'
 import { errorMessage } from '@/errors'
 import { registerWriter, useSessions, type Tab } from '@/sessions'
 import { TERMINAL_BG, terminalTheme } from '@/terminal-theme'
+import { Tip } from '@/components/ui/tooltip'
 
 const FONT = '"Geist Mono Variable", ui-monospace, monospace'
 const isMac = window.api.platform === 'darwin'
@@ -182,14 +183,15 @@ export function TerminalView({ tab, visible }: { tab: Tab; visible: boolean }): 
 
 function Bare({ label, onClick, children }: { label: string; onClick: () => void; children: React.ReactNode }): React.JSX.Element {
   return (
-    <button
-      type="button"
-      title={label}
-      aria-label={label}
-      onClick={onClick}
-      className="flex size-7 items-center justify-center text-muted-foreground transition-colors hover:text-foreground [&_svg]:size-3.5 [&_svg]:stroke-[1.75]"
-    >
-      {children}
-    </button>
+    <Tip label={label}>
+      <button
+        type="button"
+        aria-label={label}
+        onClick={onClick}
+        className="flex size-7 items-center justify-center text-muted-foreground transition-colors hover:text-foreground [&_svg]:size-3.5 [&_svg]:stroke-[1.75]"
+      >
+        {children}
+      </button>
+    </Tip>
   )
 }

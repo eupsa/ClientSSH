@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { Check, FolderPlus, Pencil } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
@@ -30,7 +31,10 @@ export function GroupDialog({
       <DialogContent className="sm:max-w-sm">
         <form onSubmit={submit} className="flex flex-col gap-4">
           <DialogHeader>
-            <DialogTitle>{group ? 'Renomear grupo' : 'Novo grupo'}</DialogTitle>
+            <DialogTitle className="flex items-center gap-2">
+              {group ? <Pencil className="size-4" strokeWidth={1.75} /> : <FolderPlus className="size-4" strokeWidth={1.75} />}
+              {group ? 'Renomear grupo' : 'Novo grupo'}
+            </DialogTitle>
           </DialogHeader>
           <Input autoFocus value={name} onChange={(e) => setName(e.target.value)} placeholder="Produção" />
           <DialogFooter>
@@ -38,6 +42,7 @@ export function GroupDialog({
               Cancelar
             </Button>
             <Button type="submit" disabled={!name.trim()}>
+              <Check strokeWidth={1.75} />
               Salvar
             </Button>
           </DialogFooter>

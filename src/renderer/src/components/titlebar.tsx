@@ -1,6 +1,7 @@
 import { Lock, Terminal } from 'lucide-react'
 import { cn } from 'cn'
 import { useApp } from '@/store'
+import { Tip } from '@/components/ui/tooltip'
 
 const isMac = window.api.platform === 'darwin'
 
@@ -17,14 +18,15 @@ export function Titlebar(): React.JSX.Element {
       <Terminal className="size-4 text-muted-foreground" strokeWidth={1.75} />
       <span className="font-medium tracking-tight">ClientSSH</span>
       {phase === 'unlocked' && (
-        <button
-          title="Trancar cofre"
-          aria-label="Trancar cofre"
-          onClick={() => window.api.vault.lock()}
-          className="app-no-drag ml-auto text-muted-foreground transition-colors hover:text-foreground"
-        >
-          <Lock className="size-4" strokeWidth={1.75} />
-        </button>
+        <Tip label="Trancar cofre">
+          <button
+            aria-label="Trancar cofre"
+            onClick={() => window.api.vault.lock()}
+            className="app-no-drag ml-auto text-muted-foreground transition-colors hover:text-foreground"
+          >
+            <Lock className="size-4" strokeWidth={1.75} />
+          </button>
+        </Tip>
       )}
     </header>
   )

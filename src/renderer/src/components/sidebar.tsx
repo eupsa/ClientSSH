@@ -10,6 +10,7 @@ import { useSessions } from '@/sessions'
 import { ConfirmDialog } from './confirm-dialog'
 import { GroupDialog } from './group-dialog'
 import { SshImportDialog } from './ssh-import-dialog'
+import { Tip } from '@/components/ui/tooltip'
 
 type Pending = { kind: 'conn'; item: ConnMeta } | { kind: 'group'; item: Group }
 
@@ -155,7 +156,7 @@ function ConnRow({
 }): React.JSX.Element {
   return (
     <div className={cn('group flex items-center rounded-md pr-1 hover:bg-accent/50', indent && 'pl-4')}>
-      <button onClick={onOpen} title="Abrir terminal" className="flex min-w-0 flex-1 items-center gap-2.5 px-2 py-1.5 text-left">
+      <button onClick={onOpen} aria-label={`Abrir terminal: ${conn.name}`} className="flex min-w-0 flex-1 items-center gap-2.5 px-2 py-1.5 text-left">
         <Server className="size-4 shrink-0 text-muted-foreground" strokeWidth={1.75} />
         <span className="flex min-w-0 flex-col">
           <span className="truncate text-sm">{conn.name}</span>
@@ -198,10 +199,10 @@ function IconButton({
   children: React.ReactNode
 }): React.JSX.Element {
   return (
+    <Tip label={label}>
     <Button
       variant="ghost"
       size="icon"
-      title={label}
       aria-label={label}
       onClick={onClick}
       className={cn(
@@ -212,5 +213,6 @@ function IconButton({
     >
       {children}
     </Button>
+    </Tip>
   )
 }

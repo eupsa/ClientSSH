@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { Check } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
@@ -53,6 +54,7 @@ export function PromptDialog({ spec, onClose }: { spec: PromptSpec | null; onClo
               Cancelar
             </Button>
             <Button type="submit" disabled={!value.trim() || !!error}>
+              <Check strokeWidth={1.75} />
               {spec?.action}
             </Button>
           </DialogFooter>

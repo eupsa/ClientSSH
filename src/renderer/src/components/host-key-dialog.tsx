@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { ShieldAlert, ShieldQuestion } from 'lucide-react'
+import { ShieldAlert, ShieldCheck, ShieldQuestion } from 'lucide-react'
 import {
   AlertDialog,
   AlertDialogAction,
@@ -68,6 +68,7 @@ export function HostKeyDialog(): React.JSX.Element {
         <AlertDialogFooter>
           <AlertDialogCancel autoFocus>Cancelar conexão</AlertDialogCancel>
           <AlertDialogAction variant={changed ? 'destructive' : 'default'} onClick={() => answer(true)}>
+            {changed ? <ShieldAlert strokeWidth={1.75} /> : <ShieldCheck strokeWidth={1.75} />}
             {changed ? 'Substituir chave e conectar' : 'Confiar e conectar'}
           </AlertDialogAction>
         </AlertDialogFooter>

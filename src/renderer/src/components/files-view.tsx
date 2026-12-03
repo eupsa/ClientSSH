@@ -1,5 +1,18 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { ArrowDownToLine, ArrowUpFromLine, CircleAlert, CircleCheck, Loader2 } from 'lucide-react'
+import {
+  ArrowDownToLine,
+  ArrowDownUp,
+  ArrowUpFromLine,
+  CircleAlert,
+  CircleCheck,
+  Download,
+  FolderDown,
+  FolderUp,
+  Info,
+  ListX,
+  Loader2,
+  Server
+} from 'lucide-react'
 import { Group, Panel, Separator } from 'react-resizable-panels'
 import { cn } from 'cn'
 import type { Direction, Entry, Protocol } from '../../../shared/files'
@@ -9,6 +22,7 @@ import { ConfirmDialog } from './confirm-dialog'
 import { DRAG_MIME, FilePane, type DragPayload, type PaneApi, type Side } from './file-pane'
 import { Input } from './ui/input'
 import { Button } from './ui/button'
+import { Tip } from './ui/tooltip'
 
 const localSep = window.api.platform === 'win32' ? '\\' : '/'
 
@@ -215,15 +229,20 @@ function ScpPane({
       className={cn('flex h-full min-w-0 flex-col', over && 'bg-accent/30 ring-1 ring-ring/60 ring-inset')}
     >
       <header className="flex h-9 shrink-0 items-center gap-2 border-b border-border/60 px-3">
+        <Server className="size-3.5 text-muted-foreground" strokeWidth={1.75} />
         <span className="text-[11px] font-medium tracking-wide text-muted-foreground uppercase">Servidor</span>
         <span className="font-mono text-[11px] text-muted-foreground">SCP</span>
       </header>
       <div className="flex min-h-0 flex-1 flex-col gap-6 overflow-y-auto p-4 text-sm">
-        <p className="text-muted-foreground">
+        <p className="flex gap-2 text-muted-foreground">
+          <Info className="mt-0.5 size-4 shrink-0" strokeWidth={1.75} />
           Este servidor não oferece SFTP. As transferências usam SCP, sem navegação nas pastas remotas.
         </p>
         <label className="flex flex-col gap-2">
-          <span className="text-xs font-medium">Pasta de destino no servidor</span>
+          <span className="flex items-center gap-2 text-xs font-medium">
+            <FolderUp className="size-3.5 text-muted-foreground" strokeWidth={1.75} />
+            Pasta de destino no servidor
+          </span>
           <Input value={dir} onChange={(e) => onDir(e.target.value)} spellCheck={false} className="font-mono text-xs" />
           <span className="text-xs text-muted-foreground">
             Arraste arquivos para cá ou use “Enviar para o servidor” no painel ao lado. Arquivos com o mesmo nome são
@@ -237,7 +256,10 @@ function ScpPane({
             if (validPath) onDownload(path)
           }}
         >
-          <span className="text-xs font-medium">Baixar do servidor</span>
+          <span className="flex items-center gap-2 text-xs font-medium">
+            <FolderDown className="size-3.5 text-muted-foreground" strokeWidth={1.75} />
+            Baixar do servidor
+          </span>
           <div className="flex gap-2">
             <Input
               value={path}
@@ -248,6 +270,7 @@ function ScpPane({
               className="font-mono text-xs"
             />
             <Button type="submit" variant="secondary" disabled={!validPath}>
+              <Download strokeWidth={1.75} />
               Baixar
             </Button>
           </div>
@@ -272,8 +295,12 @@ function TransferPanel({ sessionId }: { sessionId: string }): React.JSX.Element 
   return (
     <section aria-label="Transferências" className="flex max-h-44 shrink-0 flex-col border-t border-border/60">
       <header className="flex h-8 shrink-0 items-center justify-between px-3 text-xs text-muted-foreground">
-        <span>{active ? `${active} em andamento` : 'Transferências'}</span>
-        <button className="hover:text-foreground" onClick={() => void clear()}>
+        <span className="flex items-center gap-2">
+          {active ? <Loader2 className="size-3.5 animate-spin" /> : <ArrowDownUp className="size-3.5" strokeWidth={1.75} />}
+          {active ? `${active} em andamento` : 'Transferências'}
+        </span>
+        <button className="flex items-center gap-1.5 hover:text-foreground" onClick={() => void clear()}>
+          <ListX className="size-3.5" strokeWidth={1.75} />
           Limpar concluídas
         </button>
       </header>
@@ -291,9 +318,9 @@ function TransferPanel({ sessionId }: { sessionId: string }): React.JSX.Element 
                 )}
                 strokeWidth={1.75}
               />
-              <span className="w-48 shrink-0 truncate" title={t.from}>
-                {t.name}
-              </span>
+              <Tip label={t.from} mono side="top">
+                <span className="w-48 shrink-0 truncate">{t.name}</span>
+              </Tip>
               <div className="h-1 flex-1 overflow-hidden rounded-full bg-muted">
                 <div
                   className={cn('h-full rounded-full transition-[width]', t.status === 'error' ? 'bg-destructive' : 'bg-foreground/80')}

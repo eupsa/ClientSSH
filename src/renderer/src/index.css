@@ -99,3 +99,22 @@
 @utility app-no-drag {
   -webkit-app-region: no-drag;
 }
+
+/* Barra de rolagem do app (AGENTS.md: sem componente nativo). Fina, some sem hover. */
+::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+::-webkit-scrollbar-track,
+::-webkit-scrollbar-corner {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  border: 3px solid transparent;
+  border-radius: 9999px;
+  background-clip: padding-box;
+  background-color: color-mix(in oklab, var(--foreground) 14%, transparent);
+}
+::-webkit-scrollbar-thumb:hover {
+  background-color: color-mix(in oklab, var(--foreground) 28%, transparent);
+}

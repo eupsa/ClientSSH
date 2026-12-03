@@ -11,6 +11,8 @@ import {
   Loader2,
   Pencil,
   RotateCw,
+  Laptop,
+  Server,
   Send,
   Trash2
 } from 'lucide-react'
@@ -21,6 +23,7 @@ import { call, ok } from '@/store'
 import { formatBytes, useTransfers } from '@/transfers'
 import { ConfirmDialog } from './confirm-dialog'
 import { PromptDialog, validName, type PromptSpec } from './prompt-dialog'
+import { Tip } from '@/components/ui/tooltip'
 
 export type Side = 'local' | 'remote'
 
@@ -291,7 +294,8 @@ export function FilePane({ api, title, active, onFocus, onState, onSend, onDrop 
       )}
     >
       <header className="flex h-9 shrink-0 items-center gap-1 border-b border-border/60 px-2">
-        <span className={cn('mr-1 text-[11px] font-medium tracking-wide uppercase', active ? 'text-foreground' : 'text-muted-foreground')}>
+        <span className={cn('mr-1 flex items-center gap-1.5 text-[11px] font-medium tracking-wide uppercase', active ? 'text-foreground' : 'text-muted-foreground')}>
+          {api.side === 'local' ? <Laptop className="size-3.5" strokeWidth={1.75} /> : <Server className="size-3.5" strokeWidth={1.75} />}
           {title}
         </span>
         <Bare label="Pasta acima" disabled={!parent} onClick={() => parent && void load(parent)}><ArrowUp /></Bare>
@@ -302,25 +306,27 @@ export function FilePane({ api, title, active, onFocus, onState, onSend, onDrop 
             </button>
           )}
           {crumbs.length > 3 && (
-            <button
-              className="shrink-0 px-0.5 hover:text-foreground"
-              title={crumbs[crumbs.length - 4].path}
-              onClick={() => void load(crumbs[crumbs.length - 4].path)}
-            >
-              …
-            </button>
+            <Tip label={crumbs[crumbs.length - 4].path} mono>
+              <button
+                className="shrink-0 px-0.5 hover:text-foreground"
+                onClick={() => void load(crumbs[crumbs.length - 4].path)}
+              >
+                …
+              </button>
+            </Tip>
           )}
           {/* só as 3 últimas pastas: caminhos fundos não viram "p… c… s…" */}
           {crumbs.slice(-3).map((c, i, shown) => (
             <span key={c.path} className={cn('flex items-center', i === shown.length - 1 ? 'max-w-[60%] shrink-0' : 'min-w-0')}>
               {(i > 0 || crumbs.length > 3) && <ChevronRight className="size-3 shrink-0 opacity-50" />}
-              <button
-                className={cn('truncate px-0.5 hover:text-foreground', i === shown.length - 1 && 'text-foreground')}
-                onClick={() => void load(c.path)}
-                title={c.path}
-              >
-                {c.name}
-              </button>
+              <Tip label={c.path} mono>
+                <button
+                  className={cn('truncate px-0.5 hover:text-foreground', i === shown.length - 1 && 'text-foreground')}
+                  onClick={() => void load(c.path)}
+                >
+                  {c.name}
+                </button>
+              </Tip>
             </span>
           ))}
         </nav>
@@ -390,7 +396,7 @@ export function FilePane({ api, title, active, onFocus, onState, onSend, onDrop 
         <Bare label={api.side === 'local' ? 'Enviar para o servidor' : 'Baixar para o computador'} disabled={!sel.length} onClick={() => path && onSend(sel, path)}>
           <Send className={api.side === 'remote' ? 'rotate-180' : ''} />
         </Bare>
-        <Bare label="Renomear (F2)" disabled={!single} onClick={rename}><Pencil /></Bare>
+        <Bare label="Renomear" kbd="F2" disabled={!single} onClick={rename}><Pencil /></Bare>
         {api.chmod && <Bare label="Permissões" disabled={!single} onClick={chmod}><KeyRound /></Bare>}
         <Bare label="Excluir" disabled={!sel.length} onClick={() => setConfirmDelete(true)} className="hover:text-destructive"><Trash2 /></Bare>
       </footer>
@@ -415,21 +421,23 @@ export function FilePane({ api, title, active, onFocus, onState, onSend, onDrop 
 // Ícone sem background (AGENTS.md)
 function Bare({
   label,
+  kbd,
   onClick,
   disabled,
   className,
   children
 }: {
   label: string
+  kbd?: string
   onClick: () => void
   disabled?: boolean
   className?: string
   children: React.ReactNode
 }): React.JSX.Element {
   return (
+    <Tip label={label} kbd={kbd}>
     <button
       type="button"
-      title={label}
       aria-label={label}
       disabled={disabled}
       onClick={onClick}
@@ -440,5 +448,6 @@ function Bare({
     >
       {children}
     </button>
+    </Tip>
   )
 }

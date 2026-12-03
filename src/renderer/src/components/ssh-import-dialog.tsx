@@ -1,8 +1,9 @@
 import { useEffect, useState } from 'react'
-import { Check, KeyRound, Loader2, LockKeyhole, TriangleAlert } from 'lucide-react'
+import { Check, FileInput, KeyRound, Loader2, LockKeyhole, TriangleAlert } from 'lucide-react'
 import { cn } from 'cn'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
+import { Checkbox } from '@/components/ui/checkbox'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import type { SshImportHost, SshImportPreview } from '../../../shared/vault'
 import { call, useApp } from '@/store'
@@ -13,7 +14,15 @@ const AUTH: Record<SshImportHost['auth'], { label: string; Icon: typeof KeyRound
   password: { label: 'sem chave: defina a senha depois', Icon: TriangleAlert }
 }
 
-export function SshImportDialog({ open, onClose }: { open: boolean; onClose: () => void }): React.JSX.Element {
+export function SshImportDialog({
+  open,
+  onClose,
+  onImported
+}: {
+  open: boolean
+  onClose: () => void
+  onImported?: () => void
+}): React.JSX.Element {
   const refresh = useApp((s) => s.refresh)
   const [data, setData] = useState<SshImportPreview | null>(null)
   const [missing, setMissing] = useState(false)
@@ -49,6 +58,7 @@ export function SshImportDialog({ open, onClose }: { open: boolean; onClose: () 
     if (n === undefined) return
     toast.success(n === 1 ? '1 conexão importada' : `${n} conexões importadas`)
     onClose()
+    onImported?.()
     await refresh()
   }
 
@@ -59,7 +69,10 @@ export function SshImportDialog({ open, onClose }: { open: boolean; onClose: () 
     <Dialog open={open} onOpenChange={(o) => !o && onClose()}>
       <DialogContent className="sm:max-w-lg">
         <DialogHeader>
-          <DialogTitle>Importar ~/.ssh/config</DialogTitle>
+          <DialogTitle className="flex items-center gap-2">
+            <FileInput className="size-4" strokeWidth={1.75} />
+            Importar ~/.ssh/config
+          </DialogTitle>
           <DialogDescription>
             Escolha os hosts. Chaves privadas são copiadas para o cofre cifrado.
           </DialogDescription>
@@ -76,11 +89,9 @@ export function SshImportDialog({ open, onClose }: { open: boolean; onClose: () 
         ) : (
           <div className="flex min-h-0 flex-col gap-2">
             <label className="flex items-center gap-2 px-1 text-xs text-muted-foreground">
-              <input
-                type="checkbox"
-                checked={all}
-                onChange={() => setPicked(all ? new Set() : new Set(hosts.map((h) => h.alias)))}
-                className="accent-foreground"
+              <Checkbox
+                checked={all ? true : picked.size ? 'indeterminate' : false}
+                onCheckedChange={() => setPicked(all ? new Set() : new Set(hosts.map((h) => h.alias)))}
               />
               {picked.size} de {hosts.length} selecionados
             </label>
@@ -90,12 +101,7 @@ export function SshImportDialog({ open, onClose }: { open: boolean; onClose: () 
                 return (
                   <li key={h.alias}>
                     <label className="flex cursor-pointer items-start gap-3 px-3 py-2 hover:bg-accent/40">
-                      <input
-                        type="checkbox"
-                        checked={picked.has(h.alias)}
-                        onChange={() => toggle(h.alias)}
-                        className="mt-1 accent-foreground"
-                      />
+                      <Checkbox checked={picked.has(h.alias)} onCheckedChange={() => toggle(h.alias)} className="mt-0.5" />
                       <span className="flex min-w-0 flex-1 flex-col">
                         <span className="truncate text-sm">{h.alias}</span>
                         <span className="truncate font-mono text-xs text-muted-foreground">
@@ -140,6 +146,7 @@ export function SshImportDialog({ open, onClose }: { open: boolean; onClose: () 
             Cancelar
           </Button>
           <Button onClick={() => void submit()} disabled={!picked.size || busy || !data}>
+            {busy ? <Loader2 className="animate-spin" /> : <FileInput strokeWidth={1.75} />}
             Importar{picked.size ? ` ${picked.size}` : ''}
           </Button>
         </DialogFooter>
