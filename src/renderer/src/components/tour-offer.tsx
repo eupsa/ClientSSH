@@ -1,17 +1,22 @@
+import { useState } from 'react'
 import { Compass } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { useApp } from '@/store'
 import { startTour } from '@/tour'
 
 // Oferta do tour em tela cheia, uma vez por cofre (SPEC I.tour). Qualquer escolha marca prefs.tourSeen.
+// Some na hora pelo estado local: não espera o cofre gravar (senão o tour roda por baixo da oferta).
 export function TourOffer(): React.JSX.Element | null {
   const seen = useApp((s) => s.prefs.tourSeen)
   const setPrefs = useApp((s) => s.setPrefs)
-  if (seen) return null
+  const [answered, setAnswered] = useState(false)
+  if (seen || answered) return null
 
   const answer = (go: boolean) => (): void => {
+    setAnswered(true)
     void setPrefs({ tourSeen: true })
-    if (go) startTour()
+    // tour só depois que a oferta saiu da tela
+    if (go) setTimeout(startTour, 50)
   }
 
   return (

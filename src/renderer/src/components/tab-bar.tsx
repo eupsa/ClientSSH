@@ -45,7 +45,7 @@ export function TabBar(): React.JSX.Element {
           onClick={() => activate(t.key)}
           onAuxClick={(e) => e.button === 1 && close(t.key)}
           className={cn(
-            'group relative flex max-w-52 min-w-32 cursor-default items-center gap-2 border-r border-border/60 pr-1.5 pl-3 transition-colors',
+            'group relative flex max-w-52 min-w-32 cursor-pointer items-center gap-2 border-r border-border/60 pr-1.5 pl-3 transition-colors',
             active === t.key ? 'text-foreground' : 'text-muted-foreground hover:text-foreground'
           )}
         >
@@ -73,7 +73,7 @@ export function TabBar(): React.JSX.Element {
           onClick={() => activate('settings')}
           onAuxClick={(e) => e.button === 1 && closeSettings()}
           className={cn(
-            'group relative flex min-w-32 cursor-default items-center gap-2 border-r border-border/60 pr-1.5 pl-3 transition-colors',
+            'group relative flex min-w-32 cursor-pointer items-center gap-2 border-r border-border/60 pr-1.5 pl-3 transition-colors',
             active === 'settings' ? 'text-foreground' : 'text-muted-foreground hover:text-foreground'
           )}
         >

@@ -87,3 +87,4 @@ B1|2026-12-02|`call()` no renderer devolve `r.value`; em Result<undefined> suces
 B2|2026-12-02|save de conexão por chave não abria a chave: chave c/ passphrase sem/ c/ passphrase errada só falhava ao conectar, c/ msg ambígua "ausente ou incorreta"|V13: `keyProblem()` no save + msgs separadas (key-needs-passphrase, bad-passphrase)
 B3|2026-12-03|chave RSA PEM c/ quebras CR (Mac antigo) ou numa linha só recusada como inválida: ssh2 só lê PEM c/ LF|V14
 B4|2026-12-03|`vault:status` chamava `safeStorage.isEncryptionAvailable()` p/ saber se havia Touch ID: no mac isso acessa o Keychain e abre pedido de permissão do sistema, travando o main na abertura|V18
+B5|2026-12-03|oferta do tour só sumia quando prefs.tourSeen voltava do cofre: tour começava por baixo da tela cheia da oferta|oferta some na hora (estado local) e tour abre depois

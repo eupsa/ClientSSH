@@ -85,6 +85,26 @@
   body {
     @apply bg-background text-foreground font-sans antialiased select-none;
   }
+  /* tudo que é clicável usa a mãozinha (o Tailwind v4 deixa button com cursor padrão) */
+  button:not(:disabled),
+  [role='button'],
+  [role='tab'],
+  [role='radio'],
+  [role='checkbox'],
+  [role='switch'],
+  [role='slider'],
+  [role='option'],
+  [role='menuitem'],
+  [cmdk-item],
+  a[href],
+  label[for] {
+    cursor: pointer;
+  }
+  button:disabled,
+  [aria-disabled='true'],
+  [data-disabled] {
+    cursor: not-allowed;
+  }
   /* mac (vibrancy) e win (mica): deixa o material nativo aparecer */
   html[data-platform='darwin'] body,
   html[data-platform='win32'] body {
