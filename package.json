@@ -3,6 +3,15 @@
   "productName": "ClientSSH",
   "version": "1.0.0",
   "description": "Cliente SSH, SFTP e SCP local",
+  "license": "Apache-2.0",
+  "homepage": "https://github.com/eupsa/ClientSSH",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/eupsa/ClientSSH.git"
+  },
+  "bugs": {
+    "url": "https://github.com/eupsa/ClientSSH/issues"
+  },
   "private": true,
   "main": "./out/main/index.js",
   "scripts": {
@@ -16,7 +25,8 @@
     "dist:mac": "npm run build && electron-builder --mac --publish never",
     "dist:win": "npm run build && electron-builder --win --publish never",
     "dist:linux": "npm run build && electron-builder --linux --publish never",
-    "release": "bash scripts/release.sh"
+    "release": "bash scripts/release.sh",
+    "licenses": "node scripts/licenses.mjs"
   },
   "dependencies": {
     "electron-updater": "^6.8.11",
@@ -59,5 +69,5 @@
     "vite": "^8.4.1",
     "zustand": "^5.1.0"
   },
-  "author": "ClientSSH"
+  "author": "Pedro Araujo"
 }

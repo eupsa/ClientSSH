@@ -81,6 +81,7 @@ T18|x|conexão SSH configurável: tempo p/ conectar, keepalive (intervalo + falh
 T19|x|esqueci a senha: começar do zero c/ confirmação digitada, cofre antigo vira .old, volta p/ boas-vindas c/ importar backup|I.reset,I.welcome
 T20|x|chave de recuperação: formato CSSHV2 c/ DK + slots, migração CSSHV1, gerar/regerar, recuperar + senha nova|I.vaultfmt2,I.recovery,V3,V6,V15,V16
 T21|x|desbloqueio Touch ID (safeStorage), opt-in em Configurações|I.bio,V1,V17
+T23|x|README, CLAUDE.md, licença Apache-2.0 + NOTICE (créditos Pedro Araujo), THIRD_PARTY_LICENSES.md, créditos em Config → Sobre|C1
 T22|x|atualização automática via GitHub releases + script de release + instância única|I.update,V11,V19,V20
 T15|x|tour guiado app inteiro: modal tela cheia pós-setup + driver.js tematizado, ícones sem bg|I.tour,V11,V12
 

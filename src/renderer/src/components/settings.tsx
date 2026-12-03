@@ -3,6 +3,8 @@ import {
   ALargeSmall,
   Check,
   CircleCheck,
+  ExternalLink,
+  FolderGit2,
   CloudDownload,
   Download,
   RefreshCw,
@@ -680,6 +682,16 @@ function AboutSection(): React.JSX.Element {
             <span className="font-mono text-xs">{v ?? '…'}</span>
           </div>
         ))}
+        <div className="flex items-center justify-between px-4 py-2.5 text-sm">
+          <span className="text-muted-foreground">Criado por</span>
+          <span>Pedro Araujo · código aberto, Apache-2.0</span>
+        </div>
+        <Row icon={FolderGit2} label="Código-fonte" hint="github.com/eupsa/ClientSSH">
+          <Button variant="outline" size="sm" onClick={() => window.api.openExternal('https://github.com/eupsa/ClientSSH')}>
+            <ExternalLink strokeWidth={1.75} />
+            Abrir no GitHub
+          </Button>
+        </Row>
       </Group>
       <UpdatesGroup />
       <Group icon={Compass} title="Tour guiado" text="Mostra onde fica cada coisa no app. Leva um minuto.">

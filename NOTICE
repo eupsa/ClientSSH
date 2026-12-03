@@ -1,0 +1,14 @@
+ClientSSH
+Copyright 2026 Pedro Araujo
+https://github.com/eupsa/ClientSSH
+
+Este produto inclui software desenvolvido por Pedro Araujo e colaboradores
+do projeto ClientSSH, licenciado sob a Apache License, Version 2.0.
+
+Quem redistribuir o ClientSSH ou um trabalho derivado dele (em código-fonte
+ou em binário) deve manter este arquivo NOTICE, o arquivo LICENSE e os avisos
+de copyright, e deixar claro quais arquivos foram modificados (seção 4 da
+Apache License 2.0). Créditos ao projeto original devem continuar visíveis.
+
+Este produto também inclui software de terceiros. As licenças estão em
+THIRD_PARTY_LICENSES.md.

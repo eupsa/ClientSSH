@@ -14,6 +14,11 @@ files:
   - '!node_modules/nan/**'
   - '!node_modules/buildcheck/**'
 # sem rebuild nativo: o app não carrega nenhum módulo nativo
+# Apache-2.0 §4: LICENSE e NOTICE vão junto de toda cópia distribuída
+extraResources:
+  - LICENSE
+  - NOTICE
+  - THIRD_PARTY_LICENSES.md
 npmRebuild: false
 nodeGypRebuild: false
 asar: true

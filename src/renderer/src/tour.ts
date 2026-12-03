@@ -36,7 +36,7 @@ function steps(): DriveStep[] {
     s(undefined, Sparkles, 'Tour pelo ClientSSH', 'Um minuto para conhecer onde fica cada coisa. Use as setas do teclado ou os botões abaixo. Esc sai.'),
     s('[data-tour="search"]', Search, 'Buscar conexões', 'Filtra pelo nome, host, usuário ou grupo enquanto você digita.', 'right'),
     s('aside button[aria-label="Nova conexão"]', Plus, 'Nova conexão', 'Host, porta, usuário e a senha ou chave privada. Tudo vai para o cofre cifrado.', 'bottom'),
-    s('aside button[aria-label="Novo grupo"]', FolderPlus, 'Grupos', 'Organize os servidores por projeto ou ambiente. Arraste uma conexão para mudá-la de grupo.', 'bottom'),
+    s('aside button[aria-label="Novo grupo"]', FolderPlus, 'Grupos', 'Organize os servidores por projeto ou ambiente. Para mudar uma conexão de grupo, edite a conexão.', 'bottom'),
     s('aside button[aria-label="Importar ~/.ssh/config"]', FileInput, 'Importar do ~/.ssh/config', 'Traz os hosts que você já usa no terminal, com as chaves privadas. Você escolhe quais.', 'bottom'),
     s('[data-tour="connections"]', Server, 'Suas conexões', 'Clique numa conexão para abrir o terminal. Passe o mouse para editar ou excluir.', 'right'),
     s('[data-tour="tabs"]', AppWindow, 'Abas', 'Cada servidor abre numa aba, e dá para ter vários ao mesmo tempo. No canto direito da aba você troca entre Terminal e Arquivos.', 'bottom'),
