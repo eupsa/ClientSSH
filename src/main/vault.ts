@@ -1,0 +1,202 @@
+import { open, readFile, rename, stat } from 'node:fs/promises'
+import { join } from 'node:path'
+import {
+  CryptoError,
+  DEFAULT_KDF,
+  VAULT_MAGIC,
+  decryptWithPassword,
+  encryptWithPassword,
+  seal,
+  type KdfParams
+} from './crypto.ts'
+import type { VaultErrorCode } from '../shared/vault'
+
+export const SCHEMA_VERSION = 1
+
+export interface Group {
+  id: string
+  name: string
+  parentId?: string
+}
+
+export interface Connection {
+  id: string
+  name: string
+  host: string
+  port: number
+  username: string
+  groupId?: string
+  password?: string
+  privateKey?: string
+  passphrase?: string
+}
+
+export interface Prefs {
+  autoLockMinutes: number
+}
+
+export interface VaultData {
+  schemaVersion: number
+  connections: Connection[]
+  groups: Group[]
+  // "host:port" → fingerprint SHA256 (SPEC §V7)
+  knownHosts: Record<string, string>
+  prefs: Prefs
+}
+
+export function emptyVault(): VaultData {
+  return {
+    schemaVersion: SCHEMA_VERSION,
+    connections: [],
+    groups: [],
+    knownHosts: {},
+    prefs: { autoLockMinutes: 15 }
+  }
+}
+
+export class VaultError extends Error {
+  code: VaultErrorCode
+  constructor(code: VaultErrorCode) {
+    super(code)
+    this.name = 'VaultError'
+    this.code = code
+  }
+}
+
+interface Session {
+  key: Buffer
+  salt: Buffer
+  params: KdfParams
+  data: VaultData
+}
+
+export class Vault {
+  readonly file: string
+  private kdf: KdfParams
+  private session: Session | null = null
+  private saving: Promise<void> = Promise.resolve()
+  private idleTimer: ReturnType<typeof setTimeout> | null = null
+  onLock: () => void = () => {}
+
+  constructor(dir: string, kdf: KdfParams = DEFAULT_KDF) {
+    this.file = join(dir, 'vault.bin')
+    this.kdf = kdf
+  }
+
+  async exists(): Promise<boolean> {
+    return stat(this.file).then(
+      () => true,
+      () => false
+    )
+  }
+
+  get unlocked(): boolean {
+    return this.session !== null
+  }
+
+  get data(): VaultData {
+    if (!this.session) throw new VaultError('locked')
+    return this.session.data
+  }
+
+  async create(password: string): Promise<void> {
+    if (await this.exists()) throw new VaultError('exists')
+    const data = emptyVault()
+    const r = await encryptWithPassword(VAULT_MAGIC, password, encode(data), this.kdf)
+    await atomicWrite(this.file, r.sealed)
+    this.start({ key: r.key, salt: r.salt, params: r.params, data })
+  }
+
+  async unlock(password: string): Promise<void> {
+    let buf: Buffer
+    try {
+      buf = await readFile(this.file)
+    } catch {
+      throw new VaultError('missing')
+    }
+    let opened
+    try {
+      opened = await decryptWithPassword(buf, VAULT_MAGIC, password)
+    } catch (e) {
+      if (e instanceof CryptoError && e.code === 'auth-failed') throw new VaultError('auth-failed')
+      throw new VaultError('corrupt')
+    }
+    const data = decode(opened.plaintext)
+    opened.plaintext.fill(0)
+    this.start({ key: opened.key, salt: opened.salt, params: opened.params, data })
+  }
+
+  // V5: zera a chave da memória. Sessões SSH abertas não dependem do cofre.
+  lock(): void {
+    if (!this.session) return
+    this.session.key.fill(0)
+    this.session = null
+    this.clearIdle()
+    this.onLock()
+  }
+
+  // Muda os dados e grava. Gravações ficam em fila p/ nunca intercalar no mesmo .tmp.
+  update(mutate: (d: VaultData) => void): Promise<void> {
+    const s = this.session
+    if (!s) return Promise.reject(new VaultError('locked'))
+    mutate(s.data)
+    // Cifra já: um lock() antes da fila andar zera a chave e gravaria lixo.
+    const sealed = seal(VAULT_MAGIC, s.key, s.salt, s.params, encode(s.data))
+    const job = this.saving.then(() => atomicWrite(this.file, sealed))
+    this.saving = job.catch(() => {})
+    this.touch()
+    return job
+  }
+
+  // Atividade do usuário: reinicia o contador de auto-lock.
+  touch(): void {
+    if (!this.session) return
+    this.clearIdle()
+    const min = this.session.data.prefs.autoLockMinutes
+    if (min > 0) {
+      // unref: o timer sozinho não segura o processo vivo
+      this.idleTimer = setTimeout(() => this.lock(), min * 60_000)
+      this.idleTimer.unref?.()
+    }
+  }
+
+  private start(s: Session): void {
+    this.session = s
+    this.touch()
+  }
+
+  private clearIdle(): void {
+    if (this.idleTimer) clearTimeout(this.idleTimer)
+    this.idleTimer = null
+  }
+}
+
+function encode(d: VaultData): Buffer {
+  return Buffer.from(JSON.stringify(d), 'utf8')
+}
+
+function decode(buf: Buffer): VaultData {
+  let d: VaultData
+  try {
+    d = JSON.parse(buf.toString('utf8'))
+  } catch {
+    throw new VaultError('corrupt')
+  }
+  if (typeof d?.schemaVersion !== 'number') throw new VaultError('corrupt')
+  // V9: versão maior = cofre gravado por app mais novo; não arriscar perder campos.
+  if (d.schemaVersion > SCHEMA_VERSION) throw new VaultError('newer-schema')
+  return { ...emptyVault(), ...d, prefs: { ...emptyVault().prefs, ...d.prefs } }
+}
+
+// V6: grava em .tmp, fsync, rename. Crash no meio deixa o vault.bin anterior intacto.
+export async function atomicWrite(file: string, buf: Buffer): Promise<void> {
+  const tmp = `${file}.tmp`
+  const fh = await open(tmp, 'w', 0o600)
+  try {
+    await fh.writeFile(buf)
+    await fh.sync()
+  } finally {
+    await fh.close()
+  }
+  await rename(tmp, file)
+}

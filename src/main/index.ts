@@ -1,11 +1,16 @@
 import { join } from 'node:path'
 import { app, BrowserWindow } from 'electron'
-import { windowOptions } from './window'
+import { windowOptions } from './window.ts'
+import { Vault } from './vault.ts'
+import { registerVaultIpc } from './ipc.ts'
+
+let mainWindow: BrowserWindow | null = null
 
 function createWindow(): void {
-  const win = new BrowserWindow(
+  const win = (mainWindow = new BrowserWindow(
     windowOptions(process.platform, join(__dirname, '../preload/index.js'))
-  )
+  ))
+  win.on('closed', () => (mainWindow = null))
 
   win.once('ready-to-show', () => win.show())
   // V11: nunca abrir nem navegar para URL remota de dentro do app
@@ -20,6 +25,7 @@ function createWindow(): void {
 }
 
 app.whenReady().then(() => {
+  registerVaultIpc(new Vault(app.getPath('userData')), () => mainWindow)
   createWindow()
   app.on('activate', () => {
     if (BrowserWindow.getAllWindows().length === 0) createWindow()

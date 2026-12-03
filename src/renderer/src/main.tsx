@@ -4,9 +4,11 @@ import '@fontsource-variable/geist'
 import '@fontsource-variable/geist-mono'
 import './index.css'
 import App from './App'
+import { trackActivity } from './activity'
 
 // Plataforma no <html> p/ CSS escolher fundo translúcido (mac/win) ou sólido (linux)
 document.documentElement.dataset.platform = window.api.platform
+trackActivity()
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
