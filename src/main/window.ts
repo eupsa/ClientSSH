@@ -30,7 +30,7 @@ export function windowOptions(
       titleBarStyle: 'hiddenInset',
       trafficLightPosition: { x: 14, y: 13 },
       vibrancy: 'under-window',
-      visualEffectState: 'followWindow',
+      visualEffectState: 'active',
       backgroundColor: '#00000000'
     }
   }
