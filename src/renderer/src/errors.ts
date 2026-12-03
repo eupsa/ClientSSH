@@ -15,6 +15,8 @@ const MESSAGES: Record<ErrorCode, string> = {
   failed: 'A operação falhou.',
   'session-closed': 'A conexão foi encerrada. Reconecte para continuar.',
   'bad-file': 'Arquivo inválido ou corrompido. Use um arquivo .clientssh exportado pelo app.',
+  'key-needs-passphrase': 'Esta chave privada é protegida por passphrase. Informe a passphrase no campo abaixo da chave.',
+  'bad-passphrase': 'Passphrase incorreta para esta chave privada.',
   'newer-file': 'Este arquivo foi exportado por uma versão mais nova do ClientSSH. Atualize o app para importar.'
 }
 

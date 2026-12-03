@@ -35,6 +35,8 @@ export function errorText(e: unknown): string {
   if (err?.code === 'ECONNRESET') return 'Conexão encerrada pelo servidor.'
   if (err?.code === 'host-key-rejected') return 'Chave do servidor não confirmada. Conexão cancelada.'
   const msg = err?.message ?? ''
+  if (/no passphrase given/i.test(msg)) return 'A chave é protegida por passphrase. Edite a conexão e informe a passphrase.'
+  if (/bad passphrase/i.test(msg)) return 'Passphrase incorreta. Edite a conexão e confira a passphrase da chave.'
   if (/passphrase/i.test(msg)) return 'Passphrase da chave ausente ou incorreta.'
   if (/privateKey|private key/i.test(msg)) return 'Não foi possível ler a chave privada.'
   return 'Falha na conexão SSH.'

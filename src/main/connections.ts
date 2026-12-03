@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto'
+import ssh2 from 'ssh2'
 import { VaultError, type Connection, type VaultData } from './vault.ts'
-import type { ConnInput, ConnList, ConnMeta, Group } from '../shared/vault'
+import type { ConnInput, ConnList, ConnMeta, ErrorCode, Group } from '../shared/vault'
 
 const MAX_SECRET = 64 * 1024
 const KEY_RE = /-----BEGIN [A-Z0-9 ]*PRIVATE KEY-----/
@@ -26,6 +27,15 @@ function secret(v: unknown): string | undefined {
 
 export function isPrivateKey(s: string): boolean {
   return KEY_RE.test(s)
+}
+
+// Abre a chave como o ssh2 vai abrir na conexão: erro aparece ao salvar, não só ao conectar.
+export function keyProblem(key: string, passphrase?: string): ErrorCode | undefined {
+  const r = ssh2.utils.parseKey(key, passphrase)
+  if (!(r instanceof Error)) return undefined
+  if (/no passphrase given/i.test(r.message)) return 'key-needs-passphrase'
+  if (/bad passphrase/i.test(r.message)) return 'bad-passphrase'
+  return 'invalid-key'
 }
 
 // V1: só metadados e flags saem do main.
@@ -81,6 +91,10 @@ export function saveConnection(d: VaultData, raw: unknown, keyFile?: string): st
 
   if (c.authType === 'password' && !c.password) throw new VaultError('invalid-input')
   if (c.authType === 'key' && !c.privateKey) throw new VaultError('invalid-key')
+  if (c.authType === 'key') {
+    const problem = keyProblem(c.privateKey!, c.passphrase)
+    if (problem) throw new VaultError(problem)
+  }
 
   if (found) d.connections[d.connections.indexOf(found)] = c
   else d.connections.push(c)

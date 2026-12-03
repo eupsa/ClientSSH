@@ -44,6 +44,7 @@ App desktop Electron, cliente SSH + SFTP/SCP 100% local. Salva conexões em cofr
 - V10 caminhos do fs local e remoto vindos do renderer validados no main; ⊥ shell exec c/ input do user.
 - V11 zero requisição de rede fora de sockets SSH abertos pelo user (C1). Sem CDN: fontes e assets empacotados.
 - V12 ícones sem background (regra AGENTS.md).
+- V13 conexão por chave só é salva se a chave abre c/ a passphrase informada/salva (mesmo parser do ssh2). Erro distingue "falta passphrase" de "passphrase errada".
 
 ## §T — tasks
 
@@ -69,3 +70,4 @@ T15|.|tour guiado app inteiro: modal tela cheia pós-setup + driver.js tematizad
 
 id|date|cause|fix
 B1|2026-12-02|`call()` no renderer devolve `r.value`; em Result<undefined> sucesso = undefined = tratado como erro → excluir conexão/grupo e ops de arquivo não recarregavam a lista|helper `ok()` p/ ops sem retorno; `call()` só p/ ops c/ valor
+B2|2026-12-02|save de conexão por chave não abria a chave: chave c/ passphrase sem/ c/ passphrase errada só falhava ao conectar, c/ msg ambígua "ausente ou incorreta"|V13: `keyProblem()` no save + msgs separadas (key-needs-passphrase, bad-passphrase)

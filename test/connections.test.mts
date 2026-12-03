@@ -2,8 +2,11 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { emptyVault, VaultError } from '../src/main/vault.ts'
 import * as conn from '../src/main/connections.ts'
+import ssh2 from 'ssh2'
 
-const KEY = '-----BEGIN OPENSSH PRIVATE KEY-----\nabc\n-----END OPENSSH PRIVATE KEY-----\n'
+// chave real c/ passphrase 'pp' (o save abre a chave p/ validar)
+const KEY = ssh2.utils.generateKeyPairSync('ed25519', { passphrase: 'pp', cipher: 'aes256-ctr', rounds: 4 }).private
+const PLAIN = ssh2.utils.generateKeyPairSync('ed25519').private
 const base = { name: 'Prod', host: 'example.com', port: 22, username: 'root' }
 const code = (c: string) => (e: unknown) => e instanceof VaultError && e.code === c
 
@@ -20,9 +23,9 @@ test('V1: list não expõe segredos, só flags', () => {
 
 test('editar: segredo undefined mantém, vazio apaga', () => {
   const d = emptyVault()
-  const id = conn.saveConnection(d, { ...base, authType: 'key', privateKey: KEY, passphrase: 'pp' })
+  const id = conn.saveConnection(d, { ...base, authType: 'key', privateKey: PLAIN, passphrase: 'pp' })
   conn.saveConnection(d, { ...base, id, name: 'Novo', authType: 'key' })
-  assert.equal(d.connections[0].privateKey, KEY)
+  assert.equal(d.connections[0].privateKey, PLAIN)
   assert.equal(d.connections[0].passphrase, 'pp')
   assert.equal(d.connections[0].name, 'Novo')
   conn.saveConnection(d, { ...base, id, authType: 'key', passphrase: '' })
@@ -82,4 +85,16 @@ test('apagar conexão', () => {
   conn.deleteConnection(d, id)
   assert.equal(d.connections.length, 0)
   assert.throws(() => conn.deleteConnection(d, id), code('not-found'))
+})
+
+test('B2: chave c/ passphrase validada ao salvar', () => {
+  const d = emptyVault()
+  assert.throws(() => conn.saveConnection(d, { ...base, authType: 'key', privateKey: KEY }), code('key-needs-passphrase'))
+  assert.throws(() => conn.saveConnection(d, { ...base, authType: 'key', privateKey: KEY, passphrase: 'errada' }), code('bad-passphrase'))
+  assert.equal(d.connections.length, 0)
+  conn.saveConnection(d, { ...base, authType: 'key', privateKey: PLAIN })
+  const id = conn.saveConnection(d, { ...base, authType: 'key', privateKey: KEY, passphrase: 'pp' })
+  // editar sem mexer na passphrase mantém a salva e continua válido
+  conn.saveConnection(d, { ...base, id, name: 'Renomeada', authType: 'key' })
+  assert.equal(d.connections.find((c) => c.id === id)?.passphrase, 'pp')
 })

@@ -18,6 +18,8 @@ export type ErrorCode =
   | 'session-closed'
   | 'bad-file'
   | 'newer-file'
+  | 'key-needs-passphrase'
+  | 'bad-passphrase'
 
 export type Result<T = undefined> = { ok: true; value: T } | { ok: false; error: ErrorCode }
 
