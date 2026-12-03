@@ -17,13 +17,22 @@ files:
 npmRebuild: false
 nodeGypRebuild: false
 asar: true
-# sem auto-update (SPEC C1: nada de rede além do SSH): não gera latest*.yml nem blockmap
-publish: null
+# Atualização automática pelos releases do GitHub (SPEC I.update). Gera latest*.yml e app-update.yml.
+# draft: o release só aparece para os apps depois que TODOS os arquivos subiram (scripts/release.sh publica no fim).
+# Token só por env (GH_TOKEN), nunca aqui: app-update.yml vai dentro do app.
+publish:
+  provider: github
+  owner: eupsa
+  repo: ClientSSH
+  releaseType: draft
 
 mac:
   category: public.app-category.developer-tools
   target:
     - target: dmg
+      arch: universal
+    # zip: sem ele não sai latest-mac.yml e o app não sabe que há versão nova
+    - target: zip
       arch: universal
   artifactName: ClientSSH.${ext}
   # sem conta Apple Developer: assinatura ad-hoc, sem notarização (hardened runtime exige notarizar)

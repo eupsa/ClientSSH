@@ -26,6 +26,6 @@ Leia `SPEC.md` antes de qualquer mudança. Ele é a fonte de verdade do escopo (
 
 ## Gerais
 
-- Sem servidor e sem chamadas de rede além das conexões SSH abertas pelo usuário (SPEC §C1, §V11).
+- Sem servidor e sem chamadas de rede além das conexões SSH abertas pelo usuário e da checagem de atualização no GitHub (SPEC §C1, §V11, I.update).
 - Segredos ficam só no processo main (SPEC §V1).
 - Interface só em pt-BR.

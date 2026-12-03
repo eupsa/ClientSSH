@@ -16,6 +16,8 @@ import { SettingsView } from '@/components/settings'
 import { Palette, useGlobalShortcuts } from '@/components/palette'
 import { TourOffer } from '@/components/tour-offer'
 import { wireTransfers } from '@/transfers'
+import { wireUpdates } from '@/update'
+import { UpdateConfirm } from '@/components/update'
 import { useApp } from '@/store'
 import { useDark } from '@/theme'
 import { useSessions, wireSessionEvents, type Tab } from '@/sessions'
@@ -34,10 +36,12 @@ export default function App(): React.JSX.Element {
     const offLock = window.api.vault.onLocked(locked)
     const offSessions = wireSessionEvents()
     const offTransfers = wireTransfers()
+    const offUpdates = wireUpdates()
     return () => {
       offLock()
       offSessions()
       offTransfers()
+      offUpdates()
     }
   }, [init, locked])
 
@@ -63,6 +67,7 @@ export default function App(): React.JSX.Element {
         )}
       </div>
       <HostKeyDialog />
+      <UpdateConfirm />
       <Toaster theme={dark ? 'dark' : 'light'} position="bottom-right" richColors />
     </div>
     </TooltipProvider>

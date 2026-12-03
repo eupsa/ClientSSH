@@ -6,8 +6,8 @@ App desktop Electron, cliente SSH + SFTP/SCP 100% local. Salva conexões em cofr
 
 ## §C — constraints
 
-- C1 sem servidor. Zero rede além das conexões SSH que user abre. Sem telemetria, sem auto-update remoto, sem login/conta.
-- C2 plataformas: macOS (x64 + arm64), Windows, Linux. Build: `.dmg`, `.exe` (NSIS) + portable, AppImage + `.deb`. Nome do artefato mac/win ⊥ versão (ex.: `ClientSSH.dmg`, `ClientSSH-Setup.exe`, `ClientSSH-Portable.exe`). Instalador c/ arte própria no visual do app: fundo do DMG, imagens do NSIS, textos pt-BR. mac = DMG universal (x64+arm64 num arquivo só), assinatura ad-hoc, sem notarização. Linux: `ClientSSH-<arch>.AppImage/.deb`. Sem auto-update nem latest*.yml (C1). Módulos nativos opcionais do ssh2 fora do pacote (fallback JS).
+- C1 sem servidor. Zero rede além das conexões SSH que user abre e da checagem de atualização em github.com (I.update, desligável). Sem telemetria, sem login/conta.
+- C2 plataformas: macOS (x64 + arm64), Windows, Linux. Build: `.dmg`, `.exe` (NSIS) + portable, AppImage + `.deb`. Nome do artefato mac/win ⊥ versão (ex.: `ClientSSH.dmg`, `ClientSSH-Setup.exe`, `ClientSSH-Portable.exe`). Instalador c/ arte própria no visual do app: fundo do DMG, imagens do NSIS, textos pt-BR. mac = DMG universal (x64+arm64 num arquivo só), assinatura ad-hoc, sem notarização. Linux: `ClientSSH-<arch>.AppImage/.deb`. mac também gera `ClientSSH.zip` (exigido p/ `latest-mac.yml`). Publica em releases do GitHub `eupsa/ClientSSH` via `npm run release` (I.update); `dist:*` ⊥ publica. Módulos nativos opcionais do ssh2 fora do pacote (fallback JS).
 - C3 stack: Electron + electron-vite + React + TypeScript + Vite. Libs ! última versão estável compatível (ver AGENTS.md).
 - C4 UI: Tailwind CSS v4, shadcn/ui (Radix), Motion, lucide-react, Geist Sans + Geist Mono, sonner, cmdk, react-resizable-panels, TanStack Table + Virtual, Zustand.
 - C5 terminal: `@xterm/xterm` + addons `webgl`, `fit`, `search`, `web-links`. Tema = tokens da UI.
@@ -32,6 +32,7 @@ App desktop Electron, cliente SSH + SFTP/SCP 100% local. Salva conexões em cofr
 - I.ipc API tipada exposta via `contextBridge` no preload: `vault.*`, `conn.*`, `ssh.*` (open/write/resize/close), `sftp.*` (list/stat/get/put/mkdir/rename/rm/chmod), `scp.*`, `local.*` (fs local p/ painel esquerdo), `io.export`, `io.import`, `sshcfg.import`.
 - I.welcome boas-vindas tela cheia na 1ª abertura (sem cofre): passos explicando o app → segurança (cofre cifrado, senha mestra + chave de recuperação, auto-lock, host key) → criar senha mestra → chave de recuperação (copiar/salvar, confirmar que guardou) → primeiros passos (importar ~/.ssh/config | importar backup .clientssh | nova conexão | explorar). Desemboca no tour (I.tour).
 - I.tour tour guiado c/ `driver.js` (MIT, sem dep de React). Pergunta em modal tela cheia na 1ª vez após criar cofre; flag `prefs.tourSeen`; reabrível em prefs e ⌘K. Cobre app inteiro: cofre, conexões/grupos, terminal/abas, SFTP, SCP, import ssh config, export/import, prefs, auto-lock.
+- I.update `electron-updater` (provider github `eupsa/ClientSSH`). Modo: Windows NSIS, AppImage, .deb = auto (baixa em 2º plano, instala ao reiniciar ou sair); mac (ad-hoc, Squirrel.Mac recusa) e Windows portátil = manual (avisa + abre `.dmg`/`.exe` da tag no navegador); dev = off. Checa 20 s após abrir e a cada 6 h se `update.json {autoCheck}` (userData, fora do cofre, padrão on). Config → Sobre → Atualizações: status, procurar agora, liga/desliga. Release: `scripts/release.sh` sobe tudo como draft, confere latest*.yml + instaladores, só então publica (tag `v<versão>` na main).
 - I.ui telas: desbloqueio (senha mestra / criar cofre), sidebar conexões c/ grupos + busca, abas de sessão (terminal | arquivos), gerenciador painel duplo local/remoto c/ fila de transferências + barra de caminho editável (digitar/colar, ~, relativo; ⌘L/Ctrl+L), prefs (auto-lock, tema terminal, fonte), tema app claro/escuro/sistema (ui.json fora do cofre, vale já no desbloqueio), paleta ⌘K/Ctrl+K.
 
 ## §V — invariants
@@ -46,7 +47,7 @@ App desktop Electron, cliente SSH + SFTP/SCP 100% local. Salva conexões em cofr
 - V8 import .clientssh: senha errada ou tag GCM inválida → erro claro, ⊥ altera vault. Conflito de id → user escolhe mesclar (manter ambos) ou substituir.
 - V9 `schemaVersion` no vault e no export; app recusa versão maior que a sua c/ mensagem clara.
 - V10 caminhos do fs local e remoto vindos do renderer validados no main; ⊥ shell exec c/ input do user.
-- V11 zero requisição de rede fora de sockets SSH abertos pelo user (C1). Sem CDN: fontes e assets empacotados.
+- V11 zero requisição de rede fora de sockets SSH abertos pelo user e da atualização em github.com por HTTPS (C1, I.update). Sem CDN: fontes e assets empacotados. Renderer ⊥ faz rede.
 - V12 ícones sem background (regra AGENTS.md).
 - V13 conexão por chave só é salva se a chave abre c/ a passphrase informada/salva (mesmo parser do ssh2). Erro distingue "falta passphrase" de "passphrase errada".
 - V14 chave PEM que perdeu quebras de linha (CR solto, CRLF, tudo numa linha) é refeita no formato padrão antes de validar/salvar; conteúdo ⊥ alterado.
@@ -54,6 +55,8 @@ App desktop Electron, cliente SSH + SFTP/SCP 100% local. Salva conexões em cofr
 - V16 chave de recuperação ⊥ gravada em claro (só slot embrulhado); vai ao renderer só p/ exibir na hora em que é gerada.
 - V17 bio.bin ⊥ abre sem Touch ID confirmado; desativar ou começar do zero apaga bio.bin. DK do bio.bin que não abre o cofre → apaga bio.bin, pede senha.
 - V18 Keychain/safeStorage só é tocado quando user liga o Touch ID ou destrava c/ ele; abrir o app ou consultar status ⊥ acessa o Keychain.
+- V19 atualização: só do repo `eupsa/ClientSSH` por HTTPS, arquivo conferido pelo sha512 do latest*.yml, ⊥ downgrade, ⊥ pré-release. ⊥ reinicia sozinho: user confirma (aviso se há terminal aberto). Sem internet / sem release publicado ⊥ vira erro em checagem automática; listener de `error` sempre registrado; `downloadPromise` sempre c/ catch.
+- V20 uma instância só (`requestSingleInstanceLock`): 2ª abertura foca a janela existente. Evita 2 processos gravando o mesmo vault.bin e instalador travado por app aberto.
 
 ## §T — tasks
 
@@ -78,6 +81,7 @@ T18|x|conexão SSH configurável: tempo p/ conectar, keepalive (intervalo + falh
 T19|x|esqueci a senha: começar do zero c/ confirmação digitada, cofre antigo vira .old, volta p/ boas-vindas c/ importar backup|I.reset,I.welcome
 T20|x|chave de recuperação: formato CSSHV2 c/ DK + slots, migração CSSHV1, gerar/regerar, recuperar + senha nova|I.vaultfmt2,I.recovery,V3,V6,V15,V16
 T21|x|desbloqueio Touch ID (safeStorage), opt-in em Configurações|I.bio,V1,V17
+T22|x|atualização automática via GitHub releases + script de release + instância única|I.update,V11,V19,V20
 T15|x|tour guiado app inteiro: modal tela cheia pós-setup + driver.js tematizado, ícones sem bg|I.tour,V11,V12
 
 ## §B — bugs

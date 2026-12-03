@@ -5,8 +5,19 @@ import { isAppTheme } from '../shared/prefs.ts'
 import { windowOptions } from './window.ts'
 import { Vault } from './vault.ts'
 import { registerVaultIpc } from './ipc.ts'
+import { registerUpdater } from './updater.ts'
 
 let mainWindow: BrowserWindow | null = null
+
+// Uma instância só: duas gravando o mesmo vault.bin corrompem o cofre, e o instalador da atualização
+// precisa fechar o app inteiro. A segunda chamada só traz a janela existente para a frente.
+const primary = app.requestSingleInstanceLock()
+if (!primary) app.quit()
+app.on('second-instance', () => {
+  if (!mainWindow) return
+  if (mainWindow.isMinimized()) mainWindow.restore()
+  mainWindow.focus()
+})
 
 function createWindow(): void {
   const win = (mainWindow = new BrowserWindow(
@@ -28,6 +39,7 @@ function createWindow(): void {
 }
 
 app.whenReady().then(async () => {
+  if (!primary) return
   // themeSource decide o prefers-color-scheme do renderer e a cor do vibrancy/mica
   const dir = app.getPath('userData')
   nativeTheme.themeSource = await loadTheme(dir)
@@ -40,6 +52,7 @@ app.whenReady().then(async () => {
     return true
   })
   registerVaultIpc(new Vault(app.getPath('userData')), () => mainWindow)
+  await registerUpdater(() => mainWindow)
   createWindow()
   app.on('activate', () => {
     if (BrowserWindow.getAllWindows().length === 0) createWindow()

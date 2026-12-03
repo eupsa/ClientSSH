@@ -2,6 +2,12 @@ import { useEffect, useState } from 'react'
 import {
   ALargeSmall,
   Check,
+  CircleCheck,
+  CloudDownload,
+  Download,
+  RefreshCw,
+  RotateCw,
+  TriangleAlert,
   Clock,
   Compass,
   Database,
@@ -53,6 +59,8 @@ import { useApp } from '@/store'
 import { startTour } from '@/tour'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { RecoveryCodeCard } from './recovery'
+import { updateHint, updateStatus } from './update'
+import { requestInstall, useUpdate } from '@/update'
 
 // Tela de configurações (SPEC I.ui): abre como aba. Tudo salva na hora, no cofre.
 
@@ -617,6 +625,42 @@ function DataSection(): React.JSX.Element {
   )
 }
 
+function UpdatesGroup(): React.JSX.Element | null {
+  const s = useUpdate((x) => x.s)
+  if (!s) return null
+  const Icon = s.phase === 'error' ? TriangleAlert : s.phase === 'none' ? CircleCheck : CloudDownload
+  return (
+    <Group icon={CloudDownload} title="Atualizações" text={`ClientSSH ${s.current}`}>
+      <Row icon={Icon} label={updateStatus(s)} hint={s.mode === 'off' ? undefined : updateHint(s)}>
+        {s.phase === 'ready' ? (
+          <Button size="sm" onClick={requestInstall}>
+            <RotateCw strokeWidth={1.75} />
+            Reiniciar e atualizar
+          </Button>
+        ) : s.phase === 'available' && s.mode === 'manual' ? (
+          <Button size="sm" onClick={() => void window.api.update.download()}>
+            <Download strokeWidth={1.75} />
+            Baixar
+          </Button>
+        ) : s.phase === 'downloading' ? (
+          <Loader2 className="size-4 animate-spin text-muted-foreground" strokeWidth={1.75} />
+        ) : (
+          <Button variant="outline" size="sm" disabled={s.mode === 'off' || s.phase === 'checking'} onClick={() => void window.api.update.check()}>
+            {s.phase === 'checking' ? <Loader2 className="animate-spin" /> : <RefreshCw strokeWidth={1.75} />}
+            Procurar agora
+          </Button>
+        )}
+      </Row>
+      {s.mode !== 'off' && (
+        <Row icon={RefreshCw} label="Procurar sozinho" hint="Ao abrir o app e a cada 6 horas. Só consulta github.com." htmlFor="s-upd">
+          <Switch id="s-upd" checked={s.autoCheck} onCheckedChange={(v) => void window.api.update.setAuto(v)} />
+        </Row>
+      )}
+    </Group>
+  )
+}
+
+
 function AboutSection(): React.JSX.Element {
   const [info, setInfo] = useState<Awaited<ReturnType<typeof window.api.appInfo>> | null>(null)
   useEffect(() => void window.api.appInfo().then(setInfo), [])
@@ -637,6 +681,7 @@ function AboutSection(): React.JSX.Element {
           </div>
         ))}
       </Group>
+      <UpdatesGroup />
       <Group icon={Compass} title="Tour guiado" text="Mostra onde fica cada coisa no app. Leva um minuto.">
         <Row icon={Compass} label="Fazer o tour de novo">
           <Button variant="outline" size="sm" onClick={startTour}>
@@ -647,8 +692,8 @@ function AboutSection(): React.JSX.Element {
       </Group>
       <Group icon={WifiOff} title="100% local">
         <p className="px-4 py-3 text-sm leading-relaxed text-muted-foreground">
-          Sem conta, sem nuvem, sem telemetria. O app só se conecta aos servidores SSH que você abre. Conexões, senhas e chaves
-          ficam no cofre cifrado deste computador.
+          Sem conta, sem nuvem, sem telemetria. O app só se conecta aos servidores SSH que você abre e, para procurar
+          atualizações, ao github.com (dá para desligar acima). Conexões, senhas e chaves ficam no cofre cifrado deste computador.
         </p>
       </Group>
     </>

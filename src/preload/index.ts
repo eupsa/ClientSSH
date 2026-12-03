@@ -12,6 +12,7 @@ import type {
 import type { HostKeyPrompt, StatusEvent } from '../shared/ssh'
 import type { AppTheme, Prefs, PrefsPatch } from '../shared/prefs'
 import type { Direction, Listing, Protocol, Transfer } from '../shared/files'
+import type { UpdateState } from '../shared/update'
 
 function on<T extends unknown[]>(ch: string, cb: (...args: T) => void): () => void {
   const h = (_e: unknown, ...args: unknown[]): void => cb(...(args as T))
@@ -112,6 +113,14 @@ const api = {
   theme: {
     get: (): Promise<AppTheme> => ipcRenderer.invoke('theme:get'),
     set: (t: AppTheme): Promise<boolean> => ipcRenderer.invoke('theme:set', t)
+  },
+  update: {
+    get: (): Promise<UpdateState> => ipcRenderer.invoke('update:get'),
+    check: (): Promise<UpdateState> => ipcRenderer.invoke('update:check'),
+    setAuto: (v: boolean): Promise<UpdateState> => ipcRenderer.invoke('update:setAuto', v),
+    download: (): Promise<boolean> => ipcRenderer.invoke('update:download'),
+    install: (): Promise<boolean> => ipcRenderer.invoke('update:install'),
+    onState: (cb: (s: UpdateState) => void): (() => void) => on('update:state', cb)
   },
   appInfo: (): Promise<{ version: string; electron: string; chrome: string; node: string }> => ipcRenderer.invoke('app:info'),
   sshcfg: {
