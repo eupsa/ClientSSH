@@ -7,7 +7,7 @@ App desktop Electron, cliente SSH + SFTP/SCP 100% local. Salva conexões em cofr
 ## §C — constraints
 
 - C1 sem servidor. Zero rede além das conexões SSH que user abre. Sem telemetria, sem auto-update remoto, sem login/conta.
-- C2 plataformas: macOS (x64 + arm64), Windows, Linux. Build: `.dmg`, `.exe` (NSIS) + portable, AppImage + `.deb`. Nome do artefato mac/win ⊥ versão (ex.: `ClientSSH.dmg`, `ClientSSH-Setup.exe`, `ClientSSH-Portable.exe`). Instalador c/ arte própria no visual do app: fundo do DMG, imagens do NSIS, textos pt-BR.
+- C2 plataformas: macOS (x64 + arm64), Windows, Linux. Build: `.dmg`, `.exe` (NSIS) + portable, AppImage + `.deb`. Nome do artefato mac/win ⊥ versão (ex.: `ClientSSH.dmg`, `ClientSSH-Setup.exe`, `ClientSSH-Portable.exe`). Instalador c/ arte própria no visual do app: fundo do DMG, imagens do NSIS, textos pt-BR. mac = DMG universal (x64+arm64 num arquivo só), assinatura ad-hoc, sem notarização. Linux: `ClientSSH-<arch>.AppImage/.deb`. Sem auto-update nem latest*.yml (C1). Módulos nativos opcionais do ssh2 fora do pacote (fallback JS).
 - C3 stack: Electron + electron-vite + React + TypeScript + Vite. Libs ! última versão estável compatível (ver AGENTS.md).
 - C4 UI: Tailwind CSS v4, shadcn/ui (Radix), Motion, lucide-react, Geist Sans + Geist Mono, sonner, cmdk, react-resizable-panels, TanStack Table + Virtual, Zustand.
 - C5 terminal: `@xterm/xterm` + addons `webgl`, `fit`, `search`, `web-links`. Tema = tokens da UI.
@@ -45,6 +45,7 @@ App desktop Electron, cliente SSH + SFTP/SCP 100% local. Salva conexões em cofr
 - V11 zero requisição de rede fora de sockets SSH abertos pelo user (C1). Sem CDN: fontes e assets empacotados.
 - V12 ícones sem background (regra AGENTS.md).
 - V13 conexão por chave só é salva se a chave abre c/ a passphrase informada/salva (mesmo parser do ssh2). Erro distingue "falta passphrase" de "passphrase errada".
+- V14 chave PEM que perdeu quebras de linha (CR solto, CRLF, tudo numa linha) é refeita no formato padrão antes de validar/salvar; conteúdo ⊥ alterado.
 
 ## §T — tasks
 
@@ -62,9 +63,10 @@ T10|x|SCP upload/download|C8,I.ipc
 T11|x|importar ~/.ssh/config + teste parser|I.sshcfg
 T12|x|exportar/importar .clientssh c/ senha própria + merge/substituir|I.export,V8,V9
 T13|x|paleta ⌘K + tela configurações (auto-lock, trancar ao dormir, trocar senha mestra, tema/fonte/cursor terminal ao vivo)|I.ui,V5
-T14|.|empacotamento electron-builder mac/win/linux|C2
+T14|x|empacotamento electron-builder mac/win/linux|C2
 T16|x|tela de boas-vindas tela cheia c/ passos explicativos + criar cofre + primeiros passos (antes de T15)|I.welcome,V4,V12
 T17|x|tema app claro/escuro/sistema; nativeTheme.themeSource + cores nativas barra|I.ui
+T18|x|conexão SSH configurável: tempo p/ conectar, keepalive (intervalo + falhas até cair)|I.ui,V5
 T15|.|tour guiado app inteiro: modal tela cheia pós-setup + driver.js tematizado, ícones sem bg|I.tour,V11,V12
 
 ## §B — bugs
@@ -72,3 +74,4 @@ T15|.|tour guiado app inteiro: modal tela cheia pós-setup + driver.js tematizad
 id|date|cause|fix
 B1|2026-12-02|`call()` no renderer devolve `r.value`; em Result<undefined> sucesso = undefined = tratado como erro → excluir conexão/grupo e ops de arquivo não recarregavam a lista|helper `ok()` p/ ops sem retorno; `call()` só p/ ops c/ valor
 B2|2026-12-02|save de conexão por chave não abria a chave: chave c/ passphrase sem/ c/ passphrase errada só falhava ao conectar, c/ msg ambígua "ausente ou incorreta"|V13: `keyProblem()` no save + msgs separadas (key-needs-passphrase, bad-passphrase)
+B3|2026-12-03|chave RSA PEM c/ quebras CR (Mac antigo) ou numa linha só recusada como inválida: ssh2 só lê PEM c/ LF|V14

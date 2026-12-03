@@ -1,0 +1,76 @@
+# Empacotamento (SPEC C2). Nome dos artefatos mac/win sem versão.
+appId: app.clientssh.desktop
+productName: ClientSSH
+copyright: ClientSSH
+directories:
+  buildResources: build
+  output: dist
+files:
+  - out/**
+  - package.json
+  # ssh2 tem fallback em JS: nativos opcionais (compilados p/ Node, não p/ Electron) ficam de fora
+  - '!node_modules/ssh2/lib/protocol/crypto/{build,src,binding.gyp}'
+  - '!node_modules/cpu-features/**'
+  - '!node_modules/nan/**'
+  - '!node_modules/buildcheck/**'
+# sem rebuild nativo: o app não carrega nenhum módulo nativo
+npmRebuild: false
+nodeGypRebuild: false
+asar: true
+# sem auto-update (SPEC C1: nada de rede além do SSH): não gera latest*.yml nem blockmap
+publish: null
+
+mac:
+  category: public.app-category.developer-tools
+  target:
+    - target: dmg
+      arch: universal
+  artifactName: ClientSSH.${ext}
+  # sem conta Apple Developer: assinatura ad-hoc, sem notarização (hardened runtime exige notarizar)
+  identity: '-'
+  hardenedRuntime: false
+dmg:
+  title: ClientSSH
+  writeUpdateInfo: false
+  background: build/background.png
+  iconSize: 96
+  window:
+    width: 540
+    height: 380
+  contents:
+    - x: 140
+      y: 190
+    - x: 400
+      y: 190
+      type: link
+      path: /Applications
+
+win:
+  target:
+    - target: nsis
+      arch: x64
+    - target: portable
+      arch: x64
+nsis:
+  artifactName: ClientSSH-Setup.${ext}
+  oneClick: false
+  perMachine: false
+  allowToChangeInstallationDirectory: true
+  installerLanguages: [pt_BR]
+  language: '1046'
+  installerSidebar: build/installerSidebar.bmp
+  uninstallerSidebar: build/uninstallerSidebar.bmp
+  installerHeader: build/installerHeader.bmp
+  shortcutName: ClientSSH
+  uninstallDisplayName: ClientSSH
+  deleteAppDataOnUninstall: false
+  differentialPackage: false
+portable:
+  artifactName: ClientSSH-Portable.${ext}
+
+linux:
+  target: [AppImage, deb]
+  category: Development
+  artifactName: ClientSSH-${arch}.${ext}
+  maintainer: ClientSSH
+  synopsis: Cliente SSH, SFTP e SCP local
