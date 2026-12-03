@@ -1,21 +1,11 @@
 import { join } from 'node:path'
 import { app, BrowserWindow } from 'electron'
+import { windowOptions } from './window'
 
 function createWindow(): void {
-  const win = new BrowserWindow({
-    width: 1200,
-    height: 780,
-    minWidth: 800,
-    minHeight: 520,
-    show: false,
-    backgroundColor: '#09090b',
-    webPreferences: {
-      preload: join(__dirname, '../preload/index.js'),
-      contextIsolation: true,
-      nodeIntegration: false,
-      sandbox: true
-    }
-  })
+  const win = new BrowserWindow(
+    windowOptions(process.platform, join(__dirname, '../preload/index.js'))
+  )
 
   win.once('ready-to-show', () => win.show())
   // V11: nunca abrir nem navegar para URL remota de dentro do app

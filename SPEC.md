@@ -47,7 +47,7 @@ App desktop Electron, cliente SSH + SFTP/SCP 100% local. Salva conexões em cofr
 
 id|status|task|cites
 T1|x|scaffold electron-vite React+TS, libs última versão compatível, Tailwind v4 + shadcn/ui + Geist|C3,C4
-T2|.|janela: vibrancy/mica, titlebar custom, tema escuro, CSP, sandbox|C10,V2,V11
+T2|x|janela: vibrancy/mica, titlebar custom, tema escuro, CSP, sandbox|C10,V2,V11
 T3|.|cripto: scrypt + AES-256-GCM encode/decode I.vaultfmt + teste round-trip e tag adulterada|I.vaultfmt,I.kdf,V3,V4
 T4|.|vault: criar/desbloquear/salvar atômico/auto-lock|I.vault,V1,V5,V6,V9
 T5|.|tela desbloqueio + criar senha mestra|I.ui,V4

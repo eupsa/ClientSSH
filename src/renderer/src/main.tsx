@@ -5,6 +5,9 @@ import '@fontsource-variable/geist-mono'
 import './index.css'
 import App from './App'
 
+// Plataforma no <html> p/ CSS escolher fundo translúcido (mac/win) ou sólido (linux)
+document.documentElement.dataset.platform = window.api.platform
+
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <App />

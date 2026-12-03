@@ -78,6 +78,19 @@
     @apply border-border outline-ring/50;
   }
   body {
-    @apply bg-background text-foreground font-sans antialiased;
+    @apply bg-background text-foreground font-sans antialiased select-none;
   }
+  /* mac (vibrancy) e win (mica): deixa o material nativo aparecer */
+  html[data-platform='darwin'] body,
+  html[data-platform='win32'] body {
+    @apply bg-background/70;
+  }
+}
+
+@utility app-drag {
+  -webkit-app-region: drag;
+}
+
+@utility app-no-drag {
+  -webkit-app-region: no-drag;
 }
