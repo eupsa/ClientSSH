@@ -1,4 +1,4 @@
-import { FolderTree, House, SquareTerminal, X } from 'lucide-react'
+import { FolderTree, House, Settings, SquareTerminal, X } from 'lucide-react'
 import { cn } from 'cn'
 import { useSessions, type Tab } from '@/sessions'
 import { Tip } from '@/components/ui/tooltip'
@@ -18,6 +18,8 @@ export function TabBar(): React.JSX.Element {
   const close = useSessions((s) => s.close)
   const patch = useSessions((s) => s.patch)
   const current = tabs.find((t) => t.key === active)
+  const settingsOpen = useSessions((s) => s.settingsOpen)
+  const closeSettings = useSessions((s) => s.closeSettings)
 
   return (
     <div role="tablist" className="flex h-9 shrink-0 items-stretch overflow-x-auto border-b border-border/60 text-sm">
@@ -64,6 +66,34 @@ export function TabBar(): React.JSX.Element {
           {active === t.key && <span className="absolute inset-x-0 bottom-0 h-px bg-foreground" />}
         </div>
       ))}
+      {settingsOpen && (
+        <div
+          role="tab"
+          aria-selected={active === 'settings'}
+          onClick={() => activate('settings')}
+          onAuxClick={(e) => e.button === 1 && closeSettings()}
+          className={cn(
+            'group relative flex min-w-32 cursor-default items-center gap-2 border-r border-border/60 pr-1.5 pl-3 transition-colors',
+            active === 'settings' ? 'text-foreground' : 'text-muted-foreground hover:text-foreground'
+          )}
+        >
+          <Settings className="size-3.5 shrink-0" strokeWidth={1.75} />
+          <span className="flex-1 truncate">Configurações</span>
+          <Tip label="Fechar aba">
+            <button
+              aria-label="Fechar Configurações"
+              onClick={(e) => {
+                e.stopPropagation()
+                closeSettings()
+              }}
+              className="flex size-5 items-center justify-center text-muted-foreground opacity-0 transition-opacity group-hover:opacity-100 hover:text-foreground"
+            >
+              <X className="size-3.5" strokeWidth={1.75} />
+            </button>
+          </Tip>
+          {active === 'settings' && <span className="absolute inset-x-0 bottom-0 h-px bg-foreground" />}
+        </div>
+      )}
       {current && (
         <div role="radiogroup" aria-label="Modo da aba" className="ml-auto flex items-center gap-3 px-3">
           {(

@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useState } from 'react'
+import { useMemo, useState } from 'react'
 import {
   ChevronRight,
   FileInput,
@@ -9,6 +9,7 @@ import {
   Plus,
   Search,
   Server,
+  Settings,
   Trash2,
   type LucideIcon
 } from 'lucide-react'
@@ -24,6 +25,7 @@ import { GroupDialog } from './group-dialog'
 import { SshImportDialog } from './ssh-import-dialog'
 import { ExportDialog, ImportDialog } from './portable-dialogs'
 import { Tip } from '@/components/ui/tooltip'
+import { MOD } from '@/keys'
 
 type Pending = { kind: 'conn'; item: ConnMeta } | { kind: 'group'; item: Group }
 
@@ -37,10 +39,10 @@ export function Sidebar(): React.JSX.Element {
   const [collapsed, setCollapsed] = useState<Set<string>>(new Set())
   const [groupDialog, setGroupDialog] = useState<Group | null | undefined>(undefined)
   const [pending, setPending] = useState<Pending | null>(null)
-  const [importing, setImporting] = useState(false)
-  const closeImport = useCallback(() => setImporting(false), [])
-  const [portable, setPortable] = useState<'export' | 'import' | null>(null)
-  const closePortable = useCallback(() => setPortable(null), [])
+  const dialog = useApp((s) => s.dialog)
+  const openDialog = useApp((s) => s.openDialog)
+  const closeDialog = (): void => openDialog(null)
+  const openSettings = useSessions((s) => s.openSettings)
 
   const q = query.trim().toLowerCase()
   const visible = useMemo(
@@ -91,10 +93,10 @@ export function Sidebar(): React.JSX.Element {
         <IconButton label="Nova conexão" onClick={() => edit(null)}>
           <Plus />
         </IconButton>
-        <IconButton label="Novo grupo" onClick={() => setGroupDialog(null)}>
+        <IconButton label="Novo grupo" onClick={() => openDialog('new-group')}>
           <FolderPlus />
         </IconButton>
-        <IconButton label="Importar ~/.ssh/config" onClick={() => setImporting(true)}>
+        <IconButton label="Importar ~/.ssh/config" onClick={() => openDialog('ssh-import')}>
           <FileInput />
         </IconButton>
       </div>
@@ -143,20 +145,31 @@ export function Sidebar(): React.JSX.Element {
           icon={HardDriveUpload}
           label="Exportar"
           tip="Salvar tudo num arquivo .clientssh cifrado, para outro computador"
-          onClick={() => setPortable('export')}
+          onClick={() => openDialog('export')}
         />
         <FooterButton
           icon={HardDriveDownload}
           label="Importar"
           tip="Trazer conexões de um arquivo .clientssh"
-          onClick={() => setPortable('import')}
+          onClick={() => openDialog('import')}
         />
+        <Tip label="Configurações" kbd={MOD + ','} side="top">
+          <Button variant="ghost" size="icon" className="size-7 text-muted-foreground" aria-label="Configurações" onClick={openSettings}>
+            <Settings strokeWidth={1.75} />
+          </Button>
+        </Tip>
       </footer>
 
-      <ExportDialog open={portable === 'export'} onClose={closePortable} />
-      <ImportDialog open={portable === 'import'} onClose={closePortable} />
-      <GroupDialog group={groupDialog} onClose={() => setGroupDialog(undefined)} />
-      <SshImportDialog open={importing} onClose={closeImport} />
+      <ExportDialog open={dialog === 'export'} onClose={closeDialog} />
+      <ImportDialog open={dialog === 'import'} onClose={closeDialog} />
+      <GroupDialog
+        group={dialog === 'new-group' ? null : groupDialog}
+        onClose={() => {
+          setGroupDialog(undefined)
+          if (dialog === 'new-group') closeDialog()
+        }}
+      />
+      <SshImportDialog open={dialog === 'ssh-import'} onClose={closeDialog} />
       <ConfirmDialog
         open={pending !== null}
         onOpenChange={(o) => !o && setPending(null)}

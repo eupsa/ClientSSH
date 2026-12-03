@@ -10,6 +10,7 @@ import type {
   VaultStatus
 } from '../shared/vault'
 import type { HostKeyPrompt, StatusEvent } from '../shared/ssh'
+import type { Prefs, TerminalPrefs } from '../shared/prefs'
 import type { Direction, Listing, Protocol, Transfer } from '../shared/files'
 
 function on<T extends unknown[]>(ch: string, cb: (...args: T) => void): () => void {
@@ -27,6 +28,8 @@ const api = {
     unlock: (password: string): Promise<Result> => ipcRenderer.invoke('vault:unlock', password),
     lock: (): Promise<Result> => ipcRenderer.invoke('vault:lock'),
     activity: (): void => ipcRenderer.send('vault:activity'),
+    changePassword: (current: string, next: string): Promise<Result> =>
+      ipcRenderer.invoke('vault:changePassword', current, next),
     onLocked: (cb: () => void): (() => void) => on('vault:locked', cb)
   },
   ssh: {
@@ -95,6 +98,12 @@ const api = {
     applyImport: (mode: ImportMode): Promise<Result<number>> => ipcRenderer.invoke('io:applyImport', mode),
     cancelImport: (): Promise<Result> => ipcRenderer.invoke('io:cancelImport')
   },
+  prefs: {
+    get: (): Promise<Result<Prefs>> => ipcRenderer.invoke('prefs:get'),
+    set: (p: Partial<Omit<Prefs, 'terminal'>> & { terminal?: Partial<TerminalPrefs> }): Promise<Result<Prefs>> =>
+      ipcRenderer.invoke('prefs:set', p)
+  },
+  appInfo: (): Promise<{ version: string; electron: string; chrome: string; node: string }> => ipcRenderer.invoke('app:info'),
   sshcfg: {
     preview: (): Promise<Result<SshImportPreview>> => ipcRenderer.invoke('sshcfg:preview'),
     import: (aliases: string[]): Promise<Result<number>> => ipcRenderer.invoke('sshcfg:import', aliases)

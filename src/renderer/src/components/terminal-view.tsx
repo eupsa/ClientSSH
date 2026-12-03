@@ -10,10 +10,10 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { errorMessage } from '@/errors'
 import { registerWriter, useSessions, type Tab } from '@/sessions'
-import { TERMINAL_BG, terminalTheme } from '@/terminal-theme'
+import { TERMINAL_FONTS, TERMINAL_THEMES } from '@/terminal-theme'
+import { useApp } from '@/store'
 import { Tip } from '@/components/ui/tooltip'
 
-const FONT = '"Geist Mono Variable", ui-monospace, monospace'
 const isMac = window.api.platform === 'darwin'
 
 export function TerminalView({ tab, visible }: { tab: Tab; visible: boolean }): React.JSX.Element {
@@ -25,6 +25,8 @@ export function TerminalView({ tab, visible }: { tab: Tab; visible: boolean }): 
   const patch = useSessions((s) => s.patch)
   const [searching, setSearching] = useState(false)
   const [query, setQuery] = useState('')
+  const prefs = useApp((s) => s.prefs.terminal)
+  const theme = TERMINAL_THEMES[prefs.theme].theme
 
   const connect = useCallback(async () => {
     const t = term.current
@@ -40,13 +42,16 @@ export function TerminalView({ tab, visible }: { tab: Tab; visible: boolean }): 
   // Cria o xterm uma vez por aba.
   useEffect(() => {
     let disposed = false
+    const p = useApp.getState().prefs.terminal
+    const font = TERMINAL_FONTS[p.font].stack
     const t = new Terminal({
-      fontFamily: FONT,
-      fontSize: 13,
-      lineHeight: 1.2,
-      cursorBlink: true,
+      fontFamily: font,
+      fontSize: p.fontSize,
+      lineHeight: p.lineHeight,
+      cursorStyle: p.cursorStyle,
+      cursorBlink: p.cursorBlink,
       scrollback: 10_000,
-      theme: terminalTheme,
+      theme: TERMINAL_THEMES[p.theme].theme,
       macOptionIsMeta: true,
       allowProposedApi: true
     })
@@ -82,7 +87,7 @@ export function TerminalView({ tab, visible }: { tab: Tab; visible: boolean }): 
     })
 
     // Fonte precisa estar carregada antes de medir células, senão o grid sai torto.
-    void document.fonts.load(`13px ${FONT}`).then(() => {
+    void document.fonts.load(`${p.fontSize}px ${font}`).then(() => {
       if (disposed || !host.current) return
       t.open(host.current)
       try {
@@ -111,6 +116,22 @@ export function TerminalView({ tab, visible }: { tab: Tab; visible: boolean }): 
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
+  // Preferências mudaram (tela de configurações): aplica ao vivo.
+  useEffect(() => {
+    const t = term.current
+    if (!t) return
+    const font = TERMINAL_FONTS[prefs.font].stack
+    t.options.theme = theme
+    t.options.cursorStyle = prefs.cursorStyle
+    t.options.cursorBlink = prefs.cursorBlink
+    void document.fonts.load(`${prefs.fontSize}px ${font}`).then(() => {
+      t.options.fontFamily = font
+      t.options.fontSize = prefs.fontSize
+      t.options.lineHeight = prefs.lineHeight
+      if (host.current?.offsetParent) fit.current?.fit()
+    })
+  }, [prefs, theme])
+
   useEffect(() => {
     if (!visible) return
     requestAnimationFrame(() => {
@@ -128,7 +149,7 @@ export function TerminalView({ tab, visible }: { tab: Tab; visible: boolean }): 
   const dead = tab.status === 'closed' || tab.status === 'error'
 
   return (
-    <div className="relative flex-1" style={{ background: TERMINAL_BG }} hidden={!visible}>
+    <div className="relative flex-1" style={{ background: theme.background }} hidden={!visible}>
       <div ref={host} className="absolute inset-0 px-3 py-2" />
 
       {searching && (

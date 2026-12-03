@@ -10,6 +10,9 @@ import {
   type KdfParams
 } from './crypto.ts'
 import type { AuthType, ErrorCode, Group } from '../shared/vault'
+import { DEFAULT_PREFS, sanitizePrefs, type Prefs } from '../shared/prefs.ts'
+import { timingSafeEqual } from 'node:crypto'
+import { deriveKey, newSalt } from './crypto.ts'
 
 export const SCHEMA_VERSION = 1
 
@@ -26,9 +29,6 @@ export interface Connection {
   passphrase?: string
 }
 
-export interface Prefs {
-  autoLockMinutes: number
-}
 
 export interface VaultData {
   schemaVersion: number
@@ -45,7 +45,7 @@ export function emptyVault(): VaultData {
     connections: [],
     groups: [],
     knownHosts: {},
-    prefs: { autoLockMinutes: 15 }
+    prefs: structuredClone(DEFAULT_PREFS)
   }
 }
 
@@ -121,6 +121,31 @@ export class Vault {
     this.start({ key: opened.key, salt: opened.salt, params: opened.params, data })
   }
 
+  // Troca a senha mestra: confere a atual contra a chave em memória, gera sal/chave novos e regrava.
+  async changePassword(current: string, next: string): Promise<void> {
+    const s = this.session
+    if (!s) throw new VaultError('locked')
+    const check = await deriveKey(current, s.salt, s.params)
+    const same = check.length === s.key.length && timingSafeEqual(check, s.key)
+    check.fill(0)
+    if (!same) throw new VaultError('auth-failed')
+    const salt = newSalt()
+    const key = await deriveKey(next, salt, this.kdf)
+    if (this.session !== s) {
+      key.fill(0)
+      throw new VaultError('locked') // trancou no meio
+    }
+    const sealed = seal(VAULT_MAGIC, key, salt, this.kdf, encode(s.data))
+    const job = this.saving.then(() => atomicWrite(this.file, sealed))
+    this.saving = job.catch(() => {})
+    await job
+    s.key.fill(0)
+    s.key = key
+    s.salt = salt
+    s.params = this.kdf
+    this.touch()
+  }
+
   // V5: zera a chave da memória. Sessões SSH abertas não dependem do cofre.
   lock(): void {
     if (!this.session) return
@@ -185,7 +210,7 @@ function decode(buf: Buffer): VaultData {
   if (typeof d?.schemaVersion !== 'number') throw new VaultError('corrupt')
   // V9: versão maior = cofre gravado por app mais novo; não arriscar perder campos.
   if (d.schemaVersion > SCHEMA_VERSION) throw new VaultError('newer-schema')
-  return { ...emptyVault(), ...d, prefs: { ...emptyVault().prefs, ...d.prefs } }
+  return { ...emptyVault(), ...d, prefs: sanitizePrefs(d.prefs) }
 }
 
 // V6: grava em .tmp, fsync, rename. Crash no meio deixa o vault.bin anterior intacto.

@@ -12,6 +12,8 @@ import { HostKeyDialog } from '@/components/host-key-dialog'
 import { TabBar } from '@/components/tab-bar'
 import { TerminalView } from '@/components/terminal-view'
 import { FilesView } from '@/components/files-view'
+import { SettingsView } from '@/components/settings'
+import { Palette, useGlobalShortcuts } from '@/components/palette'
 import { wireTransfers } from '@/transfers'
 import { useApp } from '@/store'
 import { useSessions, wireSessionEvents, type Tab } from '@/sessions'
@@ -22,6 +24,7 @@ export default function App(): React.JSX.Element {
   const locked = useApp((s) => s.locked)
   const hasTabs = useSessions((s) => s.tabs.length > 0)
   const welcome = useApp((s) => s.welcome)
+  useGlobalShortcuts()
 
   useEffect(() => {
     void init()
@@ -72,12 +75,14 @@ function Workspace(): React.JSX.Element {
         <TabBar />
         <div className="flex min-h-0 flex-1">
           {active === 'home' && <Home />}
+          {active === 'settings' && <SettingsView />}
           {tabs.map((t) => (
             <TabContent key={t.key} tab={t} visible={active === t.key} />
           ))}
         </div>
       </div>
       <ConnectionDialog />
+      <Palette />
     </>
   )
 }

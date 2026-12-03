@@ -2,6 +2,11 @@ import { create } from 'zustand'
 import { toast } from 'sonner'
 import type { ConnMeta, ErrorCode, Group, Result } from '../../shared/vault'
 import { errorMessage } from './errors'
+import { DEFAULT_PREFS, type Prefs, type TerminalPrefs } from '../../shared/prefs'
+
+// Diálogos abríveis de qualquer lugar (sidebar, paleta ⌘K, configurações, boas-vindas)
+export type AppDialog = 'export' | 'import' | 'ssh-import' | 'new-group' | 'palette' | null
+export type PrefsPatch = Partial<Omit<Prefs, 'terminal'>> & { terminal?: Partial<TerminalPrefs> }
 
 type Phase = 'loading' | 'setup' | 'locked' | 'unlocked'
 
@@ -14,6 +19,11 @@ interface State {
   // boas-vindas da 1ª abertura (I.welcome): fica até o user sair dos primeiros passos
   welcome: boolean
   finishWelcome: () => void
+  // fica com o último valor mesmo trancado: terminais abertos seguem com o mesmo visual
+  prefs: Prefs
+  setPrefs: (p: PrefsPatch) => Promise<void>
+  dialog: AppDialog
+  openDialog: (d: AppDialog) => void
   init: () => Promise<void>
   refresh: () => Promise<void>
   unlocked: () => Promise<void>
@@ -28,6 +38,20 @@ export const useApp = create<State>((set, get) => ({
   editing: undefined,
   welcome: false,
   finishWelcome: () => set({ welcome: false }),
+  prefs: DEFAULT_PREFS,
+  setPrefs: async (p) => {
+    const prev = get().prefs
+    // otimista: a UI muda na hora; o main valida e devolve o valor final
+    set({ prefs: { ...prev, ...p, terminal: { ...prev.terminal, ...p.terminal } } })
+    const r = await window.api.prefs.set(p)
+    if (r.ok) set({ prefs: r.value })
+    else {
+      set({ prefs: prev })
+      toast.error(errorMessage(r.error))
+    }
+  },
+  dialog: null,
+  openDialog: (dialog) => set({ dialog }),
   init: async () => {
     const s = await window.api.vault.status()
     if (s.unlocked) return get().unlocked()
@@ -41,9 +65,11 @@ export const useApp = create<State>((set, get) => ({
   },
   unlocked: async () => {
     set({ phase: 'unlocked' })
+    const p = await window.api.prefs.get()
+    if (p.ok) set({ prefs: p.value })
     await get().refresh()
   },
-  locked: () => set({ phase: 'locked', groups: [], connections: [], editing: undefined }),
+  locked: () => set({ phase: 'locked', groups: [], connections: [], editing: undefined, dialog: null }),
   edit: (editing) => set({ editing })
 }))
 

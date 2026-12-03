@@ -1,0 +1,54 @@
+// Preferências (SPEC I.ui, V5). Ficam no cofre; o main sempre passa o que chega por sanitizePrefs.
+
+export type TerminalThemeId = 'clientssh' | 'meia-noite' | 'floresta' | 'papel'
+export type TerminalFontId = 'geist' | 'jetbrains' | 'system'
+export type CursorStyle = 'block' | 'bar' | 'underline'
+
+export interface TerminalPrefs {
+  theme: TerminalThemeId
+  font: TerminalFontId
+  fontSize: number // 10–24
+  lineHeight: number // 1.0–1.6
+  cursorStyle: CursorStyle
+  cursorBlink: boolean
+}
+
+export interface Prefs {
+  autoLockMinutes: number // 0 = nunca
+  lockOnSleep: boolean // trancar ao bloquear a tela / suspender
+  terminal: TerminalPrefs
+}
+
+export const AUTO_LOCK_OPTIONS = [0, 1, 5, 15, 30, 60, 120, 240]
+export const THEMES: TerminalThemeId[] = ['clientssh', 'meia-noite', 'floresta', 'papel']
+export const FONTS: TerminalFontId[] = ['geist', 'jetbrains', 'system']
+const CURSORS: CursorStyle[] = ['block', 'bar', 'underline']
+
+export const DEFAULT_PREFS: Prefs = {
+  autoLockMinutes: 15,
+  lockOnSleep: true,
+  terminal: { theme: 'clientssh', font: 'geist', fontSize: 13, lineHeight: 1.2, cursorStyle: 'block', cursorBlink: true }
+}
+
+const pick = <T>(v: unknown, list: readonly T[], fallback: T): T => (list.includes(v as T) ? (v as T) : fallback)
+const num = (v: unknown, min: number, max: number, fallback: number, step = 1): number =>
+  typeof v === 'number' && Number.isFinite(v) ? Math.min(max, Math.max(min, Math.round(Math.round(v / step) * step * 100) / 100)) : fallback
+
+// Mescla `raw` sobre `base` campo a campo; valor inválido mantém o de `base`.
+export function sanitizePrefs(raw: unknown, base: Prefs = DEFAULT_PREFS): Prefs {
+  const r = (raw && typeof raw === 'object' ? raw : {}) as Partial<Prefs> & { terminal?: Partial<TerminalPrefs> }
+  const t = (r.terminal && typeof r.terminal === 'object' ? r.terminal : {}) as Partial<TerminalPrefs>
+  const bt = base.terminal
+  return {
+    autoLockMinutes: pick(r.autoLockMinutes, AUTO_LOCK_OPTIONS, base.autoLockMinutes),
+    lockOnSleep: typeof r.lockOnSleep === 'boolean' ? r.lockOnSleep : base.lockOnSleep,
+    terminal: {
+      theme: pick(t.theme, THEMES, bt.theme),
+      font: pick(t.font, FONTS, bt.font),
+      fontSize: num(t.fontSize, 10, 24, bt.fontSize),
+      lineHeight: num(t.lineHeight, 1, 1.6, bt.lineHeight, 0.05),
+      cursorStyle: pick(t.cursorStyle, CURSORS, bt.cursorStyle),
+      cursorBlink: typeof t.cursorBlink === 'boolean' ? t.cursorBlink : bt.cursorBlink
+    }
+  }
+}

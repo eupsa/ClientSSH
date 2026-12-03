@@ -61,7 +61,7 @@ T9|x|gerenciador SFTP painel duplo, drag entre painéis, fila transferências c/
 T10|x|SCP upload/download|C8,I.ipc
 T11|x|importar ~/.ssh/config + teste parser|I.sshcfg
 T12|x|exportar/importar .clientssh c/ senha própria + merge/substituir|I.export,V8,V9
-T13|.|paleta ⌘K + prefs (auto-lock, tema/fonte terminal)|I.ui,V5
+T13|x|paleta ⌘K + tela configurações (auto-lock, trancar ao dormir, trocar senha mestra, tema/fonte/cursor terminal ao vivo)|I.ui,V5
 T14|.|empacotamento electron-builder mac/win/linux|C2
 T16|x|tela de boas-vindas tela cheia c/ passos explicativos + criar cofre + primeiros passos (antes de T15)|I.welcome,V4,V12
 T15|.|tour guiado app inteiro: modal tela cheia pós-setup + driver.js tematizado, ícones sem bg|I.tour,V11,V12

@@ -13,6 +13,7 @@ import { scpHome } from './scp.ts'
 import * as paths from './paths.ts'
 import { basename, join, posix } from 'node:path'
 import { MIN_PASSWORD, type ErrorCode, type Result, type VaultStatus } from '../shared/vault'
+import { sanitizePrefs } from '../shared/prefs.ts'
 
 // Fronteira de confiança: tudo que vem do renderer é validado aqui (SPEC §V10).
 function password(v: unknown): string {
@@ -76,6 +77,32 @@ export function registerVaultIpc(vault: Vault, getWindow: () => BrowserWindow | 
   ipcMain.handle('vault:unlock', (_e, pw: unknown) => run(() => vault.unlock(password(pw))))
   ipcMain.handle('vault:lock', () => run(() => vault.lock()))
   ipcMain.on('vault:activity', () => vault.touch())
+  ipcMain.handle('vault:changePassword', (_e, cur: unknown, next: unknown) =>
+    run(() => {
+      const n = password(next)
+      if (n.length < MIN_PASSWORD) throw new VaultError('weak-password')
+      return vault.changePassword(password(cur), n)
+    })
+  )
+
+  // --- Preferências (T13). Tudo passa por sanitizePrefs. ---
+  ipcMain.handle('prefs:get', () => run(() => vault.data.prefs))
+  ipcMain.handle('prefs:set', (_e, partial: unknown) =>
+    run(() =>
+      vault.update((d) => {
+        const cur = d.prefs
+        const p = (partial ?? {}) as { terminal?: object }
+        d.prefs = sanitizePrefs({ ...cur, ...p, terminal: { ...cur.terminal, ...p.terminal } }, cur)
+        return d.prefs
+      })
+    )
+  )
+  ipcMain.handle('app:info', () => ({
+    version: app.getVersion(),
+    electron: process.versions.electron,
+    chrome: process.versions.chrome,
+    node: process.versions.node
+  }))
 
   ipcMain.handle('conn:list', () => run(() => conn.list(vault.data)))
   ipcMain.handle('conn:save', (_e, input: unknown) =>
@@ -333,6 +360,9 @@ export function registerVaultIpc(vault: Vault, getWindow: () => BrowserWindow | 
   })
 
   // Tela bloqueada ou suspensão também trancam o cofre.
-  powerMonitor.on('lock-screen', () => vault.lock())
-  powerMonitor.on('suspend', () => vault.lock())
+  const lockOnSleep = (): void => {
+    if (vault.unlocked && vault.data.prefs.lockOnSleep) vault.lock()
+  }
+  powerMonitor.on('lock-screen', lockOnSleep)
+  powerMonitor.on('suspend', lockOnSleep)
 }

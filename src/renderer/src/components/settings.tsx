@@ -1,0 +1,411 @@
+import { useEffect, useState } from 'react'
+import {
+  ALargeSmall,
+  Check,
+  Clock,
+  Database,
+  FileInput,
+  HardDriveDownload,
+  HardDriveUpload,
+  Info,
+  KeyRound,
+  Loader2,
+  Lock,
+  MonitorOff,
+  Palette,
+  RotateCcw,
+  Settings,
+  ShieldCheck,
+  SquareTerminal,
+  TextCursor,
+  Type,
+  UnfoldVertical,
+  WifiOff,
+  Zap,
+  type LucideIcon
+} from 'lucide-react'
+import { cn } from 'cn'
+import { toast } from 'sonner'
+import { Button } from '@/components/ui/button'
+import { Input } from '@/components/ui/input'
+import { Label } from '@/components/ui/label'
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
+import { Slider } from '@/components/ui/slider'
+import { Switch } from '@/components/ui/switch'
+import { AUTO_LOCK_OPTIONS, DEFAULT_PREFS, THEMES, FONTS, type CursorStyle } from '../../../shared/prefs'
+import { MIN_PASSWORD } from '../../../shared/vault'
+import { TERMINAL_FONTS, TERMINAL_THEMES } from '@/terminal-theme'
+import { errorMessage } from '@/errors'
+import { useApp } from '@/store'
+
+// Tela de configurações (SPEC I.ui): abre como aba. Tudo salva na hora, no cofre.
+
+type Section = 'security' | 'terminal' | 'data' | 'about'
+const SECTIONS: Array<[Section, string, LucideIcon]> = [
+  ['security', 'Segurança', ShieldCheck],
+  ['terminal', 'Terminal', SquareTerminal],
+  ['data', 'Dados', Database],
+  ['about', 'Sobre', Info]
+]
+
+export function SettingsView(): React.JSX.Element {
+  const [section, setSection] = useState<Section>('security')
+  return (
+    <div className="flex min-w-0 flex-1">
+      <nav aria-label="Seções" className="flex w-48 shrink-0 flex-col gap-0.5 border-r border-border/60 p-3">
+        <h1 className="mb-2 flex items-center gap-2 px-2 text-sm font-semibold">
+          <Settings className="size-4" strokeWidth={1.75} />
+          Configurações
+        </h1>
+        {SECTIONS.map(([id, label, Icon]) => (
+          <button
+            key={id}
+            aria-current={section === id ? 'page' : undefined}
+            onClick={() => setSection(id)}
+            className={cn(
+              'flex items-center gap-2 rounded-md px-2 py-1.5 text-left text-sm transition-colors',
+              section === id ? 'bg-accent/60 text-foreground' : 'text-muted-foreground hover:text-foreground'
+            )}
+          >
+            <Icon className="size-4" strokeWidth={1.75} />
+            {label}
+          </button>
+        ))}
+      </nav>
+      <div className="min-w-0 flex-1 overflow-y-auto">
+        <div className="mx-auto flex max-w-2xl flex-col gap-8 p-8">
+          {section === 'security' && <SecuritySection />}
+          {section === 'terminal' && <TerminalSection />}
+          {section === 'data' && <DataSection />}
+          {section === 'about' && <AboutSection />}
+        </div>
+      </div>
+    </div>
+  )
+}
+
+function Group({ icon: Icon, title, text, children }: { icon: LucideIcon; title: string; text?: string; children: React.ReactNode }): React.JSX.Element {
+  return (
+    <section className="flex flex-col gap-4">
+      <header className="flex flex-col gap-1">
+        <h2 className="flex items-center gap-2 text-base font-semibold">
+          <Icon className="size-4" strokeWidth={1.75} />
+          {title}
+        </h2>
+        {text && <p className="text-sm text-muted-foreground">{text}</p>}
+      </header>
+      <div className="flex flex-col divide-y divide-border/60 rounded-lg border border-border/60">{children}</div>
+    </section>
+  )
+}
+
+function Row({ icon: Icon, label, hint, children, htmlFor }: { icon: LucideIcon; label: string; hint?: string; children: React.ReactNode; htmlFor?: string }): React.JSX.Element {
+  return (
+    <div className="flex items-center gap-4 px-4 py-3">
+      <Icon className="size-4 shrink-0 text-muted-foreground" strokeWidth={1.75} />
+      <div className="flex min-w-0 flex-1 flex-col gap-0.5">
+        <Label htmlFor={htmlFor} className="text-sm font-medium">
+          {label}
+        </Label>
+        {hint && <p className="text-xs text-muted-foreground">{hint}</p>}
+      </div>
+      {children}
+    </div>
+  )
+}
+
+const lockLabel = (m: number): string =>
+  m === 0 ? 'Nunca' : m < 60 ? `${m} ${m === 1 ? 'minuto' : 'minutos'}` : `${m / 60} ${m === 60 ? 'hora' : 'horas'}`
+
+function SecuritySection(): React.JSX.Element {
+  const prefs = useApp((s) => s.prefs)
+  const setPrefs = useApp((s) => s.setPrefs)
+  return (
+    <>
+      <Group icon={Lock} title="Bloqueio" text="Trancar o cofre pede a senha mestra de novo. Terminais abertos continuam conectados.">
+        <Row icon={Clock} label="Trancar após inatividade" hint="Tempo sem usar o app até trancar sozinho.">
+          <Select value={String(prefs.autoLockMinutes)} onValueChange={(v) => void setPrefs({ autoLockMinutes: Number(v) })}>
+            <SelectTrigger size="sm" className="w-36" aria-label="Trancar após inatividade">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              {AUTO_LOCK_OPTIONS.map((m) => (
+                <SelectItem key={m} value={String(m)}>
+                  {lockLabel(m)}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </Row>
+        <Row icon={MonitorOff} label="Trancar ao bloquear a tela" hint="Também ao suspender o computador." htmlFor="s-sleep">
+          <Switch id="s-sleep" checked={prefs.lockOnSleep} onCheckedChange={(v) => void setPrefs({ lockOnSleep: v })} />
+        </Row>
+        <Row icon={Lock} label="Trancar agora">
+          <Button variant="outline" size="sm" onClick={() => void window.api.vault.lock()}>
+            <Lock strokeWidth={1.75} />
+            Trancar
+          </Button>
+        </Row>
+      </Group>
+      <ChangePassword />
+    </>
+  )
+}
+
+function ChangePassword(): React.JSX.Element {
+  const [cur, setCur] = useState('')
+  const [next, setNext] = useState('')
+  const [next2, setNext2] = useState('')
+  const [error, setError] = useState('')
+  const [busy, setBusy] = useState(false)
+
+  async function submit(e: React.FormEvent): Promise<void> {
+    e.preventDefault()
+    if (next.length < MIN_PASSWORD) return setError(errorMessage('weak-password'))
+    if (next !== next2) return setError('As senhas novas não conferem.')
+    if (next === cur) return setError('A senha nova é igual à atual.')
+    setError('')
+    setBusy(true)
+    const r = await window.api.vault.changePassword(cur, next)
+    setBusy(false)
+    if (!r.ok) return setError(r.error === 'auth-failed' ? 'Senha atual incorreta.' : errorMessage(r.error))
+    setCur('')
+    setNext('')
+    setNext2('')
+    toast.success('Senha mestra trocada', { description: 'Use a nova senha para destrancar o cofre.' })
+  }
+
+  const field = (id: string, label: string, v: string, set: (s: string) => void): React.JSX.Element => (
+    <div className="flex flex-col gap-2">
+      <Label htmlFor={id} className="flex items-center gap-1.5">
+        <KeyRound className="size-3.5 text-muted-foreground" strokeWidth={1.75} />
+        {label}
+      </Label>
+      <Input id={id} type="password" autoComplete="off" value={v} onChange={(e) => set(e.target.value)} />
+    </div>
+  )
+
+  return (
+    <Group icon={KeyRound} title="Senha mestra" text="O cofre é cifrado de novo com a senha nova. Não há como recuperar uma senha esquecida.">
+      <form onSubmit={submit} className="flex flex-col gap-4 p-4">
+        {field('cp-cur', 'Senha atual', cur, setCur)}
+        <div className="grid grid-cols-2 gap-4">
+          {field('cp-new', 'Nova senha', next, setNext)}
+          {field('cp-new2', 'Confirmar nova senha', next2, setNext2)}
+        </div>
+        {error && (
+          <p role="alert" className="text-sm text-destructive">
+            {error}
+          </p>
+        )}
+        <div className="flex justify-end">
+          <Button type="submit" size="sm" disabled={busy || !cur || !next || !next2}>
+            {busy ? <Loader2 className="animate-spin" /> : <Check strokeWidth={1.75} />}
+            {busy ? 'Cifrando…' : 'Trocar senha'}
+          </Button>
+        </div>
+      </form>
+    </Group>
+  )
+}
+
+const CURSORS: Array<[CursorStyle, string]> = [
+  ['block', 'Bloco'],
+  ['bar', 'Barra'],
+  ['underline', 'Sublinhado']
+]
+
+function TerminalSection(): React.JSX.Element {
+  const t = useApp((s) => s.prefs.terminal)
+  const setPrefs = useApp((s) => s.setPrefs)
+  const set = (p: Partial<typeof t>): void => void setPrefs({ terminal: p })
+  const isDefault = JSON.stringify(t) === JSON.stringify(DEFAULT_PREFS.terminal)
+
+  return (
+    <>
+      <Group icon={Palette} title="Tema" text="Vale para todos os terminais, inclusive os já abertos.">
+        <div role="radiogroup" aria-label="Tema do terminal" className="grid grid-cols-2 gap-3 p-4">
+          {THEMES.map((id) => {
+            const def = TERMINAL_THEMES[id]
+            const th = def.theme
+            return (
+              <button
+                key={id}
+                role="radio"
+                aria-checked={t.theme === id}
+                onClick={() => set({ theme: id })}
+                className={cn(
+                  'flex flex-col gap-2 rounded-md border p-2 text-left transition-colors',
+                  t.theme === id ? 'border-foreground' : 'border-border/60 hover:border-foreground/40'
+                )}
+              >
+                <div className="flex h-14 flex-col justify-between rounded px-2.5 py-2 font-mono text-[11px]" style={{ background: th.background, color: th.foreground }}>
+                  <span>
+                    <span style={{ color: th.green }}>user@web</span>:<span style={{ color: th.blue }}>~</span>$ ls
+                  </span>
+                  <span className="flex gap-1">
+                    {[th.red, th.green, th.yellow, th.blue, th.magenta, th.cyan].map((c, i) => (
+                      <span key={i} className="size-2.5 rounded-full" style={{ background: c }} />
+                    ))}
+                  </span>
+                </div>
+                <span className="flex items-center gap-1.5 text-sm">
+                  {t.theme === id && <Check className="size-3.5" strokeWidth={1.75} />}
+                  {def.label}
+                </span>
+              </button>
+            )
+          })}
+        </div>
+      </Group>
+
+      <Group icon={Type} title="Texto e cursor">
+        <Row icon={Type} label="Fonte">
+          <Select value={t.font} onValueChange={(v) => set({ font: v as typeof t.font })}>
+            <SelectTrigger size="sm" className="w-44" aria-label="Fonte">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              {FONTS.map((f) => (
+                <SelectItem key={f} value={f}>
+                  <span style={{ fontFamily: TERMINAL_FONTS[f].stack }}>{TERMINAL_FONTS[f].label}</span>
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </Row>
+        <Row icon={ALargeSmall} label="Tamanho">
+          <div className="flex w-44 items-center gap-3">
+            <Slider aria-label="Tamanho da fonte" min={10} max={24} step={1} value={[t.fontSize]} onValueChange={([v]) => set({ fontSize: v })} />
+            <span className="w-8 text-right text-xs text-muted-foreground tabular-nums">{t.fontSize}px</span>
+          </div>
+        </Row>
+        <Row icon={UnfoldVertical} label="Altura da linha">
+          <div className="flex w-44 items-center gap-3">
+            <Slider aria-label="Altura da linha" min={1} max={1.6} step={0.05} value={[t.lineHeight]} onValueChange={([v]) => set({ lineHeight: v })} />
+            <span className="w-8 text-right text-xs text-muted-foreground tabular-nums">{t.lineHeight.toFixed(2)}</span>
+          </div>
+        </Row>
+        <Row icon={TextCursor} label="Cursor">
+          <div role="radiogroup" aria-label="Formato do cursor" className="flex rounded-md border border-border/60 p-0.5">
+            {CURSORS.map(([c, label]) => (
+              <button
+                key={c}
+                role="radio"
+                aria-checked={t.cursorStyle === c}
+                onClick={() => set({ cursorStyle: c })}
+                className={cn(
+                  'rounded px-2.5 py-1 text-xs transition-colors',
+                  t.cursorStyle === c ? 'bg-accent text-foreground' : 'text-muted-foreground hover:text-foreground'
+                )}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
+        </Row>
+        <Row icon={Zap} label="Cursor piscando" htmlFor="s-blink">
+          <Switch id="s-blink" checked={t.cursorBlink} onCheckedChange={(v) => set({ cursorBlink: v })} />
+        </Row>
+      </Group>
+
+      <Preview />
+
+      <div className="flex justify-end">
+        <Button variant="ghost" size="sm" disabled={isDefault} onClick={() => set(DEFAULT_PREFS.terminal)}>
+          <RotateCcw strokeWidth={1.75} />
+          Restaurar padrão
+        </Button>
+      </div>
+    </>
+  )
+}
+
+// Prévia em HTML (não abre um xterm só p/ isso)
+function Preview(): React.JSX.Element {
+  const t = useApp((s) => s.prefs.terminal)
+  const th = TERMINAL_THEMES[t.theme].theme
+  const cursor =
+    t.cursorStyle === 'block'
+      ? { background: th.cursor, color: th.cursorAccent }
+      : t.cursorStyle === 'bar'
+        ? { boxShadow: `inset 2px 0 0 ${th.cursor}` }
+        : { boxShadow: `inset 0 -2px 0 ${th.cursor}` }
+  return (
+    <section aria-label="Prévia do terminal" className="overflow-hidden rounded-lg border border-border/60">
+      <pre
+        className="m-0 overflow-hidden px-4 py-3"
+        style={{ background: th.background, color: th.foreground, fontFamily: TERMINAL_FONTS[t.font].stack, fontSize: t.fontSize, lineHeight: t.lineHeight }}
+      >
+        <span style={{ color: th.green }}>deploy@web-01</span>:<span style={{ color: th.blue }}>~/app</span>$ git pull{'\n'}
+        Already up to date.{'\n'}
+        <span style={{ color: th.green }}>deploy@web-01</span>:<span style={{ color: th.blue }}>~/app</span>$ systemctl status nginx{'\n'}
+        <span style={{ color: th.green }}>●</span> nginx.service - <span style={{ color: th.yellow }}>active (running)</span>
+        {'\n'}
+        <span style={{ color: th.red }}>error</span> <span style={{ color: th.brightBlack }}>2 warnings ignored</span>
+        {'\n'}
+        <span style={{ color: th.green }}>deploy@web-01</span>:<span style={{ color: th.blue }}>~/app</span>${' '}
+        <span className={cn(t.cursorBlink && 'animate-pulse')} style={cursor}>
+          {' '}
+        </span>
+      </pre>
+    </section>
+  )
+}
+
+function DataSection(): React.JSX.Element {
+  const openDialog = useApp((s) => s.openDialog)
+  const count = useApp((s) => s.connections.length)
+  return (
+    <Group icon={Database} title="Dados" text={`${count} ${count === 1 ? 'conexão salva' : 'conexões salvas'} no cofre deste computador.`}>
+      <Row icon={HardDriveUpload} label="Exportar" hint="Arquivo .clientssh cifrado, para levar a outro computador.">
+        <Button variant="outline" size="sm" onClick={() => openDialog('export')}>
+          <HardDriveUpload strokeWidth={1.75} />
+          Exportar
+        </Button>
+      </Row>
+      <Row icon={HardDriveDownload} label="Importar" hint="Trazer conexões de um arquivo .clientssh.">
+        <Button variant="outline" size="sm" onClick={() => openDialog('import')}>
+          <HardDriveDownload strokeWidth={1.75} />
+          Importar
+        </Button>
+      </Row>
+      <Row icon={FileInput} label="Importar ~/.ssh/config" hint="Escolha quais hosts do seu config viram conexões.">
+        <Button variant="outline" size="sm" onClick={() => openDialog('ssh-import')}>
+          <FileInput strokeWidth={1.75} />
+          Importar
+        </Button>
+      </Row>
+    </Group>
+  )
+}
+
+function AboutSection(): React.JSX.Element {
+  const [info, setInfo] = useState<Awaited<ReturnType<typeof window.api.appInfo>> | null>(null)
+  useEffect(() => void window.api.appInfo().then(setInfo), [])
+  return (
+    <>
+      <Group icon={Info} title="ClientSSH" text="Cliente SSH, SFTP e SCP para o seu computador.">
+        {(
+          [
+            ['Versão', info?.version],
+            ['Electron', info?.electron],
+            ['Chromium', info?.chrome],
+            ['Node', info?.node]
+          ] as const
+        ).map(([k, v]) => (
+          <div key={k} className="flex items-center justify-between px-4 py-2.5 text-sm">
+            <span className="text-muted-foreground">{k}</span>
+            <span className="font-mono text-xs">{v ?? '…'}</span>
+          </div>
+        ))}
+      </Group>
+      <Group icon={WifiOff} title="100% local">
+        <p className="px-4 py-3 text-sm leading-relaxed text-muted-foreground">
+          Sem conta, sem nuvem, sem telemetria. O app só se conecta aos servidores SSH que você abre. Conexões, senhas e chaves
+          ficam no cofre cifrado deste computador.
+        </p>
+      </Group>
+    </>
+  )
+}

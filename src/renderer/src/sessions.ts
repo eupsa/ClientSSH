@@ -16,7 +16,10 @@ export interface Tab {
 
 interface State {
   tabs: Tab[]
-  active: string // 'home' ou tab.key
+  active: string // 'home', 'settings' ou tab.key
+  settingsOpen: boolean
+  openSettings: () => void
+  closeSettings: () => void
   open: (c: ConnMeta) => void
   close: (key: string) => void
   activate: (key: string) => void
@@ -27,6 +30,10 @@ interface State {
 export const useSessions = create<State>((set, get) => ({
   tabs: [],
   active: 'home',
+  settingsOpen: false,
+  openSettings: () => set({ settingsOpen: true, active: 'settings' }),
+  closeSettings: () =>
+    set((s) => ({ settingsOpen: false, active: s.active === 'settings' ? (s.tabs.at(-1)?.key ?? 'home') : s.active })),
   open: (c) => {
     const key = crypto.randomUUID()
     set((s) => ({
