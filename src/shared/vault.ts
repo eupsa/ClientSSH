@@ -2,16 +2,59 @@
 
 export type VaultStatus = { exists: boolean; unlocked: boolean }
 
-export type VaultErrorCode =
+export type ErrorCode =
   | 'exists'
   | 'missing'
   | 'locked'
   | 'weak-password'
   | 'invalid-input'
+  | 'invalid-key'
+  | 'not-found'
   | 'auth-failed'
   | 'corrupt'
   | 'newer-schema'
 
-export type Result = { ok: true } | { ok: false; error: VaultErrorCode }
+export type Result<T = undefined> = { ok: true; value: T } | { ok: false; error: ErrorCode }
 
 export const MIN_PASSWORD = 8
+
+export type AuthType = 'password' | 'key'
+
+export interface Group {
+  id: string
+  name: string
+}
+
+// O que o renderer vê de uma conexão: só flags no lugar dos segredos.
+export interface ConnMeta {
+  id: string
+  name: string
+  host: string
+  port: number
+  username: string
+  groupId?: string
+  authType: AuthType
+  hasPassword: boolean
+  hasKey: boolean
+  hasPassphrase: boolean
+}
+
+// Segredos: undefined = manter o atual, '' = apagar, texto = substituir.
+export interface ConnInput {
+  id?: string
+  name: string
+  host: string
+  port: number
+  username: string
+  groupId?: string
+  authType: AuthType
+  password?: string
+  privateKey?: string
+  keyPath?: string
+  passphrase?: string
+}
+
+export interface ConnList {
+  groups: Group[]
+  connections: ConnMeta[]
+}

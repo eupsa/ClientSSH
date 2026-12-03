@@ -50,8 +50,8 @@ T1|x|scaffold electron-vite React+TS, libs última versão compatível, Tailwind
 T2|x|janela: vibrancy/mica, titlebar custom, tema escuro, CSP, sandbox|C10,V2,V11
 T3|x|cripto: scrypt + AES-256-GCM encode/decode I.vaultfmt + teste round-trip e tag adulterada|I.vaultfmt,I.kdf,V3,V4
 T4|x|vault: criar/desbloquear/salvar atômico/auto-lock|I.vault,V1,V5,V6,V9
-T5|.|tela desbloqueio + criar senha mestra|I.ui,V4
-T6|.|CRUD conexões + grupos + busca na sidebar|I.ui,I.ipc,V1
+T5|x|tela desbloqueio + criar senha mestra|I.ui,V4
+T6|x|CRUD conexões + grupos + busca na sidebar|I.ui,I.ipc,V1
 T7|.|sessão SSH: ssh2 + xterm.js em abas, resize, reconectar|C5,C9,I.ipc
 T8|.|host key verify + store|V7
 T9|.|gerenciador SFTP painel duplo, drag entre painéis, fila transferências c/ progresso|I.ui,I.ipc,V10

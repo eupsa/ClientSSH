@@ -1,5 +1,5 @@
 import { contextBridge, ipcRenderer } from 'electron'
-import type { Result, VaultStatus } from '../shared/vault'
+import type { ConnInput, ConnList, Group, Result, VaultStatus } from '../shared/vault'
 
 // API IPC tipada (SPEC §I.ipc). Só funções específicas, nunca ipcRenderer cru.
 const api = {
@@ -15,6 +15,15 @@ const api = {
       ipcRenderer.on('vault:locked', h)
       return () => ipcRenderer.removeListener('vault:locked', h)
     }
+  },
+  conn: {
+    list: (): Promise<Result<ConnList>> => ipcRenderer.invoke('conn:list'),
+    save: (input: ConnInput): Promise<Result<string>> => ipcRenderer.invoke('conn:save', input),
+    delete: (id: string): Promise<Result> => ipcRenderer.invoke('conn:delete', id),
+    saveGroup: (g: Partial<Group> & { name: string }): Promise<Result<string>> =>
+      ipcRenderer.invoke('conn:saveGroup', g),
+    deleteGroup: (id: string): Promise<Result> => ipcRenderer.invoke('conn:deleteGroup', id),
+    pickKey: (): Promise<string | null> => ipcRenderer.invoke('conn:pickKey')
   }
 }
 

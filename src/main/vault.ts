@@ -9,15 +9,9 @@ import {
   seal,
   type KdfParams
 } from './crypto.ts'
-import type { VaultErrorCode } from '../shared/vault'
+import type { AuthType, ErrorCode, Group } from '../shared/vault'
 
 export const SCHEMA_VERSION = 1
-
-export interface Group {
-  id: string
-  name: string
-  parentId?: string
-}
 
 export interface Connection {
   id: string
@@ -26,6 +20,7 @@ export interface Connection {
   port: number
   username: string
   groupId?: string
+  authType: AuthType
   password?: string
   privateKey?: string
   passphrase?: string
@@ -55,8 +50,8 @@ export function emptyVault(): VaultData {
 }
 
 export class VaultError extends Error {
-  code: VaultErrorCode
-  constructor(code: VaultErrorCode) {
+  code: ErrorCode
+  constructor(code: ErrorCode) {
     super(code)
     this.name = 'VaultError'
     this.code = code
@@ -136,16 +131,21 @@ export class Vault {
   }
 
   // Muda os dados e grava. Gravações ficam em fila p/ nunca intercalar no mesmo .tmp.
-  update(mutate: (d: VaultData) => void): Promise<void> {
+  update<T>(mutate: (d: VaultData) => T): Promise<T> {
     const s = this.session
     if (!s) return Promise.reject(new VaultError('locked'))
-    mutate(s.data)
+    let out: T
+    try {
+      out = mutate(s.data)
+    } catch (e) {
+      return Promise.reject(e)
+    }
     // Cifra já: um lock() antes da fila andar zera a chave e gravaria lixo.
     const sealed = seal(VAULT_MAGIC, s.key, s.salt, s.params, encode(s.data))
     const job = this.saving.then(() => atomicWrite(this.file, sealed))
     this.saving = job.catch(() => {})
     this.touch()
-    return job
+    return job.then(() => out)
   }
 
   // Atividade do usuário: reinicia o contador de auto-lock.

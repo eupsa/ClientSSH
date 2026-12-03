@@ -1,10 +1,12 @@
-import { Terminal } from 'lucide-react'
+import { Lock, Terminal } from 'lucide-react'
 import { cn } from 'cn'
+import { useApp } from '@/store'
 
 const isMac = window.api.platform === 'darwin'
 
 // Barra arrastável. macOS: espaço p/ semáforos à esquerda. Win/Linux: espaço p/ titleBarOverlay à direita.
 export function Titlebar(): React.JSX.Element {
+  const phase = useApp((s) => s.phase)
   return (
     <header
       className={cn(
@@ -14,6 +16,16 @@ export function Titlebar(): React.JSX.Element {
     >
       <Terminal className="size-4 text-muted-foreground" strokeWidth={1.75} />
       <span className="font-medium tracking-tight">ClientSSH</span>
+      {phase === 'unlocked' && (
+        <button
+          title="Trancar cofre"
+          aria-label="Trancar cofre"
+          onClick={() => window.api.vault.lock()}
+          className="app-no-drag ml-auto text-muted-foreground transition-colors hover:text-foreground"
+        >
+          <Lock className="size-4" strokeWidth={1.75} />
+        </button>
+      )}
     </header>
   )
 }
