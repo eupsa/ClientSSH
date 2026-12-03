@@ -77,3 +77,25 @@ test('parâmetros scrypt abusivos → bad-params (sem rodar KDF)', async () => {
   bad.writeUInt32BE(1000, 7)
   assert.throws(() => parse(bad, VAULT_MAGIC), code('bad-params'))
 })
+
+test('I.recovery: normaliza entrada tolerante, recusa inválida', async () => {
+  const { newRecoveryCode, normalizeRecoveryCode } = await import('../src/main/crypto.ts')
+  const c = newRecoveryCode()
+  assert.equal(normalizeRecoveryCode(c), c)
+  assert.equal(normalizeRecoveryCode(` ${c.toLowerCase().replace(/-/g, '')} `), c)
+  assert.equal(normalizeRecoveryCode('O1IL-0000-0000-0000-0000-0000'), '0111-0000-0000-0000-0000-0000')
+  assert.equal(normalizeRecoveryCode('UUUU-0000-0000-0000-0000-0000'), null) // U fora do Crockford
+  assert.equal(normalizeRecoveryCode('0000'), null)
+  assert.notEqual(newRecoveryCode(), c)
+})
+
+test('I.vaultfmt2: adulterar header (slots) invalida o corpo', async () => {
+  const { makeSlot, newDataKey, seal2, parse2, open2 } = await import('../src/main/crypto.ts')
+  const dk = newDataKey()
+  const sealed = seal2({ v: 2, slots: { password: await makeSlot('k', dk, FAST) } }, dk, data)
+  assert.deepEqual(open2(parse2(sealed), dk), data)
+  const bad = Buffer.from(sealed)
+  const i = bad.indexOf('"salt":"') + 8
+  bad[i] = bad[i] === 65 ? 66 : 65 // troca 1 letra do sal
+  assert.throws(() => open2(parse2(bad), dk), code('auth-failed'))
+})

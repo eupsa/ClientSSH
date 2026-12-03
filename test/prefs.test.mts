@@ -5,6 +5,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { DEFAULT_PREFS, sanitizePrefs } from '../src/shared/prefs.ts'
 import { Vault, VaultError } from '../src/main/vault.ts'
+import { parse2 } from '../src/main/crypto.ts'
 
 const FAST = { N: 2 ** 10, r: 8, p: 1 }
 const code = (c: string) => (e: unknown) => e instanceof VaultError && e.code === c
@@ -41,7 +42,8 @@ test('trocar senha mestra: atual errada recusa; depois só a nova abre', async (
   const before = await readFile(join(d, 'vault.bin'))
   await v.changePassword('senha-antiga', 'senha-nova-1')
   const after = await readFile(join(d, 'vault.bin'))
-  assert.ok(!before.subarray(19, 35).equals(after.subarray(19, 35)), 'sal novo')
+  const salt = (b: Buffer) => parse2(b).header.slots.password.salt
+  assert.notEqual(salt(before), salt(after), 'sal novo')
   // continua gravando com a chave nova
   await v.update((x) => x.groups.push({ id: 'h', name: 'H' }))
   v.lock()

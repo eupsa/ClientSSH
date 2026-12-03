@@ -24,8 +24,14 @@ const api = {
   platform: process.platform,
   vault: {
     status: (): Promise<VaultStatus> => ipcRenderer.invoke('vault:status'),
-    create: (password: string): Promise<Result> => ipcRenderer.invoke('vault:create', password),
+    // devolve a chave de recuperação, p/ mostrar uma vez
+    create: (password: string): Promise<Result<string>> => ipcRenderer.invoke('vault:create', password),
     unlock: (password: string): Promise<Result> => ipcRenderer.invoke('vault:unlock', password),
+    unlockBio: (): Promise<Result> => ipcRenderer.invoke('vault:unlockBio'),
+    setBio: (on: boolean): Promise<Result> => ipcRenderer.invoke('vault:setBio', on),
+    recover: (code: string, password: string): Promise<Result> => ipcRenderer.invoke('vault:recover', code, password),
+    newRecovery: (password: string): Promise<Result<string>> => ipcRenderer.invoke('vault:newRecovery', password),
+    reset: (confirm: 'APAGAR'): Promise<Result> => ipcRenderer.invoke('vault:reset', confirm),
     lock: (): Promise<Result> => ipcRenderer.invoke('vault:lock'),
     activity: (): void => ipcRenderer.send('vault:activity'),
     changePassword: (current: string, next: string): Promise<Result> =>

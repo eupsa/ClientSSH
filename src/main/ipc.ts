@@ -4,6 +4,7 @@ import { homedir, userInfo } from 'node:os'
 import ssh2 from 'ssh2'
 import { loadCandidates } from './sshconfig.ts'
 import { Vault, VaultError, atomicWrite } from './vault.ts'
+import { Biometric } from './biometric.ts'
 import { applyImport, exportFile, readExport, summarize, type Portable } from './portable.ts'
 import * as conn from './connections.ts'
 import { SshManager } from './ssh.ts'
@@ -21,6 +22,12 @@ function password(v: unknown): string {
     throw new VaultError('invalid-input')
   }
   return v
+}
+
+function newPassword(v: unknown): string {
+  const p = password(v)
+  if (p.length < MIN_PASSWORD) throw new VaultError('weak-password')
+  return p
 }
 
 // Erros de fs local (string) e SFTP (número do protocolo) → código do app.
@@ -56,6 +63,7 @@ async function readKeyFile(path: unknown): Promise<string | undefined> {
 }
 
 export function registerVaultIpc(vault: Vault, getWindow: () => BrowserWindow | null): void {
+  const bio = new Biometric(app.getPath('userData'))
   // Importação em andamento: arquivo escolhido no diálogo do main e, depois da senha, dados já abertos.
   let pending: { path: string; data?: Portable } | null = null
   vault.onLock = () => {
@@ -65,22 +73,60 @@ export function registerVaultIpc(vault: Vault, getWindow: () => BrowserWindow | 
 
   ipcMain.handle(
     'vault:status',
-    async (): Promise<VaultStatus> => ({ exists: await vault.exists(), unlocked: vault.unlocked })
-  )
-  ipcMain.handle('vault:create', (_e, pw: unknown) =>
-    run(() => {
-      const p = password(pw)
-      if (p.length < MIN_PASSWORD) throw new VaultError('weak-password')
-      return vault.create(p)
+    async (): Promise<VaultStatus> => ({
+      exists: await vault.exists(),
+      unlocked: vault.unlocked,
+      recovery: await vault.hasRecovery(),
+      bio: await bio.enabled(),
+      bioAvailable: bio.available()
     })
   )
+  // Devolve a chave de recuperação, só p/ exibir agora (V16).
+  ipcMain.handle('vault:create', (_e, pw: unknown) => run(() => vault.create(newPassword(pw))))
   ipcMain.handle('vault:unlock', (_e, pw: unknown) => run(() => vault.unlock(password(pw))))
+  ipcMain.handle('vault:unlockBio', () =>
+    run(async () => {
+      let dk: Buffer
+      try {
+        dk = await bio.read()
+      } catch (e) {
+        if (e instanceof VaultError && e.code === 'denied') throw e
+        await bio.disable() // Keychain não abre mais o bio.bin (V17)
+        throw new VaultError('auth-failed')
+      }
+      try {
+        await vault.unlockWithKey(dk)
+      } catch (e) {
+        if (e instanceof VaultError && e.code === 'auth-failed') await bio.disable()
+        throw e
+      } finally {
+        dk.fill(0)
+      }
+    })
+  )
+  ipcMain.handle('vault:setBio', (_e, on: unknown) =>
+    run(() => (on === true ? bio.enable(vault.dataKey()) : bio.disable()))
+  )
+  // I.recovery / I.reset
+  ipcMain.handle('vault:recover', (_e, code: unknown, pw: unknown) =>
+    run(() => {
+      if (typeof code !== 'string' || code.length > 100) throw new VaultError('invalid-input')
+      return vault.recover(code, newPassword(pw))
+    })
+  )
+  ipcMain.handle('vault:newRecovery', (_e, pw: unknown) => run(() => vault.newRecovery(password(pw))))
+  ipcMain.handle('vault:reset', (_e, confirm: unknown) =>
+    run(async () => {
+      if (confirm !== 'APAGAR') throw new VaultError('invalid-input')
+      await bio.disable()
+      await vault.reset()
+    })
+  )
   ipcMain.handle('vault:lock', () => run(() => vault.lock()))
   ipcMain.on('vault:activity', () => vault.touch())
   ipcMain.handle('vault:changePassword', (_e, cur: unknown, next: unknown) =>
     run(() => {
-      const n = password(next)
-      if (n.length < MIN_PASSWORD) throw new VaultError('weak-password')
+      const n = newPassword(next)
       return vault.changePassword(password(cur), n)
     })
   )

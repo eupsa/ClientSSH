@@ -9,7 +9,9 @@ import {
   FolderTree,
   Fingerprint,
   HardDrive,
+  HardDriveDownload,
   KeyRound,
+  LifeBuoy,
   LockKeyhole,
   Plus,
   ShieldCheck,
@@ -22,9 +24,10 @@ import { Checkbox } from '@/components/ui/checkbox'
 import { useApp } from '@/store'
 import { UnlockScreen } from './unlock-screen'
 import { SshImportDialog } from './ssh-import-dialog'
+import { RecoveryCodeCard } from './recovery'
 
 // Boas-vindas da 1ª abertura (SPEC I.welcome). Explica o app antes de pedir a senha mestra.
-const STEPS = ['Boas-vindas', 'Segurança', 'Senha mestra', 'Primeiros passos'] as const
+const STEPS = ['Boas-vindas', 'Segurança', 'Senha mestra', 'Recuperação', 'Primeiros passos'] as const
 
 type Item = { Icon: typeof SquareTerminal; title: string; text: string }
 
@@ -60,7 +63,7 @@ const SECURITY: Item[] = [
   {
     Icon: KeyRound,
     title: 'Senha mestra só sua',
-    text: 'Ela nunca é gravada em disco nem enviada a lugar nenhum. Por isso não existe "esqueci a senha".'
+    text: 'Ela nunca é gravada em disco nem enviada a lugar nenhum. Se esquecer, só a chave de recuperação abre o cofre.'
   },
   {
     Icon: Timer,
@@ -78,12 +81,16 @@ export function Welcome(): React.JSX.Element {
   const phase = useApp((s) => s.phase)
   const finish = useApp((s) => s.finishWelcome)
   const edit = useApp((s) => s.edit)
+  const openDialog = useApp((s) => s.openDialog)
+  const recoveryCode = useApp((s) => s.recoveryCode)
+  const setRecoveryCode = useApp((s) => s.setRecoveryCode)
+  const [saved, setSaved] = useState(false)
   const [step, setStep] = useState(0)
   const [dir, setDir] = useState(1)
   const [understood, setUnderstood] = useState(false)
   const [importing, setImporting] = useState(false)
-  // cofre criado → pula direto p/ primeiros passos
-  const current = phase === 'unlocked' ? 3 : Math.min(step, 2)
+  // cofre criado → chave de recuperação (se acabou de ser gerada) → primeiros passos
+  const current = phase === 'unlocked' ? (recoveryCode ? 3 : 4) : Math.min(step, 2)
 
   const go = (n: number): void => {
     setDir(n > current ? 1 : -1)
@@ -134,8 +141,8 @@ export function Welcome(): React.JSX.Element {
                 <label className="flex cursor-pointer items-start gap-3 text-sm">
                   <Checkbox checked={understood} onCheckedChange={(v) => setUnderstood(v === true)} className="mt-0.5" />
                   <span>
-                    Entendi que a senha mestra <strong>não pode ser recuperada</strong>. Se eu esquecer, perco as conexões
-                    salvas neste computador.
+                    Entendi que, se eu esquecer a senha mestra <strong>e</strong> perder a chave de recuperação, perco as
+                    conexões salvas neste computador.
                   </span>
                 </label>
                 <Nav back={() => go(0)} next={() => go(2)} nextDisabled={!understood} />
@@ -153,14 +160,41 @@ export function Welcome(): React.JSX.Element {
                 <Nav back={() => go(1)} />
               </>
             )}
-            {current === 3 && (
+            {current === 3 && recoveryCode && (
+              <>
+                <Heading
+                  icon={<LifeBuoy className="size-9 text-muted-foreground" strokeWidth={1.5} />}
+                  title="Sua chave de recuperação"
+                  text="Se esquecer a senha mestra, esta chave abre o cofre e deixa você criar uma senha nova. Ela aparece só agora."
+                />
+                <RecoveryCodeCard code={recoveryCode} />
+                <p className="text-center text-xs text-muted-foreground">
+                  Guarde num gerenciador de senhas ou anote em papel, longe do computador. Quem tiver a chave abre o cofre.
+                </p>
+                <label className="flex cursor-pointer items-start gap-3 text-sm">
+                  <Checkbox checked={saved} onCheckedChange={(v) => setSaved(v === true)} className="mt-0.5" />
+                  <span>Guardei a chave de recuperação em um lugar seguro.</span>
+                </label>
+                <Nav next={() => setRecoveryCode(null)} nextDisabled={!saved} />
+              </>
+            )}
+            {current === 4 && (
               <>
                 <Heading
                   icon={<ShieldCheck className="size-9 text-emerald-600 dark:text-emerald-400" strokeWidth={1.5} />}
                   title="Cofre criado"
-                  text="Agora adicione seus servidores. Dá para trazer o que você já usa no terminal ou cadastrar um novo."
+                  text="Agora adicione seus servidores. Dá para trazer o que você já usa, de um backup ou do terminal, ou cadastrar um novo."
                 />
                 <div className="flex flex-col gap-2">
+                  <Choice
+                    Icon={HardDriveDownload}
+                    title="Importar backup .clientssh"
+                    text="Traz as conexões exportadas deste ou de outro computador. Pede a senha do arquivo."
+                    onClick={() => {
+                      finish()
+                      openDialog('import')
+                    }}
+                  />
                   <Choice
                     Icon={FileInput}
                     title="Importar do ~/.ssh/config"

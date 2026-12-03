@@ -5,6 +5,9 @@ import {
   Clock,
   Database,
   FileInput,
+  Fingerprint,
+  LifeBuoy,
+  ShieldAlert,
   HardDriveDownload,
   HardDriveUpload,
   Info,
@@ -46,6 +49,8 @@ import { MIN_PASSWORD } from '../../../shared/vault'
 import { TERMINAL_FONTS, TERMINAL_THEMES } from '@/terminal-theme'
 import { errorMessage } from '@/errors'
 import { useApp } from '@/store'
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
+import { RecoveryCodeCard } from './recovery'
 
 // Tela de configurações (SPEC I.ui): abre como aba. Tudo salva na hora, no cofre.
 
@@ -197,6 +202,17 @@ const lockLabel = (m: number): string =>
 function SecuritySection(): React.JSX.Element {
   const prefs = useApp((s) => s.prefs)
   const setPrefs = useApp((s) => s.setPrefs)
+  const info = useApp((s) => s.vaultInfo)
+  const loadInfo = useApp((s) => s.loadInfo)
+  useEffect(() => void loadInfo(), [loadInfo])
+
+  async function setBio(on: boolean): Promise<void> {
+    const r = await window.api.vault.setBio(on)
+    if (!r.ok && r.error !== 'denied') toast.error(errorMessage(r.error))
+    else if (r.ok) toast.success(on ? 'Touch ID ativado' : 'Touch ID desativado')
+    await loadInfo()
+  }
+
   return (
     <>
       <Group icon={Lock} title="Bloqueio" text="Trancar o cofre pede a senha mestra de novo. Terminais abertos continuam conectados.">
@@ -217,6 +233,11 @@ function SecuritySection(): React.JSX.Element {
         <Row icon={MonitorOff} label="Trancar ao bloquear a tela" hint="Também ao suspender o computador." htmlFor="s-sleep">
           <Switch id="s-sleep" checked={prefs.lockOnSleep} onCheckedChange={(v) => void setPrefs({ lockOnSleep: v })} />
         </Row>
+        {info.bioAvailable && (
+          <Row icon={Fingerprint} label="Desbloquear com Touch ID" hint="A senha mestra continua valendo. Fica guardado no Keychain deste Mac." htmlFor="s-bio">
+            <Switch id="s-bio" checked={info.bio} onCheckedChange={(v) => void setBio(v)} />
+          </Row>
+        )}
         <Row icon={Lock} label="Trancar agora">
           <Button variant="outline" size="sm" onClick={() => void window.api.vault.lock()}>
             <Lock strokeWidth={1.75} />
@@ -225,7 +246,101 @@ function SecuritySection(): React.JSX.Element {
         </Row>
       </Group>
       <ChangePassword />
+      <RecoveryGroup has={info.recovery} />
     </>
+  )
+}
+
+function RecoveryGroup({ has }: { has: boolean }): React.JSX.Element {
+  const loadInfo = useApp((s) => s.loadInfo)
+  const [open, setOpen] = useState(false)
+  const [pw, setPw] = useState('')
+  const [code, setCode] = useState<string | null>(null)
+  const [error, setError] = useState('')
+  const [busy, setBusy] = useState(false)
+
+  function close(): void {
+    setOpen(false)
+    setPw('')
+    setCode(null)
+    setError('')
+  }
+
+  async function submit(e: React.FormEvent): Promise<void> {
+    e.preventDefault()
+    setBusy(true)
+    const r = await window.api.vault.newRecovery(pw)
+    setBusy(false)
+    if (!r.ok) return setError(r.error === 'auth-failed' ? 'Senha mestra incorreta.' : errorMessage(r.error))
+    setPw('')
+    setError('')
+    setCode(r.value)
+    void loadInfo()
+  }
+
+  return (
+    <Group icon={LifeBuoy} title="Chave de recuperação" text="Abre o cofre se você esquecer a senha mestra.">
+      <Row
+        icon={has ? ShieldCheck : ShieldAlert}
+        label={has ? 'Configurada' : 'Não configurada'}
+        hint={has ? 'Gerar outra invalida a anterior.' : 'Sem ela, esquecer a senha mestra significa perder o cofre.'}
+      >
+        <Button variant="outline" size="sm" onClick={() => setOpen(true)}>
+          <KeyRound strokeWidth={1.75} />
+          {has ? 'Gerar nova chave' : 'Gerar chave'}
+        </Button>
+      </Row>
+      <Dialog open={open} onOpenChange={(o) => !o && close()}>
+        <DialogContent className="sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2">
+              <LifeBuoy className="size-4" strokeWidth={1.75} />
+              {code ? 'Nova chave de recuperação' : 'Gerar chave de recuperação'}
+            </DialogTitle>
+            <DialogDescription>
+              {code
+                ? 'Guarde num gerenciador de senhas ou anote em papel. Ela aparece só agora; a anterior deixou de valer.'
+                : 'Confirme a senha mestra. A chave atual, se houver, deixa de valer.'}
+            </DialogDescription>
+          </DialogHeader>
+          {code ? (
+            <>
+              <RecoveryCodeCard code={code} />
+              <DialogFooter>
+                <Button onClick={close}>
+                  <Check strokeWidth={1.75} />
+                  Guardei a chave
+                </Button>
+              </DialogFooter>
+            </>
+          ) : (
+            <form onSubmit={submit} className="flex flex-col gap-4">
+              <div className="flex flex-col gap-2">
+                <Label htmlFor="rk-pw" className="flex items-center gap-1.5">
+                  <KeyRound className="size-3.5 text-muted-foreground" strokeWidth={1.75} />
+                  Senha mestra
+                </Label>
+                <Input id="rk-pw" type="password" autoFocus autoComplete="off" value={pw} onChange={(e) => setPw(e.target.value)} />
+              </div>
+              {error && (
+                <p role="alert" className="text-sm text-destructive">
+                  {error}
+                </p>
+              )}
+              <DialogFooter>
+                <Button type="button" variant="ghost" onClick={close}>
+                  Cancelar
+                </Button>
+                <Button type="submit" disabled={busy || !pw}>
+                  {busy ? <Loader2 className="animate-spin" /> : <KeyRound strokeWidth={1.75} />}
+                  Gerar
+                </Button>
+              </DialogFooter>
+            </form>
+          )}
+        </DialogContent>
+      </Dialog>
+    </Group>
   )
 }
 
@@ -263,7 +378,7 @@ function ChangePassword(): React.JSX.Element {
   )
 
   return (
-    <Group icon={KeyRound} title="Senha mestra" text="O cofre é cifrado de novo com a senha nova. Não há como recuperar uma senha esquecida.">
+    <Group icon={KeyRound} title="Senha mestra" text="Só o acesso do cofre muda: a chave de recuperação e o Touch ID continuam valendo.">
       <form onSubmit={submit} className="flex flex-col gap-4 p-4">
         {field('cp-cur', 'Senha atual', cur, setCur)}
         <div className="grid grid-cols-2 gap-4">

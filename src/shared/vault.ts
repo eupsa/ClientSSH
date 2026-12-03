@@ -1,6 +1,14 @@
 // Tipos compartilhados main/preload/renderer. Nada de segredo trafega p/ o renderer (SPEC §V1).
 
-export type VaultStatus = { exists: boolean; unlocked: boolean }
+export type VaultStatus = {
+  exists: boolean
+  unlocked: boolean
+  // cofre tem chave de recuperação (I.recovery)
+  recovery: boolean
+  // Touch ID ligado / disponível neste Mac (I.bio)
+  bio: boolean
+  bioAvailable: boolean
+}
 
 export type ErrorCode =
   | 'exists'

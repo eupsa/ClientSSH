@@ -21,12 +21,16 @@ App desktop Electron, cliente SSH + SFTP/SCP 100% local. Salva conexões em cofr
 ## §I — interfaces
 
 - I.vault arquivo `vault.bin` em `app.getPath('userData')`. Conteúdo: conexões, grupos, chaves privadas, senhas, host keys conhecidas, prefs.
-- I.vaultfmt binário: `magic "CSSHV1"(6) | ver u8 | kdf params (N,r,p u32) | salt 16B | iv 12B | tag 16B | ciphertext`. Plaintext = JSON. Header inteiro = AAD do GCM.
+- I.vaultfmt binário: `magic "CSSHV1"(6) | ver u8 | kdf params (N,r,p u32) | salt 16B | iv 12B | tag 16B | ciphertext`. Plaintext = JSON. Header inteiro = AAD do GCM. Formato legado: lido só p/ migrar.
+- I.vaultfmt2 `magic "CSSHV2"(6) | headerLen u32 | header JSON {v:2, slots:{password, recovery?}} | iv 12B | tag 16B | ciphertext`. AAD = magic..header. Chave de dados DK (32B aleatória) cifra o corpo. Slot = `{N,r,p,salt,iv,tag,wrapped}`: scrypt(segredo, salt) embrulha DK c/ AES-256-GCM. Cofre CSSHV1 → migra p/ CSSHV2 no 1º desbloqueio (slot de senha reusa chave/sal antigos).
+- I.recovery chave de recuperação: 120 bits aleatórios, base32 Crockford, `XXXX-XXXX-XXXX-XXXX-XXXX-XXXX`. Gerada ao criar cofre ou em Configurações (pede senha mestra). Mostrada 1 vez. Entrada tolera minúscula, espaço, sem hífen, O→0, I/L→1. Abre cofre + define senha mestra nova.
+- I.bio desbloqueio Touch ID, só macOS, opt-in em Configurações. DK cifrada c/ `safeStorage` em `userData/bio.bin`; lida só após `systemPreferences.promptTouchID`. Windows Hello/Linux ⊥ (Electron sem API; exigiria módulo nativo, C6).
+- I.reset "Esqueci a senha" no desbloqueio: usar chave de recuperação (se houver slot) | começar do zero. Começar do zero exige digitar `APAGAR`; move `vault.bin` p/ `vault.bin.<timestamp>.old` (⊥ apaga), apaga `bio.bin`, volta p/ boas-vindas (importar backup .clientssh | ~/.ssh/config | nova conexão).
 - I.export arquivo `*.clientssh`. Formato igual I.vaultfmt c/ magic `"CSSHX1"`, salt/iv próprios, senha própria da exportação. Plaintext = JSON `{schemaVersion, exportedAt, data}` c/ mesmo shape do vault.
 - I.kdf scrypt `N=2^17, r=8, p=1, keylen=32`, `maxmem=256MiB`. Cifra AES-256-GCM.
 - I.sshcfg leitura de `~/.ssh/config`: `Host`, `HostName`, `User`, `Port`, `IdentityFile`. Ignora `Host` c/ wildcard (`*`, `?`, `!`). `Include` ? (v1 ignora, avisa user).
 - I.ipc API tipada exposta via `contextBridge` no preload: `vault.*`, `conn.*`, `ssh.*` (open/write/resize/close), `sftp.*` (list/stat/get/put/mkdir/rename/rm/chmod), `scp.*`, `local.*` (fs local p/ painel esquerdo), `io.export`, `io.import`, `sshcfg.import`.
-- I.welcome boas-vindas tela cheia na 1ª abertura (sem cofre): passos explicando o app → segurança (cofre cifrado, senha mestra sem recuperação, auto-lock, host key) → criar senha mestra → primeiros passos (importar ~/.ssh/config | nova conexão | explorar). Desemboca no tour (I.tour).
+- I.welcome boas-vindas tela cheia na 1ª abertura (sem cofre): passos explicando o app → segurança (cofre cifrado, senha mestra + chave de recuperação, auto-lock, host key) → criar senha mestra → chave de recuperação (copiar/salvar, confirmar que guardou) → primeiros passos (importar ~/.ssh/config | importar backup .clientssh | nova conexão | explorar). Desemboca no tour (I.tour).
 - I.tour tour guiado c/ `driver.js` (MIT, sem dep de React). Pergunta em modal tela cheia na 1ª vez após criar cofre; flag `prefs.tourSeen`; reabrível em prefs e ⌘K. Cobre app inteiro: cofre, conexões/grupos, terminal/abas, SFTP, SCP, import ssh config, export/import, prefs, auto-lock.
 - I.ui telas: desbloqueio (senha mestra / criar cofre), sidebar conexões c/ grupos + busca, abas de sessão (terminal | arquivos), gerenciador painel duplo local/remoto c/ fila de transferências, prefs (auto-lock, tema terminal, fonte), tema app claro/escuro/sistema (ui.json fora do cofre, vale já no desbloqueio), paleta ⌘K/Ctrl+K.
 
@@ -46,6 +50,9 @@ App desktop Electron, cliente SSH + SFTP/SCP 100% local. Salva conexões em cofr
 - V12 ícones sem background (regra AGENTS.md).
 - V13 conexão por chave só é salva se a chave abre c/ a passphrase informada/salva (mesmo parser do ssh2). Erro distingue "falta passphrase" de "passphrase errada".
 - V14 chave PEM que perdeu quebras de linha (CR solto, CRLF, tudo numa linha) é refeita no formato padrão antes de validar/salvar; conteúdo ⊥ alterado.
+- V15 DK ⊥ muda ao trocar senha, gerar recuperação ou recuperar: só os slots mudam. Segredo errado → auth-failed, arquivo ⊥ alterado.
+- V16 chave de recuperação ⊥ gravada em claro (só slot embrulhado); vai ao renderer só p/ exibir na hora em que é gerada.
+- V17 bio.bin ⊥ abre sem Touch ID confirmado; desativar ou começar do zero apaga bio.bin. DK do bio.bin que não abre o cofre → apaga bio.bin, pede senha.
 
 ## §T — tasks
 
@@ -67,6 +74,9 @@ T14|x|empacotamento electron-builder mac/win/linux|C2
 T16|x|tela de boas-vindas tela cheia c/ passos explicativos + criar cofre + primeiros passos (antes de T15)|I.welcome,V4,V12
 T17|x|tema app claro/escuro/sistema; nativeTheme.themeSource + cores nativas barra|I.ui
 T18|x|conexão SSH configurável: tempo p/ conectar, keepalive (intervalo + falhas até cair)|I.ui,V5
+T19|x|esqueci a senha: começar do zero c/ confirmação digitada, cofre antigo vira .old, volta p/ boas-vindas c/ importar backup|I.reset,I.welcome
+T20|x|chave de recuperação: formato CSSHV2 c/ DK + slots, migração CSSHV1, gerar/regerar, recuperar + senha nova|I.vaultfmt2,I.recovery,V3,V6,V15,V16
+T21|x|desbloqueio Touch ID (safeStorage), opt-in em Configurações|I.bio,V1,V17
 T15|.|tour guiado app inteiro: modal tela cheia pós-setup + driver.js tematizado, ícones sem bg|I.tour,V11,V12
 
 ## §B — bugs

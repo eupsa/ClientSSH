@@ -5,14 +5,21 @@ import {
   DEFAULT_KDF,
   VAULT_MAGIC,
   decryptWithPassword,
-  encryptWithPassword,
-  seal,
-  type KdfParams
+  makeSlot,
+  newDataKey,
+  newRecoveryCode,
+  normalizeRecoveryCode,
+  open2,
+  openSlot,
+  parse2,
+  seal2,
+  type Header2,
+  type KdfParams,
+  type Parsed2,
+  type Slot
 } from './crypto.ts'
 import type { AuthType, ErrorCode, Group } from '../shared/vault'
 import { DEFAULT_PREFS, sanitizePrefs, type Prefs } from '../shared/prefs.ts'
-import { timingSafeEqual } from 'node:crypto'
-import { deriveKey, newSalt } from './crypto.ts'
 
 export const SCHEMA_VERSION = 1
 
@@ -59,9 +66,8 @@ export class VaultError extends Error {
 }
 
 interface Session {
-  key: Buffer
-  salt: Buffer
-  params: KdfParams
+  dk: Buffer
+  header: Header2
   data: VaultData
 }
 
@@ -94,21 +100,109 @@ export class Vault {
     return this.session.data
   }
 
-  async create(password: string): Promise<void> {
+  // Cria o cofre (I.vaultfmt2) e devolve a chave de recuperação, p/ mostrar uma única vez (V16).
+  async create(password: string): Promise<string> {
     if (await this.exists()) throw new VaultError('exists')
+    const dk = newDataKey()
+    const code = newRecoveryCode()
+    const header: Header2 = {
+      v: 2,
+      slots: { password: await makeSlot(password, dk, this.kdf), recovery: await makeSlot(code, dk, this.kdf) }
+    }
     const data = emptyVault()
-    const r = await encryptWithPassword(VAULT_MAGIC, password, encode(data), this.kdf)
-    await atomicWrite(this.file, r.sealed)
-    this.start({ key: r.key, salt: r.salt, params: r.params, data })
+    await this.write(seal2(header, dk, encode(data)))
+    this.start({ dk, header, data })
+    return code
   }
 
   async unlock(password: string): Promise<void> {
-    let buf: Buffer
+    const buf = await this.read()
+    if (buf.toString('ascii', 0, 6) === VAULT_MAGIC) return this.migrate(buf, password)
+    const parsed = parsed2(buf)
+    const dk = await openSlot(parsed.header.slots.password, password).catch(authFailed)
+    this.start({ dk, header: parsed.header, data: body(parsed, dk) })
+  }
+
+  // Touch ID (I.bio): DK vinda do safeStorage. Não abre → auth-failed (bio.bin velho).
+  async unlockWithKey(key: Buffer): Promise<void> {
+    const parsed = parsed2(await this.read())
+    let plain: Buffer
     try {
-      buf = await readFile(this.file)
+      plain = open2(parsed, key)
     } catch {
-      throw new VaultError('missing')
+      throw new VaultError('auth-failed')
     }
+    this.start({ dk: Buffer.from(key), header: parsed.header, data: decode(plain) })
+  }
+
+  // Esqueci a senha: chave de recuperação abre a DK e vira uma senha mestra nova (V15).
+  async recover(code: string, password: string): Promise<void> {
+    const norm = normalizeRecoveryCode(code)
+    const parsed = parsed2(await this.read())
+    const slot = parsed.header.slots.recovery
+    if (!norm || !slot) throw new VaultError('auth-failed')
+    const dk = await openSlot(slot, norm).catch(authFailed)
+    const data = body(parsed, dk)
+    const header: Header2 = { ...parsed.header, slots: { ...parsed.header.slots, password: await makeSlot(password, dk, this.kdf) } }
+    await this.write(seal2(header, dk, encode(data)))
+    this.start({ dk, header, data })
+  }
+
+  async hasRecovery(): Promise<boolean> {
+    if (this.session) return !!this.session.header.slots.recovery
+    try {
+      return !!parse2(await readFile(this.file)).header.slots.recovery
+    } catch {
+      return false
+    }
+  }
+
+  // Troca a senha mestra: confere a atual no slot e reescreve só o slot (V15).
+  async changePassword(current: string, next: string): Promise<void> {
+    const s = await this.verify(current)
+    await this.replaceSlot(s, 'password', await makeSlot(next, s.dk, this.kdf))
+  }
+
+  // Gera chave de recuperação nova (a antiga deixa de valer). Pede a senha mestra.
+  async newRecovery(password: string): Promise<string> {
+    const s = await this.verify(password)
+    const code = newRecoveryCode()
+    await this.replaceSlot(s, 'recovery', await makeSlot(code, s.dk, this.kdf))
+    return code
+  }
+
+  // Cópia da DK p/ o Touch ID guardar no safeStorage. Só o main vê (V1).
+  dataKey(): Buffer {
+    if (!this.session) throw new VaultError('locked')
+    return Buffer.from(this.session.dk)
+  }
+
+  // Começar do zero (I.reset): tranca e tira o cofre do caminho sem apagar.
+  async reset(): Promise<void> {
+    this.lock()
+    await this.saving
+    if (await this.exists()) await rename(this.file, `${this.file}.${Date.now()}.old`)
+  }
+
+  private async verify(password: string): Promise<Session> {
+    const s = this.session
+    if (!s) throw new VaultError('locked')
+    const dk = await openSlot(s.header.slots.password, password).catch(authFailed)
+    dk.fill(0)
+    if (this.session !== s) throw new VaultError('locked') // trancou no meio
+    return s
+  }
+
+  private async replaceSlot(s: Session, name: 'password' | 'recovery', slot: Slot): Promise<void> {
+    if (this.session !== s) throw new VaultError('locked')
+    const header: Header2 = { ...s.header, slots: { ...s.header.slots, [name]: slot } }
+    await this.write(seal2(header, s.dk, encode(s.data)))
+    s.header = header
+    this.touch()
+  }
+
+  // CSSHV1 → CSSHV2: a chave antiga (scrypt da senha) vira o embrulho do slot de senha.
+  private async migrate(buf: Buffer, password: string): Promise<void> {
     let opened
     try {
       opened = await decryptWithPassword(buf, VAULT_MAGIC, password)
@@ -118,38 +212,32 @@ export class Vault {
     }
     const data = decode(opened.plaintext)
     opened.plaintext.fill(0)
-    this.start({ key: opened.key, salt: opened.salt, params: opened.params, data })
+    const dk = newDataKey()
+    const header: Header2 = { v: 2, slots: { password: await makeSlot('', dk, opened.params, opened.salt, opened.key) } }
+    opened.key.fill(0)
+    await this.write(seal2(header, dk, encode(data)))
+    this.start({ dk, header, data })
   }
 
-  // Troca a senha mestra: confere a atual contra a chave em memória, gera sal/chave novos e regrava.
-  async changePassword(current: string, next: string): Promise<void> {
-    const s = this.session
-    if (!s) throw new VaultError('locked')
-    const check = await deriveKey(current, s.salt, s.params)
-    const same = check.length === s.key.length && timingSafeEqual(check, s.key)
-    check.fill(0)
-    if (!same) throw new VaultError('auth-failed')
-    const salt = newSalt()
-    const key = await deriveKey(next, salt, this.kdf)
-    if (this.session !== s) {
-      key.fill(0)
-      throw new VaultError('locked') // trancou no meio
+  private async read(): Promise<Buffer> {
+    try {
+      return await readFile(this.file)
+    } catch {
+      throw new VaultError('missing')
     }
-    const sealed = seal(VAULT_MAGIC, key, salt, this.kdf, encode(s.data))
+  }
+
+  // Gravações em fila p/ nunca intercalar no mesmo .tmp.
+  private write(sealed: Buffer): Promise<void> {
     const job = this.saving.then(() => atomicWrite(this.file, sealed))
     this.saving = job.catch(() => {})
-    await job
-    s.key.fill(0)
-    s.key = key
-    s.salt = salt
-    s.params = this.kdf
-    this.touch()
+    return job
   }
 
   // V5: zera a chave da memória. Sessões SSH abertas não dependem do cofre.
   lock(): void {
     if (!this.session) return
-    this.session.key.fill(0)
+    this.session.dk.fill(0)
     this.session = null
     this.clearIdle()
     this.onLock()
@@ -166,9 +254,7 @@ export class Vault {
       return Promise.reject(e)
     }
     // Cifra já: um lock() antes da fila andar zera a chave e gravaria lixo.
-    const sealed = seal(VAULT_MAGIC, s.key, s.salt, s.params, encode(s.data))
-    const job = this.saving.then(() => atomicWrite(this.file, sealed))
-    this.saving = job.catch(() => {})
+    const job = this.write(seal2(s.header, s.dk, encode(s.data)))
     this.touch()
     return job.then(() => out)
   }
@@ -193,6 +279,29 @@ export class Vault {
   private clearIdle(): void {
     if (this.idleTimer) clearTimeout(this.idleTimer)
     this.idleTimer = null
+  }
+}
+
+function authFailed(e: unknown): never {
+  if (e instanceof CryptoError && e.code === 'auth-failed') throw new VaultError('auth-failed')
+  throw e
+}
+
+function parsed2(buf: Buffer): Parsed2 {
+  try {
+    return parse2(buf)
+  } catch {
+    throw new VaultError('corrupt')
+  }
+}
+
+// Slot abriu mas o corpo não: arquivo adulterado/corrompido.
+function body(p: Parsed2, dk: Buffer): VaultData {
+  try {
+    return decode(open2(p, dk))
+  } catch (e) {
+    if (e instanceof VaultError) throw e
+    throw new VaultError('corrupt')
   }
 }
 

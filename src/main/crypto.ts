@@ -35,7 +35,7 @@ export class CryptoError extends Error {
 }
 
 // Limites p/ um arquivo importado malicioso não travar o app com scrypt gigante.
-function checkParams({ N, r, p }: KdfParams): void {
+export function checkParams({ N, r, p }: KdfParams): void {
   const powerOf2 = N > 1 && (N & (N - 1)) === 0
   if (!powerOf2 || N > 2 ** 20 || r < 1 || r > 32 || p < 1 || p > 16 || 128 * N * r > MAX_MEM) {
     throw new CryptoError('bad-params', 'Parâmetros de derivação de chave inválidos')
@@ -142,4 +142,146 @@ export async function decryptWithPassword(
   const parsed = parse(buf, magic)
   const key = await deriveKey(password, parsed.salt, parsed.params)
   return { plaintext: openWithKey(parsed, key), key, salt: parsed.salt, params: parsed.params }
+}
+
+// ---- Formato CSSHV2 (SPEC §I.vaultfmt2): chave de dados (DK) aleatória + slots que a embrulham ----
+// magic(6) | headerLen u32 | header JSON | iv 12 | tag 16 | ciphertext. AAD = magic..header.
+
+export const VAULT2_MAGIC = 'CSSHV2'
+
+export interface Slot extends KdfParams {
+  salt: string
+  iv: string
+  tag: string
+  wrapped: string
+}
+
+export interface Header2 {
+  v: 2
+  slots: { password: Slot; recovery?: Slot }
+}
+
+export function newDataKey(): Buffer {
+  return randomBytes(KEY_LEN)
+}
+
+// Embrulha a DK com a chave derivada do segredo (senha mestra ou chave de recuperação).
+export async function makeSlot(
+  secret: string,
+  dk: Buffer,
+  params: KdfParams,
+  salt: Buffer = newSalt(),
+  kek?: Buffer
+): Promise<Slot> {
+  const k = kek ?? (await deriveKey(secret, salt, params))
+  const iv = randomBytes(IV_LEN)
+  const c = createCipheriv('aes-256-gcm', k, iv)
+  const wrapped = Buffer.concat([c.update(dk), c.final()])
+  if (!kek) k.fill(0)
+  const b64 = (b: Buffer): string => b.toString('base64')
+  return { ...params, salt: b64(salt), iv: b64(iv), tag: b64(c.getAuthTag()), wrapped: b64(wrapped) }
+}
+
+export async function openSlot(slot: Slot, secret: string): Promise<Buffer> {
+  const params = { N: slot.N, r: slot.r, p: slot.p }
+  const k = await deriveKey(secret, Buffer.from(slot.salt, 'base64'), params)
+  const d = createDecipheriv('aes-256-gcm', k, Buffer.from(slot.iv, 'base64'))
+  d.setAuthTag(Buffer.from(slot.tag, 'base64'))
+  try {
+    return Buffer.concat([d.update(Buffer.from(slot.wrapped, 'base64')), d.final()])
+  } catch {
+    throw new CryptoError('auth-failed', 'Senha incorreta')
+  } finally {
+    k.fill(0)
+  }
+}
+
+export function seal2(header: Header2, dk: Buffer, plaintext: Buffer): Buffer {
+  const json = Buffer.from(JSON.stringify(header), 'utf8')
+  const head = Buffer.alloc(10)
+  head.write(VAULT2_MAGIC, 0, 'ascii')
+  head.writeUInt32BE(json.length, 6)
+  const aad = Buffer.concat([head, json])
+  const iv = randomBytes(IV_LEN) // V3
+  const c = createCipheriv('aes-256-gcm', dk, iv).setAAD(aad)
+  const ct = Buffer.concat([c.update(plaintext), c.final()])
+  return Buffer.concat([aad, iv, c.getAuthTag(), ct])
+}
+
+export interface Parsed2 {
+  header: Header2
+  aad: Buffer
+  iv: Buffer
+  tag: Buffer
+  ciphertext: Buffer
+}
+
+function checkSlot(s: unknown): asserts s is Slot {
+  const o = s as Slot
+  if (!o || typeof o !== 'object' || ![o.salt, o.iv, o.tag, o.wrapped].every((x) => typeof x === 'string')) {
+    throw new CryptoError('bad-format', 'Arquivo não reconhecido')
+  }
+  checkParams({ N: o.N, r: o.r, p: o.p })
+}
+
+export function parse2(buf: Buffer): Parsed2 {
+  const bad = (): never => {
+    throw new CryptoError('bad-format', 'Arquivo não reconhecido')
+  }
+  if (buf.length < 10 || buf.toString('ascii', 0, 6) !== VAULT2_MAGIC) bad()
+  const len = buf.readUInt32BE(6)
+  const end = 10 + len
+  if (len > 64 * 1024 || buf.length < end + IV_LEN + TAG_LEN) bad()
+  let header: Header2
+  try {
+    header = JSON.parse(buf.toString('utf8', 10, end))
+  } catch {
+    return bad()
+  }
+  if (header?.v !== 2) throw new CryptoError('bad-version', 'Versão de arquivo não suportada')
+  checkSlot(header.slots?.password)
+  if (header.slots.recovery !== undefined) checkSlot(header.slots.recovery)
+  return {
+    header,
+    aad: buf.subarray(0, end),
+    iv: buf.subarray(end, end + IV_LEN),
+    tag: buf.subarray(end + IV_LEN, end + IV_LEN + TAG_LEN),
+    ciphertext: buf.subarray(end + IV_LEN + TAG_LEN)
+  }
+}
+
+export function open2(p: Parsed2, dk: Buffer): Buffer {
+  const d = createDecipheriv('aes-256-gcm', dk, p.iv).setAAD(p.aad)
+  d.setAuthTag(p.tag)
+  try {
+    return Buffer.concat([d.update(p.ciphertext), d.final()])
+  } catch {
+    throw new CryptoError('auth-failed', 'Arquivo corrompido')
+  }
+}
+
+// ---- Chave de recuperação (SPEC §I.recovery): 120 bits em base32 Crockford, 6 grupos de 4 ----
+const B32 = '0123456789ABCDEFGHJKMNPQRSTVWXYZ'
+
+export function newRecoveryCode(): string {
+  const bytes = randomBytes(15)
+  let bits = 0
+  let acc = 0
+  let out = ''
+  for (const b of bytes) {
+    acc = (acc << 8) | b
+    bits += 8
+    while (bits >= 5) {
+      out += B32[(acc >>> (bits - 5)) & 31]
+      bits -= 5
+    }
+  }
+  return out.match(/.{4}/g)!.join('-')
+}
+
+// Tolera minúscula, espaço, sem hífen e as trocas comuns O→0, I/L→1. Inválida → null.
+export function normalizeRecoveryCode(s: string): string | null {
+  const c = s.toUpperCase().replace(/[\s-]/g, '').replace(/O/g, '0').replace(/[IL]/g, '1')
+  if (c.length !== 24 || [...c].some((ch) => !B32.includes(ch))) return null
+  return c.match(/.{4}/g)!.join('-')
 }

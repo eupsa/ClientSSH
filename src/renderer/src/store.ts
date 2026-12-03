@@ -1,6 +1,6 @@
 import { create } from 'zustand'
 import { toast } from 'sonner'
-import type { ConnMeta, ErrorCode, Group, Result } from '../../shared/vault'
+import type { ConnMeta, ErrorCode, Group, Result, VaultStatus } from '../../shared/vault'
 import { errorMessage } from './errors'
 import { applyTheme } from './theme'
 import { DEFAULT_PREFS, type AppTheme, type Prefs, type PrefsPatch } from '../../shared/prefs'
@@ -9,6 +9,7 @@ import { DEFAULT_PREFS, type AppTheme, type Prefs, type PrefsPatch } from '../..
 export type AppDialog = 'export' | 'import' | 'ssh-import' | 'new-group' | 'palette' | null
 
 type Phase = 'loading' | 'setup' | 'locked' | 'unlocked'
+type VaultInfo = Pick<VaultStatus, 'recovery' | 'bio' | 'bioAvailable'>
 
 interface State {
   phase: Phase
@@ -26,6 +27,14 @@ interface State {
   appTheme: AppTheme
   setAppTheme: (t: AppTheme) => Promise<void>
   openDialog: (d: AppDialog) => void
+  // recuperação / Touch ID (I.recovery, I.bio): atualizado ao trancar e ao mudar em Configurações
+  vaultInfo: VaultInfo
+  loadInfo: () => Promise<VaultStatus>
+  // chave de recuperação recém-gerada, só p/ mostrar nas boas-vindas (V16)
+  recoveryCode: string | null
+  setRecoveryCode: (c: string | null) => void
+  // depois de "começar do zero" (I.reset): volta p/ boas-vindas
+  wasReset: () => void
   init: () => Promise<void>
   refresh: () => Promise<void>
   unlocked: () => Promise<void>
@@ -60,9 +69,21 @@ export const useApp = create<State>((set, get) => ({
     applyTheme()
   },
   openDialog: (dialog) => set({ dialog }),
+  vaultInfo: { recovery: false, bio: false, bioAvailable: false },
+  loadInfo: async () => {
+    const s = await window.api.vault.status()
+    set({ vaultInfo: { recovery: s.recovery, bio: s.bio, bioAvailable: s.bioAvailable } })
+    return s
+  },
+  recoveryCode: null,
+  setRecoveryCode: (recoveryCode) => set({ recoveryCode }),
+  wasReset: () => {
+    get().locked()
+    set({ phase: 'setup', welcome: true, recoveryCode: null })
+  },
   init: async () => {
     void window.api.theme.get().then((t) => set({ appTheme: t }))
-    const s = await window.api.vault.status()
+    const s = await get().loadInfo()
     if (s.unlocked) return get().unlocked()
     set({ phase: s.exists ? 'locked' : 'setup', welcome: !s.exists })
   },
@@ -78,7 +99,10 @@ export const useApp = create<State>((set, get) => ({
     if (p.ok) set({ prefs: p.value })
     await get().refresh()
   },
-  locked: () => set({ phase: 'locked', groups: [], connections: [], editing: undefined, dialog: null }),
+  locked: () => {
+    set({ phase: 'locked', groups: [], connections: [], editing: undefined, dialog: null })
+    void get().loadInfo()
+  },
   edit: (editing) => set({ editing })
 }))
 
