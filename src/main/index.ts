@@ -1,5 +1,5 @@
 import { join } from 'node:path'
-import { app, BrowserWindow } from 'electron'
+import { app, BrowserWindow, nativeTheme } from 'electron'
 import { windowOptions } from './window.ts'
 import { Vault } from './vault.ts'
 import { registerVaultIpc } from './ipc.ts'
@@ -25,6 +25,8 @@ function createWindow(): void {
 }
 
 app.whenReady().then(() => {
+  // UI é só escura: força vibrancy/mica escuros mesmo c/ o sistema no modo claro
+  nativeTheme.themeSource = 'dark'
   registerVaultIpc(new Vault(app.getPath('userData')), () => mainWindow)
   createWindow()
   app.on('activate', () => {
