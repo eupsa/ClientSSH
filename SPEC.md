@@ -1,0 +1,66 @@
+# SPEC — ClientSSH
+
+## §G — goal
+
+App desktop Electron, cliente SSH + SFTP/SCP 100% local. Salva conexões em cofre cifrado. Exporta/importa tudo via arquivo `.clientssh` cifrado p/ migrar entre PCs.
+
+## §C — constraints
+
+- C1 sem servidor. Zero rede além das conexões SSH que user abre. Sem telemetria, sem auto-update remoto, sem login/conta.
+- C2 plataformas: macOS (x64 + arm64), Windows, Linux. Build: `.dmg`, `.exe` (NSIS) + portable, AppImage + `.deb`.
+- C3 stack: Electron + electron-vite + React + TypeScript + Vite. Libs ! última versão estável compatível (ver AGENTS.md).
+- C4 UI: Tailwind CSS v4, shadcn/ui (Radix), Motion, lucide-react, Geist Sans + Geist Mono, sonner, cmdk, react-resizable-panels, TanStack Table + Virtual, Zustand.
+- C5 terminal: `@xterm/xterm` + addons `webgl`, `fit`, `search`, `web-links`. Tema = tokens da UI.
+- C6 back (main process): `ssh2` p/ SSH, SFTP, SCP. Cripto só `node:crypto`. ⊥ módulo nativo de cripto (build cross-platform).
+- C7 idioma UI: só pt-BR. Sem i18n.
+- C8 protocolos: SSH terminal, SFTP, SCP. ⊥ FTP/FTPS.
+- C9 auth SSH: senha + chave privada (OpenSSH/PEM: ed25519, RSA, ECDSA) c/ passphrase opcional. ⊥ agent, ⊥ keyboard-interactive/2FA, ⊥ jump host na v1.
+- C10 janela: macOS `vibrancy: 'under-window'` + `titleBarStyle: 'hiddenInset'`; Win11 `backgroundMaterial: 'mica'`; Linux fundo sólido. Tema escuro padrão.
+- C11 fora da v1: port forwarding, sync na nuvem, FTP, multi-idioma.
+
+## §I — interfaces
+
+- I.vault arquivo `vault.bin` em `app.getPath('userData')`. Conteúdo: conexões, grupos, chaves privadas, senhas, host keys conhecidas, prefs.
+- I.vaultfmt binário: `magic "CSSHV1"(6) | ver u8 | kdf params (N,r,p u32) | salt 16B | iv 12B | tag 16B | ciphertext`. Plaintext = JSON. Header inteiro = AAD do GCM.
+- I.export arquivo `*.clientssh`. Formato igual I.vaultfmt c/ magic `"CSSHX1"`, salt/iv próprios, senha própria da exportação. Plaintext = JSON `{schemaVersion, exportedAt, data}` c/ mesmo shape do vault.
+- I.kdf scrypt `N=2^17, r=8, p=1, keylen=32`, `maxmem=256MiB`. Cifra AES-256-GCM.
+- I.sshcfg leitura de `~/.ssh/config`: `Host`, `HostName`, `User`, `Port`, `IdentityFile`. Ignora `Host` c/ wildcard (`*`, `?`, `!`). `Include` ? (v1 ignora, avisa user).
+- I.ipc API tipada exposta via `contextBridge` no preload: `vault.*`, `conn.*`, `ssh.*` (open/write/resize/close), `sftp.*` (list/stat/get/put/mkdir/rename/rm/chmod), `scp.*`, `local.*` (fs local p/ painel esquerdo), `io.export`, `io.import`, `sshcfg.import`.
+- I.ui telas: desbloqueio (senha mestra / criar cofre), sidebar conexões c/ grupos + busca, abas de sessão (terminal | arquivos), gerenciador painel duplo local/remoto c/ fila de transferências, prefs (auto-lock, tema terminal, fonte), paleta ⌘K/Ctrl+K.
+
+## §V — invariants
+
+- V1 segredos (senha, chave privada, passphrase, chave do cofre) só vivem no main process. Renderer envia segredo p/ salvar, ⊥ lê de volta (só flag `hasPassword`/`hasKey`).
+- V2 `contextIsolation: true`, `nodeIntegration: false`, `sandbox: true` no renderer. CSP estrita, ⊥ `unsafe-eval`, ⊥ carregar URL remota.
+- V3 vault.bin e .clientssh sempre AES-256-GCM c/ IV aleatório novo a cada escrita. ⊥ reusar IV c/ mesma chave.
+- V4 senha mestra e senha de exportação ⊥ gravadas em disco/log. Só chave derivada em memória enquanto desbloqueado.
+- V5 auto-lock: após inatividade (padrão 15 min, configurável, 0 = off) zera chave da memória e volta p/ tela de desbloqueio. Sessões SSH abertas continuam.
+- V6 escrita do vault atômica: grava `vault.bin.tmp`, fsync, rename. Crash ⊥ corrompe cofre.
+- V7 host key: 1ª conexão mostra fingerprint SHA256 e pede confirmação; salva no vault. Fingerprint diferente → bloqueia conexão + alerta forte; só segue se user aceitar explicitamente substituir.
+- V8 import .clientssh: senha errada ou tag GCM inválida → erro claro, ⊥ altera vault. Conflito de id → user escolhe mesclar (manter ambos) ou substituir.
+- V9 `schemaVersion` no vault e no export; app recusa versão maior que a sua c/ mensagem clara.
+- V10 caminhos do fs local e remoto vindos do renderer validados no main; ⊥ shell exec c/ input do user.
+- V11 zero requisição de rede fora de sockets SSH abertos pelo user (C1). Sem CDN: fontes e assets empacotados.
+- V12 ícones sem background (regra AGENTS.md).
+
+## §T — tasks
+
+id|status|task|cites
+T1|x|scaffold electron-vite React+TS, libs última versão compatível, Tailwind v4 + shadcn/ui + Geist|C3,C4
+T2|.|janela: vibrancy/mica, titlebar custom, tema escuro, CSP, sandbox|C10,V2,V11
+T3|.|cripto: scrypt + AES-256-GCM encode/decode I.vaultfmt + teste round-trip e tag adulterada|I.vaultfmt,I.kdf,V3,V4
+T4|.|vault: criar/desbloquear/salvar atômico/auto-lock|I.vault,V1,V5,V6,V9
+T5|.|tela desbloqueio + criar senha mestra|I.ui,V4
+T6|.|CRUD conexões + grupos + busca na sidebar|I.ui,I.ipc,V1
+T7|.|sessão SSH: ssh2 + xterm.js em abas, resize, reconectar|C5,C9,I.ipc
+T8|.|host key verify + store|V7
+T9|.|gerenciador SFTP painel duplo, drag entre painéis, fila transferências c/ progresso|I.ui,I.ipc,V10
+T10|.|SCP upload/download|C8,I.ipc
+T11|.|importar ~/.ssh/config + teste parser|I.sshcfg
+T12|.|exportar/importar .clientssh c/ senha própria + merge/substituir|I.export,V8,V9
+T13|.|paleta ⌘K + prefs (auto-lock, tema/fonte terminal)|I.ui,V5
+T14|.|empacotamento electron-builder mac/win/linux|C2
+
+## §B — bugs
+
+id|date|cause|fix
