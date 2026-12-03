@@ -134,7 +134,7 @@ O [`SPEC.md`](SPEC.md) é a fonte de verdade do projeto e o [`AGENTS.md`](AGENTS
 
 ### Publicar uma versão
 
-1. Suba a versão: `npm version patch --no-git-tag-version` (ou `minor` / `major`).
+1. Suba a versão: `npm version patch --no-git-tag-version` (ou `minor` / `major`) e escreva as notas em `docs/releases/v<versão>.md`.
 2. Faça commit e push na `main`.
 3. Rode `npm run release` (precisa do [GitHub CLI](https://cli.github.com) logado com `gh auth login`).
 

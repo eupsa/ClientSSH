@@ -92,11 +92,11 @@ Configuração em `electron-builder.yml`. Os nomes dos artefatos não têm vers�
 
 `npm run release` (`scripts/release.sh`):
 
-1. recusa se houver mudanças sem commit, se a `main` não estiver no GitHub ou se a versão já foi publicada;
+1. recusa se faltar `docs/releases/v<versão>.md` (notas do release), se houver mudanças sem commit, se a `main` não estiver no GitHub ou se a versão já foi publicada;
 2. roda os testes e o build;
 3. publica tudo como **rascunho** (`--publish always`, `releaseType: draft`);
 4. confere se os `latest*.yml` e os instaladores chegaram;
-5. só então publica o release (tag `v<versão>` na `main`).
+5. sobe o `SHA256SUMS.txt` e só então publica o release (tag `v<versão>` na `main`), com as notas de `docs/releases/`.
 
 Precisa do GitHub CLI autenticado (`gh auth login`); o token vem de `gh auth token` e nunca é gravado em arquivo.
 
