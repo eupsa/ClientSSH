@@ -1,5 +1,17 @@
 import { useCallback, useMemo, useState } from 'react'
-import { ChevronRight, FileInput, FolderPlus, Pencil, Plus, Search, Server, Trash2 } from 'lucide-react'
+import {
+  ChevronRight,
+  FileInput,
+  FolderPlus,
+  HardDriveDownload,
+  HardDriveUpload,
+  Pencil,
+  Plus,
+  Search,
+  Server,
+  Trash2,
+  type LucideIcon
+} from 'lucide-react'
 import { cn } from 'cn'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
@@ -10,6 +22,7 @@ import { useSessions } from '@/sessions'
 import { ConfirmDialog } from './confirm-dialog'
 import { GroupDialog } from './group-dialog'
 import { SshImportDialog } from './ssh-import-dialog'
+import { ExportDialog, ImportDialog } from './portable-dialogs'
 import { Tip } from '@/components/ui/tooltip'
 
 type Pending = { kind: 'conn'; item: ConnMeta } | { kind: 'group'; item: Group }
@@ -26,6 +39,8 @@ export function Sidebar(): React.JSX.Element {
   const [pending, setPending] = useState<Pending | null>(null)
   const [importing, setImporting] = useState(false)
   const closeImport = useCallback(() => setImporting(false), [])
+  const [portable, setPortable] = useState<'export' | 'import' | null>(null)
+  const closePortable = useCallback(() => setPortable(null), [])
 
   const q = query.trim().toLowerCase()
   const visible = useMemo(
@@ -123,6 +138,23 @@ export function Sidebar(): React.JSX.Element {
         )}
       </nav>
 
+      <footer className="flex items-center gap-1 border-t border-border/60 p-2">
+        <FooterButton
+          icon={HardDriveUpload}
+          label="Exportar"
+          tip="Salvar tudo num arquivo .clientssh cifrado, para outro computador"
+          onClick={() => setPortable('export')}
+        />
+        <FooterButton
+          icon={HardDriveDownload}
+          label="Importar"
+          tip="Trazer conexões de um arquivo .clientssh"
+          onClick={() => setPortable('import')}
+        />
+      </footer>
+
+      <ExportDialog open={portable === 'export'} onClose={closePortable} />
+      <ImportDialog open={portable === 'import'} onClose={closePortable} />
       <GroupDialog group={groupDialog} onClose={() => setGroupDialog(undefined)} />
       <SshImportDialog open={importing} onClose={closeImport} />
       <ConfirmDialog
@@ -213,6 +245,31 @@ function IconButton({
     >
       {children}
     </Button>
+    </Tip>
+  )
+}
+
+function FooterButton({
+  icon: Icon,
+  label,
+  tip,
+  onClick
+}: {
+  icon: LucideIcon
+  label: string
+  tip: string
+  onClick: () => void
+}): React.JSX.Element {
+  return (
+    <Tip label={tip} side="top">
+      <button
+        type="button"
+        onClick={onClick}
+        className="flex flex-1 items-center justify-center gap-1.5 rounded-md py-1.5 text-xs text-muted-foreground transition-colors hover:bg-accent/50 hover:text-foreground"
+      >
+        <Icon className="size-3.5" strokeWidth={1.75} />
+        {label}
+      </button>
     </Tip>
   )
 }

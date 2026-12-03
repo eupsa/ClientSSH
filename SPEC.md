@@ -59,7 +59,7 @@ T8|x|host key verify + store|V7
 T9|x|gerenciador SFTP painel duplo, drag entre painéis, fila transferências c/ progresso|I.ui,I.ipc,V10
 T10|x|SCP upload/download|C8,I.ipc
 T11|x|importar ~/.ssh/config + teste parser|I.sshcfg
-T12|.|exportar/importar .clientssh c/ senha própria + merge/substituir|I.export,V8,V9
+T12|x|exportar/importar .clientssh c/ senha própria + merge/substituir|I.export,V8,V9
 T13|.|paleta ⌘K + prefs (auto-lock, tema/fonte terminal)|I.ui,V5
 T14|.|empacotamento electron-builder mac/win/linux|C2
 T16|x|tela de boas-vindas tela cheia c/ passos explicativos + criar cofre + primeiros passos (antes de T15)|I.welcome,V4,V12

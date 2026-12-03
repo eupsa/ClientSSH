@@ -3,14 +3,15 @@ import { readFile, stat } from 'node:fs/promises'
 import { homedir, userInfo } from 'node:os'
 import ssh2 from 'ssh2'
 import { loadCandidates } from './sshconfig.ts'
-import { Vault, VaultError } from './vault.ts'
+import { Vault, VaultError, atomicWrite } from './vault.ts'
+import { applyImport, exportFile, readExport, summarize, type Portable } from './portable.ts'
 import * as conn from './connections.ts'
 import { SshManager } from './ssh.ts'
 import { local, remote } from './files.ts'
 import { TransferQueue } from './transfers.ts'
 import { scpHome } from './scp.ts'
 import * as paths from './paths.ts'
-import { join, posix } from 'node:path'
+import { basename, join, posix } from 'node:path'
 import { MIN_PASSWORD, type ErrorCode, type Result, type VaultStatus } from '../shared/vault'
 
 // Fronteira de confiança: tudo que vem do renderer é validado aqui (SPEC §V10).
@@ -54,7 +55,12 @@ async function readKeyFile(path: unknown): Promise<string | undefined> {
 }
 
 export function registerVaultIpc(vault: Vault, getWindow: () => BrowserWindow | null): void {
-  vault.onLock = () => getWindow()?.webContents.send('vault:locked')
+  // Importação em andamento: arquivo escolhido no diálogo do main e, depois da senha, dados já abertos.
+  let pending: { path: string; data?: Portable } | null = null
+  vault.onLock = () => {
+    pending = null
+    getWindow()?.webContents.send('vault:locked')
+  }
 
   ipcMain.handle(
     'vault:status',
@@ -129,6 +135,54 @@ export function registerVaultIpc(vault: Vault, getWindow: () => BrowserWindow | 
   )
 
   // Só devolve o caminho escolhido; o conteúdo é lido no conn:save.
+  // --- Exportar/importar .clientssh (T12). Caminho só vem dos diálogos do main (V10). ---
+  const exportFilter = [{ name: 'Backup do ClientSSH', extensions: ['clientssh'] }]
+  ipcMain.handle('io:export', (_e, pw: unknown) =>
+    run(async () => {
+      const p = password(pw)
+      if (p.length < MIN_PASSWORD) throw new VaultError('weak-password')
+      const data = vault.data
+      const win = getWindow()
+      const opts = { title: 'Exportar conexões', defaultPath: join(app.getPath('documents'), 'ClientSSH.clientssh'), filters: exportFilter }
+      const r = win ? await dialog.showSaveDialog(win, opts) : await dialog.showSaveDialog(opts)
+      if (r.canceled || !r.filePath) return null
+      const file = r.filePath.endsWith('.clientssh') ? r.filePath : `${r.filePath}.clientssh`
+      await atomicWrite(file, await exportFile(data, p))
+      return file
+    })
+  )
+  ipcMain.handle('io:pickImport', () =>
+    run(async () => {
+      if (!vault.unlocked) throw new VaultError('locked')
+      const win = getWindow()
+      const opts = { title: 'Importar conexões', properties: ['openFile' as const], filters: exportFilter }
+      const r = win ? await dialog.showOpenDialog(win, opts) : await dialog.showOpenDialog(opts)
+      if (r.canceled || !r.filePaths[0]) return null
+      const st = await stat(r.filePaths[0])
+      if (!st.isFile() || st.size > 50 * 1024 * 1024) throw new VaultError('bad-file')
+      pending = { path: r.filePaths[0] }
+      return basename(r.filePaths[0])
+    })
+  )
+  ipcMain.handle('io:previewImport', (_e, pw: unknown) =>
+    run(async () => {
+      if (!pending) throw new VaultError('invalid-input')
+      const { data, exportedAt } = await readExport(await readFile(pending.path), password(pw))
+      pending.data = data
+      return summarize(vault.data, data, exportedAt)
+    })
+  )
+  ipcMain.handle('io:applyImport', (_e, mode: unknown) =>
+    run(async () => {
+      if ((mode !== 'merge' && mode !== 'replace') || !pending?.data) throw new VaultError('invalid-input')
+      const data = pending.data
+      await vault.update((d) => applyImport(d, data, mode))
+      pending = null
+      return data.connections.length
+    })
+  )
+  ipcMain.handle('io:cancelImport', () => run(() => void (pending = null)))
+
   ipcMain.handle('conn:pickKey', async () => {
     const win = getWindow()
     const opts = {

@@ -16,6 +16,8 @@ export type ErrorCode =
   | 'denied'
   | 'failed'
   | 'session-closed'
+  | 'bad-file'
+  | 'newer-file'
 
 export type Result<T = undefined> = { ok: true; value: T } | { ok: false; error: ErrorCode }
 
@@ -75,4 +77,15 @@ export interface SshImportHost {
 export interface SshImportPreview {
   hosts: SshImportHost[]
   skipped: { include: boolean; match: boolean }
+}
+
+// Importação de .clientssh (SPEC I.export, V8)
+export type ImportMode = 'merge' | 'replace'
+
+export interface ImportSummary {
+  exportedAt: string
+  connections: number
+  groups: number
+  knownHosts: number
+  conflicts: number // ids que já existem neste cofre
 }

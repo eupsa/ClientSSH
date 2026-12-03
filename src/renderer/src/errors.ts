@@ -13,7 +13,9 @@ const MESSAGES: Record<ErrorCode, string> = {
   'newer-schema': 'Este cofre foi criado por uma versão mais nova do ClientSSH.',
   denied: 'Sem permissão.',
   failed: 'A operação falhou.',
-  'session-closed': 'A conexão foi encerrada. Reconecte para continuar.'
+  'session-closed': 'A conexão foi encerrada. Reconecte para continuar.',
+  'bad-file': 'Arquivo inválido ou corrompido. Use um arquivo .clientssh exportado pelo app.',
+  'newer-file': 'Este arquivo foi exportado por uma versão mais nova do ClientSSH. Atualize o app para importar.'
 }
 
 export const errorMessage = (code: ErrorCode): string => MESSAGES[code]
