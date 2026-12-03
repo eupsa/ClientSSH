@@ -69,7 +69,11 @@ portable:
   artifactName: ClientSSH-Portable.${ext}
 
 linux:
-  target: [AppImage, deb]
+  target:
+    - target: AppImage
+      arch: [x64, arm64]
+    - target: deb
+      arch: [x64, arm64]
   category: Development
   artifactName: ClientSSH-${arch}.${ext}
   maintainer: ClientSSH

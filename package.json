@@ -1,7 +1,7 @@
 {
   "name": "clientssh",
   "productName": "ClientSSH",
-  "version": "0.1.0",
+  "version": "1.0.0",
   "description": "Cliente SSH, SFTP e SCP local",
   "private": true,
   "main": "./out/main/index.js",
