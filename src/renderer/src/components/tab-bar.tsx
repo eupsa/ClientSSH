@@ -22,7 +22,7 @@ export function TabBar(): React.JSX.Element {
   const closeSettings = useSessions((s) => s.closeSettings)
 
   return (
-    <div role="tablist" className="flex h-9 shrink-0 items-stretch overflow-x-auto border-b border-border/60 text-sm">
+    <div role="tablist" data-tour="tabs" className="flex h-9 shrink-0 items-stretch overflow-x-auto border-b border-border/60 text-sm">
       <Tip label="Início">
         <button
           role="tab"

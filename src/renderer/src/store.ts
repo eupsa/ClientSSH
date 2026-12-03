@@ -94,9 +94,9 @@ export const useApp = create<State>((set, get) => ({
     else toast.error(errorMessage(r.error))
   },
   unlocked: async () => {
-    set({ phase: 'unlocked' })
+    // prefs antes da fase: a oferta do tour (prefs.tourSeen) não pisca
     const p = await window.api.prefs.get()
-    if (p.ok) set({ prefs: p.value })
+    set(p.ok ? { phase: 'unlocked', prefs: p.value } : { phase: 'unlocked' })
     await get().refresh()
   },
   locked: () => {

@@ -61,3 +61,10 @@ test('prefs ssh: padrão, merge parcial e valores fora da lista; timing p/ ssh2'
   assert.equal(p.terminal.theme, 'clientssh')
   assert.deepEqual(timing({ connectTimeoutSec: 60, keepaliveSec: 0, keepaliveMax: 5 }), { readyTimeout: 60_000, keepaliveInterval: 0, keepaliveCountMax: 5 })
 })
+
+test('I.tour: tourSeen padrão false, só aceita boolean, cofre antigo sem o campo → false', () => {
+  assert.equal(DEFAULT_PREFS.tourSeen, false)
+  assert.equal(sanitizePrefs({}).tourSeen, false)
+  assert.equal(sanitizePrefs({ tourSeen: true }).tourSeen, true)
+  assert.equal(sanitizePrefs({ tourSeen: 'sim' }).tourSeen, false)
+})

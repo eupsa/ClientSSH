@@ -3,6 +3,7 @@ import {
   ALargeSmall,
   Check,
   Clock,
+  Compass,
   Database,
   FileInput,
   Fingerprint,
@@ -49,6 +50,7 @@ import { MIN_PASSWORD } from '../../../shared/vault'
 import { TERMINAL_FONTS, TERMINAL_THEMES } from '@/terminal-theme'
 import { errorMessage } from '@/errors'
 import { useApp } from '@/store'
+import { startTour } from '@/tour'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { RecoveryCodeCard } from './recovery'
 
@@ -634,6 +636,14 @@ function AboutSection(): React.JSX.Element {
             <span className="font-mono text-xs">{v ?? '…'}</span>
           </div>
         ))}
+      </Group>
+      <Group icon={Compass} title="Tour guiado" text="Mostra onde fica cada coisa no app. Leva um minuto.">
+        <Row icon={Compass} label="Fazer o tour de novo">
+          <Button variant="outline" size="sm" onClick={startTour}>
+            <Compass strokeWidth={1.75} />
+            Começar tour
+          </Button>
+        </Row>
       </Group>
       <Group icon={WifiOff} title="100% local">
         <p className="px-4 py-3 text-sm leading-relaxed text-muted-foreground">

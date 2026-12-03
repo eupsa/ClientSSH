@@ -80,7 +80,7 @@ export function Sidebar(): React.JSX.Element {
   return (
     <aside className="flex w-64 shrink-0 flex-col border-r border-border/60">
       <div className="flex items-center gap-1 p-2">
-        <div className="relative flex-1">
+        <div className="relative flex-1" data-tour="search">
           <Search className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground" strokeWidth={1.75} />
           <Input
             value={query}
@@ -101,7 +101,7 @@ export function Sidebar(): React.JSX.Element {
         </IconButton>
       </div>
 
-      <nav className="flex-1 overflow-y-auto px-2 pb-2">
+      <nav className="flex-1 overflow-y-auto px-2 pb-2" data-tour="connections">
         {root.map((c) => (
           <ConnRow key={c.id} conn={c} onOpen={() => connect(c)} onEdit={() => edit(c)} onDelete={() => setPending({ kind: 'conn', item: c })} />
         ))}
@@ -140,7 +140,7 @@ export function Sidebar(): React.JSX.Element {
         )}
       </nav>
 
-      <footer className="flex items-center gap-1 border-t border-border/60 p-2">
+      <footer className="flex items-center gap-1 border-t border-border/60 p-2" data-tour="portable">
         <FooterButton
           icon={HardDriveUpload}
           label="Exportar"

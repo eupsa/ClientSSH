@@ -25,6 +25,7 @@ export interface Prefs {
   lockOnSleep: boolean // trancar ao bloquear a tela / suspender
   terminal: TerminalPrefs
   ssh: SshPrefs
+  tourSeen: boolean // tour guiado já oferecido (I.tour)
 }
 
 export const CONNECT_TIMEOUT_OPTIONS = [10, 20, 30, 60, 120]
@@ -40,7 +41,8 @@ export const DEFAULT_PREFS: Prefs = {
   autoLockMinutes: 15,
   lockOnSleep: true,
   terminal: { theme: 'clientssh', font: 'geist', fontSize: 13, lineHeight: 1.2, cursorStyle: 'block', cursorBlink: true },
-  ssh: { connectTimeoutSec: 30, keepaliveSec: 15, keepaliveMax: 10 }
+  ssh: { connectTimeoutSec: 30, keepaliveSec: 15, keepaliveMax: 10 },
+  tourSeen: false
 }
 
 const pick = <T>(v: unknown, list: readonly T[], fallback: T): T => (list.includes(v as T) ? (v as T) : fallback)
@@ -57,6 +59,7 @@ export function sanitizePrefs(raw: unknown, base: Prefs = DEFAULT_PREFS): Prefs 
   return {
     autoLockMinutes: pick(r.autoLockMinutes, AUTO_LOCK_OPTIONS, base.autoLockMinutes),
     lockOnSleep: typeof r.lockOnSleep === 'boolean' ? r.lockOnSleep : base.lockOnSleep,
+    tourSeen: typeof r.tourSeen === 'boolean' ? r.tourSeen : base.tourSeen,
     terminal: {
       theme: pick(t.theme, THEMES, bt.theme),
       font: pick(t.font, FONTS, bt.font),

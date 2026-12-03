@@ -12,8 +12,9 @@ export class Biometric {
     this.file = join(dir, 'bio.bin')
   }
 
+  // Não toca no safeStorage aqui: acessar o Keychain pode abrir pedido de permissão do macOS (B4).
   available(): boolean {
-    return process.platform === 'darwin' && systemPreferences.canPromptTouchID() && safeStorage.isEncryptionAvailable()
+    return process.platform === 'darwin' && systemPreferences.canPromptTouchID()
   }
 
   async enabled(): Promise<boolean> {
@@ -23,7 +24,8 @@ export class Biometric {
   async enable(dk: Buffer): Promise<void> {
     try {
       await this.prompt('ativar o desbloqueio com Touch ID')
-      await atomicWrite(this.file, safeStorage.encryptString(dk.toString('base64')))
+      if (!(await safeStorage.isAsyncEncryptionAvailable())) throw new VaultError('failed')
+      await atomicWrite(this.file, await safeStorage.encryptStringAsync(dk.toString('base64')))
     } finally {
       dk.fill(0)
     }
@@ -31,7 +33,8 @@ export class Biometric {
 
   async read(): Promise<Buffer> {
     await this.prompt('desbloquear o cofre')
-    return Buffer.from(safeStorage.decryptString(await readFile(this.file)), 'base64')
+    const { result } = await safeStorage.decryptStringAsync(await readFile(this.file))
+    return Buffer.from(result, 'base64')
   }
 
   disable(): Promise<void> {

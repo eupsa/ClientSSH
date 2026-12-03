@@ -14,6 +14,7 @@ import { TerminalView } from '@/components/terminal-view'
 import { FilesView } from '@/components/files-view'
 import { SettingsView } from '@/components/settings'
 import { Palette, useGlobalShortcuts } from '@/components/palette'
+import { TourOffer } from '@/components/tour-offer'
 import { wireTransfers } from '@/transfers'
 import { useApp } from '@/store'
 import { useDark } from '@/theme'
@@ -54,6 +55,7 @@ export default function App(): React.JSX.Element {
             <Welcome />
           </div>
         )}
+        {phase === 'unlocked' && !welcome && <TourOffer />}
         {phase === 'locked' && (
           <div className="absolute inset-0 z-20 flex bg-background">
             <UnlockScreen mode="locked" />

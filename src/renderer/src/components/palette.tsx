@@ -2,6 +2,7 @@ import { useEffect } from 'react'
 import { Command } from 'cmdk'
 import {
   AppWindow,
+  Compass,
   FileInput,
   FolderPlus,
   HardDriveDownload,
@@ -20,6 +21,7 @@ import { APP_THEMES } from '../../../shared/prefs'
 import { APP_THEME_LABEL } from './settings'
 import { useSessions } from '@/sessions'
 import { IS_MAC, MOD, isPaletteKey, isSettingsKey } from '@/keys'
+import { startTour } from '@/tour'
 
 // Paleta de comandos (SPEC I.ui): ⌘K no mac; Ctrl+K fora do terminal ou Ctrl+Shift+K em qualquer lugar.
 
@@ -130,6 +132,7 @@ export function Palette(): React.JSX.Element {
               <Item icon={HardDriveDownload} label="Importar conexões" onSelect={() => openDialog('import')} />
               <Item icon={House} label="Ir para o início" onSelect={run(() => sessions.activate('home'))} />
               <Item icon={Settings} label="Configurações" kbd={`${MOD},`} onSelect={run(sessions.openSettings)} />
+              <Item icon={Compass} label="Tour guiado" hint="conhecer o app" onSelect={run(startTour)} />
               <Item icon={Lock} label="Trancar cofre" onSelect={run(() => void window.api.vault.lock())} />
             </Command.Group>
 

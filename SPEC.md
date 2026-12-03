@@ -53,6 +53,7 @@ App desktop Electron, cliente SSH + SFTP/SCP 100% local. Salva conexões em cofr
 - V15 DK ⊥ muda ao trocar senha, gerar recuperação ou recuperar: só os slots mudam. Segredo errado → auth-failed, arquivo ⊥ alterado.
 - V16 chave de recuperação ⊥ gravada em claro (só slot embrulhado); vai ao renderer só p/ exibir na hora em que é gerada.
 - V17 bio.bin ⊥ abre sem Touch ID confirmado; desativar ou começar do zero apaga bio.bin. DK do bio.bin que não abre o cofre → apaga bio.bin, pede senha.
+- V18 Keychain/safeStorage só é tocado quando user liga o Touch ID ou destrava c/ ele; abrir o app ou consultar status ⊥ acessa o Keychain.
 
 ## §T — tasks
 
@@ -77,7 +78,7 @@ T18|x|conexão SSH configurável: tempo p/ conectar, keepalive (intervalo + falh
 T19|x|esqueci a senha: começar do zero c/ confirmação digitada, cofre antigo vira .old, volta p/ boas-vindas c/ importar backup|I.reset,I.welcome
 T20|x|chave de recuperação: formato CSSHV2 c/ DK + slots, migração CSSHV1, gerar/regerar, recuperar + senha nova|I.vaultfmt2,I.recovery,V3,V6,V15,V16
 T21|x|desbloqueio Touch ID (safeStorage), opt-in em Configurações|I.bio,V1,V17
-T15|.|tour guiado app inteiro: modal tela cheia pós-setup + driver.js tematizado, ícones sem bg|I.tour,V11,V12
+T15|x|tour guiado app inteiro: modal tela cheia pós-setup + driver.js tematizado, ícones sem bg|I.tour,V11,V12
 
 ## §B — bugs
 
@@ -85,3 +86,4 @@ id|date|cause|fix
 B1|2026-12-02|`call()` no renderer devolve `r.value`; em Result<undefined> sucesso = undefined = tratado como erro → excluir conexão/grupo e ops de arquivo não recarregavam a lista|helper `ok()` p/ ops sem retorno; `call()` só p/ ops c/ valor
 B2|2026-12-02|save de conexão por chave não abria a chave: chave c/ passphrase sem/ c/ passphrase errada só falhava ao conectar, c/ msg ambígua "ausente ou incorreta"|V13: `keyProblem()` no save + msgs separadas (key-needs-passphrase, bad-passphrase)
 B3|2026-12-03|chave RSA PEM c/ quebras CR (Mac antigo) ou numa linha só recusada como inválida: ssh2 só lê PEM c/ LF|V14
+B4|2026-12-03|`vault:status` chamava `safeStorage.isEncryptionAvailable()` p/ saber se havia Touch ID: no mac isso acessa o Keychain e abre pedido de permissão do sistema, travando o main na abertura|V18
