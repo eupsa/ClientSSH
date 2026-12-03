@@ -1,12 +1,14 @@
-import { useCallback, useMemo, useRef, useState } from 'react'
-import { ArrowDownToLine, ArrowUpFromLine, CircleAlert, CircleCheck } from 'lucide-react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { ArrowDownToLine, ArrowUpFromLine, CircleAlert, CircleCheck, Loader2 } from 'lucide-react'
 import { Group, Panel, Separator } from 'react-resizable-panels'
 import { cn } from 'cn'
-import type { Direction, Entry } from '../../../shared/files'
+import type { Direction, Entry, Protocol } from '../../../shared/files'
 import { call } from '@/store'
 import { formatBytes, useTransfers } from '@/transfers'
 import { ConfirmDialog } from './confirm-dialog'
-import { FilePane, type DragPayload, type PaneApi, type Side } from './file-pane'
+import { DRAG_MIME, FilePane, type DragPayload, type PaneApi, type Side } from './file-pane'
+import { Input } from './ui/input'
+import { Button } from './ui/button'
 
 const localSep = window.api.platform === 'win32' ? '\\' : '/'
 
@@ -51,17 +53,39 @@ export function FilesView({ sessionId }: { sessionId: string }): React.JSX.Eleme
   const panes = useRef<Record<Side, PaneState | null>>({ local: null, remote: null })
   const [focused, setFocused] = useState<Side>('local')
   const [pending, setPending] = useState<Pending | null>(null)
+  // Servidor sem SFTP → modo SCP: sem navegação remota, só envio/recebimento por caminho.
+  const [protocol, setProtocol] = useState<Protocol | null>(null)
+  const [scpDir, setScpDir] = useState('')
+
+  useEffect(() => {
+    let live = true
+    void (async () => {
+      const r = await window.api.sftp.home(sessionId)
+      if (!live) return
+      if (r.ok || r.error === 'session-closed') return setProtocol('sftp')
+      const h = await window.api.scp.home(sessionId)
+      if (!live) return
+      setScpDir(h.ok ? h.value : '/')
+      setProtocol('scp')
+    })()
+    return () => void (live = false)
+  }, [sessionId])
 
   const onLocalState = useCallback((s: PaneState) => void (panes.current.local = s), [])
   const onRemoteState = useCallback((s: PaneState) => void (panes.current.remote = s), [])
 
   async function enqueue(p: Omit<Pending, 'conflicts'>): Promise<void> {
-    await call(window.api.transfer.enqueue(sessionId, p.direction, p.fromDir, p.toDir, p.names))
+    await call(window.api.transfer.enqueue(sessionId, p.direction, p.fromDir, p.toDir, p.names, protocol ?? 'sftp'))
   }
 
   // Confere conflitos contra a listagem do painel de destino quando o destino é a pasta aberta nele.
   // shortcut: soltar sobre uma subpasta não checa conflito (sobrescreve); listar o destino antes se incomodar.
   function request(direction: Direction, fromDir: string, names: string[], toDir?: string): void {
+    if (protocol === 'scp' && direction === 'upload') {
+      // SCP não lista o destino: sem checagem de conflito, sobrescreve (avisado na UI)
+      if (scpDir.startsWith('/')) void enqueue({ direction, fromDir, toDir: scpDir, names })
+      return
+    }
     const dest = panes.current[direction === 'download' ? 'local' : 'remote']
     const to = toDir ?? dest?.path
     if (!to) return
@@ -103,16 +127,32 @@ export function FilesView({ sessionId }: { sessionId: string }): React.JSX.Eleme
         </Panel>
         <Separator className="w-px bg-border/60 transition-colors hover:bg-ring data-[separator=active]:bg-ring" />
         <Panel defaultSize="50" minSize={240}>
-          <FilePane
-            key={sessionId}
-            api={remote}
-            title="Servidor"
-            active={focused === 'remote'}
-            onFocus={() => setFocused('remote')}
-            onState={onRemoteState}
-            onSend={(names, dir) => request('download', dir, names)}
-            onDrop={(p, to) => onDrop('remote', p, to)}
-          />
+          {protocol === 'sftp' ? (
+            <FilePane
+              key={sessionId}
+              api={remote}
+              title="Servidor"
+              active={focused === 'remote'}
+              onFocus={() => setFocused('remote')}
+              onState={onRemoteState}
+              onSend={(names, dir) => request('download', dir, names)}
+              onDrop={(p, to) => onDrop('remote', p, to)}
+            />
+          ) : protocol === 'scp' ? (
+            <ScpPane
+              dir={scpDir}
+              onDir={setScpDir}
+              onDownload={(path) => {
+                const i = path.lastIndexOf('/')
+                request('download', path.slice(0, i) || '/', [path.slice(i + 1)])
+              }}
+              onDrop={(p) => onDrop('remote', p, scpDir)}
+            />
+          ) : (
+            <div className="flex h-full items-center justify-center text-muted-foreground">
+              <Loader2 className="size-4 animate-spin" />
+            </div>
+          )}
         </Panel>
       </Group>
 
@@ -130,6 +170,93 @@ export function FilesView({ sessionId }: { sessionId: string }): React.JSX.Eleme
         }}
       />
     </div>
+  )
+}
+
+// Painel remoto quando o servidor não oferece SFTP.
+function ScpPane({
+  dir,
+  onDir,
+  onDownload,
+  onDrop
+}: {
+  dir: string
+  onDir: (d: string) => void
+  onDownload: (path: string) => void
+  onDrop: (p: DragPayload | { external: string[] }) => void
+}): React.JSX.Element {
+  const [path, setPath] = useState('')
+  const [over, setOver] = useState(false)
+  const validPath = path.startsWith('/') && !path.endsWith('/') && path.length > 1
+
+  function drop(e: React.DragEvent): void {
+    e.preventDefault()
+    setOver(false)
+    const raw = e.dataTransfer.getData(DRAG_MIME)
+    if (raw) {
+      const p = JSON.parse(raw) as DragPayload
+      if (p.side === 'local') onDrop(p)
+      return
+    }
+    const external = [...e.dataTransfer.files].map((f) => window.api.local.pathForFile(f)).filter(Boolean)
+    if (external.length) onDrop({ external })
+  }
+
+  return (
+    <section
+      aria-label="Servidor (SCP)"
+      onDragOver={(e) => {
+        e.preventDefault()
+        e.dataTransfer.dropEffect = 'copy'
+        setOver(true)
+      }}
+      onDragLeave={(e) => !e.currentTarget.contains(e.relatedTarget as Node) && setOver(false)}
+      onDrop={drop}
+      className={cn('flex h-full min-w-0 flex-col', over && 'bg-accent/30 ring-1 ring-ring/60 ring-inset')}
+    >
+      <header className="flex h-9 shrink-0 items-center gap-2 border-b border-border/60 px-3">
+        <span className="text-[11px] font-medium tracking-wide text-muted-foreground uppercase">Servidor</span>
+        <span className="font-mono text-[11px] text-muted-foreground">SCP</span>
+      </header>
+      <div className="flex min-h-0 flex-1 flex-col gap-6 overflow-y-auto p-4 text-sm">
+        <p className="text-muted-foreground">
+          Este servidor não oferece SFTP. As transferências usam SCP, sem navegação nas pastas remotas.
+        </p>
+        <label className="flex flex-col gap-2">
+          <span className="text-xs font-medium">Pasta de destino no servidor</span>
+          <Input value={dir} onChange={(e) => onDir(e.target.value)} spellCheck={false} className="font-mono text-xs" />
+          <span className="text-xs text-muted-foreground">
+            Arraste arquivos para cá ou use “Enviar para o servidor” no painel ao lado. Arquivos com o mesmo nome são
+            substituídos.
+          </span>
+        </label>
+        <form
+          className="flex flex-col gap-2"
+          onSubmit={(e) => {
+            e.preventDefault()
+            if (validPath) onDownload(path)
+          }}
+        >
+          <span className="text-xs font-medium">Baixar do servidor</span>
+          <div className="flex gap-2">
+            <Input
+              value={path}
+              onChange={(e) => setPath(e.target.value)}
+              placeholder={`${dir.replace(/\/$/, '')}/arquivo.txt`}
+              spellCheck={false}
+              aria-label="Caminho no servidor"
+              className="font-mono text-xs"
+            />
+            <Button type="submit" variant="secondary" disabled={!validPath}>
+              Baixar
+            </Button>
+          </div>
+          <span className="text-xs text-muted-foreground">
+            Caminho completo de um arquivo ou pasta. Vai para a pasta aberta no painel do computador.
+          </span>
+        </form>
+      </div>
+    </section>
   )
 }
 

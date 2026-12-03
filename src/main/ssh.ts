@@ -146,6 +146,13 @@ export class SshManager {
     return s.sftp
   }
 
+  // Comando remoto num canal à parte (SCP). Só comandos fixos montados no main (V10).
+  exec(id: string, cmd: string): Promise<ClientChannel> {
+    const s = this.sessions.get(id)
+    if (!s?.ready) return Promise.reject(Object.assign(new Error('session-closed'), { code: 'session-closed' }))
+    return new Promise((res, rej) => s.client.exec(cmd, (err, ch) => (err ? rej(err) : res(ch))))
+  }
+
   write(id: string, data: string): void {
     this.sessions.get(id)?.stream?.write(data)
   }

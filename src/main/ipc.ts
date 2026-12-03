@@ -6,6 +6,7 @@ import * as conn from './connections.ts'
 import { SshManager } from './ssh.ts'
 import { local, remote } from './files.ts'
 import { TransferQueue } from './transfers.ts'
+import { scpHome } from './scp.ts'
 import * as paths from './paths.ts'
 import { join, posix } from 'node:path'
 import { MIN_PASSWORD, type ErrorCode, type Result, type VaultStatus } from '../shared/vault'
@@ -150,6 +151,7 @@ export function registerVaultIpc(vault: Vault, getWindow: () => BrowserWindow | 
   // --- Arquivos (T9). Todo caminho validado em paths.ts (V10); nada de shell. ---
   const transfers = new TransferQueue({
     getSftp: (id) => ssh.sftp(id),
+    getExec: (id) => (cmd) => ssh.exec(id, cmd),
     emit: (t) => send('transfer:update', t)
   })
   const sid = (v: unknown): string => {
@@ -206,14 +208,18 @@ export function registerVaultIpc(vault: Vault, getWindow: () => BrowserWindow | 
     })
   )
 
-  ipcMain.handle('transfer:enqueue', (_e, id: unknown, dir: unknown, fromDir: unknown, toDir: unknown, names: unknown) =>
+  ipcMain.handle('scp:home', (_e, id: unknown) => run(() => scpHome((cmd) => ssh.exec(sid(id), cmd))))
+  ipcMain.handle(
+    'transfer:enqueue',
+    (_e, id: unknown, dir: unknown, fromDir: unknown, toDir: unknown, names: unknown, proto: unknown) =>
     run(() => {
       if (dir !== 'download' && dir !== 'upload') throw new VaultError('invalid-input')
+      if (proto !== undefined && proto !== 'sftp' && proto !== 'scp') throw new VaultError('invalid-input')
       const [from, to] =
         dir === 'download'
           ? [paths.remotePath(fromDir), paths.localPath(toDir)]
           : [paths.localPath(fromDir), paths.remotePath(toDir)]
-      return transfers.enqueue(sid(id), dir, from, to, paths.names(names))
+      return transfers.enqueue(sid(id), dir, from, to, paths.names(names), proto)
     })
   )
   ipcMain.handle('transfer:list', () => run(() => transfers.list()))

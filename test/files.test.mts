@@ -76,7 +76,7 @@ test('remote.list: pastas primeiro, link p/ pasta marcado isDir, sem . e ..', as
 
 function queue() {
   const events: Transfer[] = []
-  const q = new TransferQueue({ getSftp: async () => fake, emit: (t) => events.push(t) })
+  const q = new TransferQueue({ getSftp: async () => fake, getExec: () => () => Promise.reject(new Error()), emit: (t) => events.push(t) })
   const done = () =>
     new Promise<void>((r) => {
       const t = setInterval(() => {
@@ -127,7 +127,7 @@ test('erro de origem inexistente vira mensagem pt-BR; fila segue', async () => {
 })
 
 test('failSession falha só itens na fila daquela sessão', () => {
-  const q = new TransferQueue({ getSftp: () => new Promise(() => {}), emit: () => {} })
+  const q = new TransferQueue({ getSftp: () => new Promise(() => {}), getExec: () => () => Promise.reject(new Error()), emit: () => {} })
   q.enqueue('s1', 'download', '/a', '/tmp', ['1', '2', '3'])
   q.enqueue('s2', 'download', '/a', '/tmp', ['4'])
   q.failSession('s1')

@@ -1,7 +1,7 @@
 import { contextBridge, ipcRenderer, webUtils } from 'electron'
 import type { ConnInput, ConnList, Group, Result, VaultStatus } from '../shared/vault'
 import type { HostKeyPrompt, StatusEvent } from '../shared/ssh'
-import type { Direction, Listing, Transfer } from '../shared/files'
+import type { Direction, Listing, Protocol, Transfer } from '../shared/files'
 
 function on<T extends unknown[]>(ch: string, cb: (...args: T) => void): () => void {
   const h = (_e: unknown, ...args: unknown[]): void => cb(...(args as T))
@@ -53,9 +53,18 @@ const api = {
     chmod: (id: string, dir: string, name: string, mode: number): Promise<Result> =>
       ipcRenderer.invoke('sftp:chmod', id, dir, name, mode)
   },
+  scp: {
+    home: (id: string): Promise<Result<string>> => ipcRenderer.invoke('scp:home', id)
+  },
   transfer: {
-    enqueue: (id: string, dir: Direction, fromDir: string, toDir: string, names: string[]): Promise<Result<string[]>> =>
-      ipcRenderer.invoke('transfer:enqueue', id, dir, fromDir, toDir, names),
+    enqueue: (
+      id: string,
+      dir: Direction,
+      fromDir: string,
+      toDir: string,
+      names: string[],
+      protocol?: Protocol
+    ): Promise<Result<string[]>> => ipcRenderer.invoke('transfer:enqueue', id, dir, fromDir, toDir, names, protocol),
     list: (): Promise<Result<Transfer[]>> => ipcRenderer.invoke('transfer:list'),
     clear: (): Promise<Result> => ipcRenderer.invoke('transfer:clear'),
     onUpdate: (cb: (t: Transfer) => void): (() => void) => on('transfer:update', cb)

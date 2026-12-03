@@ -17,11 +17,13 @@ export interface Listing {
 
 export type TransferStatus = 'queued' | 'running' | 'done' | 'error'
 export type Direction = 'download' | 'upload'
+export type Protocol = 'sftp' | 'scp'
 
 export interface Transfer {
   id: string
   sessionId: string
   direction: Direction
+  protocol: Protocol
   name: string
   from: string
   to: string // pasta de destino

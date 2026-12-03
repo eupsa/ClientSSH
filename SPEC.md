@@ -56,7 +56,7 @@ T6|x|CRUD conexões + grupos + busca na sidebar|I.ui,I.ipc,V1
 T7|x|sessão SSH: ssh2 + xterm.js em abas, resize, reconectar|C5,C9,I.ipc
 T8|x|host key verify + store|V7
 T9|x|gerenciador SFTP painel duplo, drag entre painéis, fila transferências c/ progresso|I.ui,I.ipc,V10
-T10|.|SCP upload/download|C8,I.ipc
+T10|x|SCP upload/download|C8,I.ipc
 T11|.|importar ~/.ssh/config + teste parser|I.sshcfg
 T12|.|exportar/importar .clientssh c/ senha própria + merge/substituir|I.export,V8,V9
 T13|.|paleta ⌘K + prefs (auto-lock, tema/fonte terminal)|I.ui,V5

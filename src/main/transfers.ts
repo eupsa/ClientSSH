@@ -1,8 +1,9 @@
 import { randomUUID } from 'node:crypto'
 import { mkdir, readdir, stat } from 'node:fs/promises'
 import { basename, join, posix } from 'node:path'
-import type { Direction, Transfer } from '../shared/files'
+import type { Direction, Protocol, Transfer } from '../shared/files'
 import { remote, type Sftp } from './files.ts'
+import { scpDownload, ScpError, scpErrorText, scpUpload, type Exec } from './scp.ts'
 
 interface FileJob {
   from: string
@@ -12,6 +13,7 @@ interface FileJob {
 
 export interface TransferDeps {
   getSftp: (sessionId: string) => Promise<Sftp>
+  getExec: (sessionId: string) => Exec
   emit: (t: Transfer) => void
 }
 
@@ -33,13 +35,21 @@ export class TransferQueue {
     return this.items.map((t) => ({ ...t }))
   }
 
-  enqueue(sessionId: string, direction: Direction, fromDir: string, toDir: string, names: string[]): string[] {
+  enqueue(
+    sessionId: string,
+    direction: Direction,
+    fromDir: string,
+    toDir: string,
+    names: string[],
+    protocol: Protocol = 'sftp'
+  ): string[] {
     const join2 = direction === 'download' ? posix.join : join
     const ids = names.map((name) => {
       const t: Transfer = {
         id: randomUUID(),
         sessionId,
         direction,
+        protocol,
         name,
         from: join2(fromDir, name),
         to: toDir,
@@ -94,6 +104,18 @@ export class TransferQueue {
       }
     }
     try {
+      if (t.protocol === 'scp') {
+        const step = (sent: number, total: number): void => {
+          t.transferred = sent
+          t.total = total
+          tick()
+        }
+        const exec = this.deps.getExec(t.sessionId)
+        await (t.direction === 'download' ? scpDownload : scpUpload)(exec, t.from, t.to, step)
+        t.status = 'done'
+        tick(true)
+        return
+      }
       const sftp = await this.deps.getSftp(t.sessionId)
       const jobs = t.direction === 'download' ? await planDownload(sftp, t.from, t.to) : await planUpload(sftp, t.from, t.to)
       t.total = jobs.reduce((n, j) => n + j.size, 0)
@@ -122,10 +144,12 @@ export class TransferQueue {
 }
 
 export function transferError(e: unknown): string {
+  if (e instanceof ScpError) return scpErrorText(e)
   const code = (e as { code?: string | number })?.code
   if (code === 'EACCES' || code === 'EPERM' || code === 3) return 'Sem permissão.'
   if (code === 'ENOENT' || code === 2) return 'Arquivo não encontrado.'
   if (code === 'ENOSPC') return 'Sem espaço em disco.'
+  if (code === 'session-closed') return 'Conexão encerrada.'
   return 'Falha na transferência.'
 }
 
