@@ -1,6 +1,16 @@
+# Changelog
+
+Todas as mudanças públicas do ClientSSH. Cada versão aqui vira a descrição do release no [GitHub](https://github.com/eupsa/ClientSSH/releases).
+
+O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e as versões seguem o [Versionamento Semântico](https://semver.org/lang/pt-BR/).
+
+<!-- Nova versão: adicione uma seção "## [X.Y.Z] - AAAA-MM-DD" acima das anteriores. O npm run release publica o texto dela. -->
+
+## [1.0.0] - 2026-12-03
+
 Primeira versão do **ClientSSH**: cliente SSH, SFTP e SCP para desktop, 100% local, com cofre cifrado. Sem conta, sem nuvem, sem telemetria.
 
-## Baixar
+### Baixar
 
 | Sistema | Arquivo |
 |---|---|
@@ -14,7 +24,7 @@ Primeira versão do **ClientSSH**: cliente SSH, SFTP e SCP para desktop, 100% lo
 > - **Windows**: em "O Windows protegeu o computador", clique em **Mais informações → Executar assim mesmo**.
 > - **Linux (AppImage)**: `chmod +x ClientSSH-*.AppImage`.
 
-## Destaques
+### Destaques
 
 - **Terminal SSH em abas**: vários servidores ao mesmo tempo, busca no histórico, 4 temas, 3 fontes, cursor configurável e reconexão com um clique.
 - **Arquivos lado a lado**: seu computador à esquerda, o servidor à direita. Arraste para enviar ou baixar por **SFTP** ou **SCP** (servidores sem SFTP também funcionam), com fila de transferências, pastas inteiras, confirmação antes de sobrescrever e caminho digitado ou colado (`⌘L` / `Ctrl+L`).
@@ -32,11 +42,11 @@ Primeira versão do **ClientSSH**: cliente SSH, SFTP e SCP para desktop, 100% lo
 
 Autenticação por **senha** ou **chave privada** (OpenSSH/PEM: ed25519, RSA, ECDSA), com passphrase opcional.
 
-## Ainda não nesta versão
+### Ainda não nesta versão
 
 ssh-agent, 2FA / keyboard-interactive, jump host, port forwarding, FTP e sincronização em nuvem.
 
-## Documentação
+### Documentação
 
 - [Guia de uso](https://github.com/eupsa/ClientSSH/blob/main/docs/GUIA.md)
 - [Perguntas frequentes](https://github.com/eupsa/ClientSSH/blob/main/docs/FAQ.md)
@@ -47,3 +57,5 @@ Confira a integridade dos arquivos com o `SHA256SUMS.txt`.
 ---
 
 Código aberto sob a [Apache License 2.0](https://github.com/eupsa/ClientSSH/blob/main/LICENSE). Criado por **Pedro Araujo**.
+
+[1.0.0]: https://github.com/eupsa/ClientSSH/releases/tag/v1.0.0

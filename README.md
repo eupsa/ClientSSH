@@ -74,6 +74,7 @@ O app procura atualizações 20 s depois de abrir e a cada 6 horas, só em `gith
 | [Perguntas frequentes](docs/FAQ.md) | Instalação, senha esquecida, mensagens de erro e como resolver |
 | [Segurança e formatos](docs/SEGURANCA.md) | Cofre, criptografia, Touch ID, exportação, rede e atualização |
 | [Arquitetura](docs/ARQUITETURA.md) | Processos, IPC, fluxos, testes, build e release |
+| [CHANGELOG.md](CHANGELOG.md) | O que mudou em cada versão |
 | [SPEC.md](SPEC.md) | Escopo, interfaces, invariantes e tarefas |
 
 ## Segurança
@@ -134,7 +135,7 @@ O [`SPEC.md`](SPEC.md) é a fonte de verdade do projeto e o [`AGENTS.md`](AGENTS
 
 ### Publicar uma versão
 
-1. Suba a versão: `npm version patch --no-git-tag-version` (ou `minor` / `major`) e escreva as notas em `docs/releases/v<versão>.md`.
+1. Suba a versão: `npm version patch --no-git-tag-version` (ou `minor` / `major`) e escreva a seção da versão no [`CHANGELOG.md`](CHANGELOG.md).
 2. Faça commit e push na `main`.
 3. Rode `npm run release` (precisa do [GitHub CLI](https://cli.github.com) logado com `gh auth login`).
 

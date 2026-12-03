@@ -22,7 +22,9 @@ if gh release view "$TAG" -R "$REPO" --json isDraft -q .isDraft 2>/dev/null | gr
   echo "$TAG já está publicado. Suba a versão no package.json (npm version patch --no-git-tag-version)."; exit 1
 fi
 
-[ -f "docs/releases/$TAG.md" ] || { echo "Escreva as notas em docs/releases/$TAG.md antes de publicar."; exit 1; }
+# notas da versão: seção "## [<versão>]" do CHANGELOG.md, até a próxima versão
+NOTES=$(awk -v v="## [$VERSION]" 'index($0, v) == 1 {on=1; next} on && /^## \[/ {exit} on && /^\[[0-9.]+\]: / {next} on' CHANGELOG.md)
+[ -n "$(tr -d '[:space:]' <<<"$NOTES")" ] || { echo "Escreva a seção ## [$VERSION] no CHANGELOG.md antes de publicar."; exit 1; }
 
 export GH_TOKEN="${GH_TOKEN:-$(gh auth token)}"
 rm -rf dist
@@ -40,8 +42,6 @@ done
 (cd dist && shasum -a 256 ClientSSH.dmg ClientSSH.zip ClientSSH-Setup.exe ClientSSH-Portable.exe ClientSSH-*.AppImage ClientSSH-*.deb > SHA256SUMS.txt)
 gh release upload "$TAG" dist/SHA256SUMS.txt -R "$REPO" --clobber
 
-# notas da versão: docs/releases/v<versão>.md (obrigatório)
-NOTES="docs/releases/$TAG.md"
-gh release edit "$TAG" -R "$REPO" --draft=false --latest --target main --title "ClientSSH $VERSION" --notes-file "$NOTES"
+gh release edit "$TAG" -R "$REPO" --draft=false --latest --target main --title "ClientSSH $VERSION" --notes "$NOTES"
 git fetch -q --tags origin
 echo "Publicado: https://github.com/$REPO/releases/tag/$TAG"
