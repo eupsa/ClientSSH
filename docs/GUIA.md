@@ -43,7 +43,7 @@ Errar a senha não apaga nem altera nada.
 
 ## Tela principal
 
-- **Barra lateral** (esquerda): busca (`Esc` limpa), botões de nova conexão, novo grupo e importar `~/.ssh/config`; a lista de conexões e grupos (clique no grupo para abrir ou fechar); embaixo, **Exportar**, **Importar** e **Configurações**. O ícone do servidor fica **verde** quando há uma aba conectada a ele e **amarelo piscando** enquanto conecta; a conexão da aba em uso fica destacada.
+- **Barra lateral** (esquerda): busca (`Esc` limpa), botões de nova conexão, novo grupo e importar `~/.ssh/config`; a lista de conexões e grupos (clique no grupo para abrir ou fechar); embaixo, **Exportar**, **Importar** e **Configurações**. O ícone do servidor fica **verde** quando há uma aba conectada a ele e **amarelo piscando** enquanto conecta; a conexão da aba em uso fica destacada. Clicar numa conexão que já tem aba aberta leva para essa aba; `Ctrl`+clique (`⌘`+clique no Mac) abre outra.
 - **Abas** (topo): **Início**, uma aba por servidor aberto e a aba de Configurações quando aberta. Na direita da barra de abas, cada servidor alterna entre **Terminal** e **Arquivos**.
 - **Cadeado** (canto superior direito): tranca o cofre na hora. Terminais abertos continuam conectados.
 

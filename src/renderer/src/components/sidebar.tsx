@@ -46,6 +46,7 @@ export function Sidebar(): React.JSX.Element {
   const [query, setQuery] = useState('')
   const [collapsed, setCollapsed] = useState<Set<string>>(new Set())
   const [groupDialog, setGroupDialog] = useState<Group | null | undefined>(undefined)
+  const activate = useSessions((s) => s.activate)
   const [pending, setPending] = useState<Pending | null>(null)
   const dialog = useApp((s) => s.dialog)
   const openDialog = useApp((s) => s.openDialog)
@@ -101,7 +102,12 @@ export function Sidebar(): React.JSX.Element {
       conn={c}
       live={live.get(c.id)}
       current={c.id === activeConn}
-      onOpen={() => connect(c)}
+      onOpen={(fresh) => {
+        // já aberta: vai para a aba mais recente dela; Ctrl/⌘+clique abre outra
+        const open = fresh ? undefined : tabs.findLast((t) => t.connId === c.id)
+        if (open) activate(open.key)
+        else connect(c)
+      }}
       onEdit={() => edit(c)}
       onDelete={() => setPending({ kind: 'conn', item: c })}
     />
@@ -275,14 +281,14 @@ function ConnRow({
   conn: ConnMeta
   live?: Live
   current: boolean
-  onOpen: () => void
+  onOpen: (fresh: boolean) => void
   onEdit: () => void
   onDelete: () => void
 }): React.JSX.Element {
   return (
     <div className={cn('group flex items-center rounded-md pr-1 transition-colors hover:bg-accent/50', current && 'bg-accent/70 hover:bg-accent/70')}>
       <button
-        onClick={onOpen}
+        onClick={(e) => onOpen(e.ctrlKey || e.metaKey)}
         aria-label={`Abrir terminal: ${conn.name}${live ? ` (${LIVE_LABEL[live]})` : ''}`}
         className="flex min-w-0 flex-1 items-center gap-2.5 px-2 py-1.5 text-left"
       >
