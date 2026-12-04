@@ -19,7 +19,9 @@ test('sanitizePrefs: valores fora da lista/faixa caem no anterior; números pres
   })
   assert.equal(p.autoLockMinutes, 15)
   assert.equal(p.lockOnSleep, true)
-  assert.deepEqual(p.terminal, { theme: 'clientssh', font: 'jetbrains', fontSize: 24, lineHeight: 1.25, cursorStyle: 'bar', cursorBlink: false })
+  assert.deepEqual(p.terminal, { theme: 'clientssh', font: 'jetbrains', fontSize: 24, lineHeight: 1.25, cursorStyle: 'bar', cursorBlink: false, ctrlVPaste: true })
+  assert.equal(sanitizePrefs({ terminal: { ctrlVPaste: false } }).terminal.ctrlVPaste, false)
+  assert.equal(sanitizePrefs({ terminal: { ctrlVPaste: 'não' } }).terminal.ctrlVPaste, true)
   assert.equal(sanitizePrefs({ autoLockMinutes: 0 }).autoLockMinutes, 0)
 })
 

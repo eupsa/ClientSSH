@@ -11,6 +11,7 @@ export interface TerminalPrefs {
   lineHeight: number // 1.0–1.6
   cursorStyle: CursorStyle
   cursorBlink: boolean
+  ctrlVPaste: boolean // Win/Linux: Ctrl+V cola; desligado, manda ^V ao servidor (vim, nano). Ctrl+Shift+V sempre cola
 }
 
 // Tempo de conexão SSH. keepalive 0 = desligado. Sem resposta a keepaliveMax pings seguidos → desconecta.
@@ -40,7 +41,7 @@ const CURSORS: CursorStyle[] = ['block', 'bar', 'underline']
 export const DEFAULT_PREFS: Prefs = {
   autoLockMinutes: 15,
   lockOnSleep: true,
-  terminal: { theme: 'clientssh', font: 'geist', fontSize: 13, lineHeight: 1.2, cursorStyle: 'block', cursorBlink: true },
+  terminal: { theme: 'clientssh', font: 'geist', fontSize: 13, lineHeight: 1.2, cursorStyle: 'block', cursorBlink: true, ctrlVPaste: true },
   ssh: { connectTimeoutSec: 30, keepaliveSec: 15, keepaliveMax: 10 },
   tourSeen: false
 }
@@ -66,7 +67,8 @@ export function sanitizePrefs(raw: unknown, base: Prefs = DEFAULT_PREFS): Prefs 
       fontSize: num(t.fontSize, 10, 24, bt.fontSize),
       lineHeight: num(t.lineHeight, 1, 1.6, bt.lineHeight, 0.05),
       cursorStyle: pick(t.cursorStyle, CURSORS, bt.cursorStyle),
-      cursorBlink: typeof t.cursorBlink === 'boolean' ? t.cursorBlink : bt.cursorBlink
+      cursorBlink: typeof t.cursorBlink === 'boolean' ? t.cursorBlink : bt.cursorBlink,
+      ctrlVPaste: typeof t.ctrlVPaste === 'boolean' ? t.ctrlVPaste : bt.ctrlVPaste
     },
     ssh: {
       connectTimeoutSec: pick(s.connectTimeoutSec, CONNECT_TIMEOUT_OPTIONS, bs.connectTimeoutSec),

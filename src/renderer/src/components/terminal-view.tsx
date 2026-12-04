@@ -97,7 +97,8 @@ export function TerminalView({ tab, visible }: { tab: Tab; visible: boolean }): 
         void navigator.clipboard.writeText(t.getSelection())
         return false
       }
-      if (!isMac && e.ctrlKey && !e.altKey && e.code === 'KeyV') {
+      // Ctrl+V cola se a opção estiver ligada (padrão); Ctrl+Shift+V cola sempre
+      if (!isMac && e.ctrlKey && !e.altKey && e.code === 'KeyV' && (e.shiftKey || useApp.getState().prefs.terminal.ctrlVPaste)) {
         // preventDefault: sem ele o evento nativo de colar do textarea do xterm cola de novo
         e.preventDefault()
         paste()

@@ -15,6 +15,7 @@ import {
   Database,
   FileInput,
   Fingerprint,
+  ClipboardPaste,
   LifeBuoy,
   ShieldAlert,
   HardDriveDownload,
@@ -582,6 +583,11 @@ function Preview(): React.JSX.Element {
 
 function Choice({ label, value, options, fmt, onChange }: { label: string; value: number; options: number[]; fmt: (n: number) => string; onChange: (n: number) => void }): React.JSX.Element {
   return (
+        {window.api.platform !== 'darwin' && (
+          <Row icon={ClipboardPaste} label="Ctrl+V cola" hint="Desligado, Ctrl+V vai para o servidor (útil no vim). Ctrl+Shift+V e o clique direito sempre colam." htmlFor="s-ctrlv">
+            <Switch id="s-ctrlv" checked={t.ctrlVPaste} onCheckedChange={(v) => set({ ctrlVPaste: v })} />
+          </Row>
+        )}
     <Select value={String(value)} onValueChange={(v) => onChange(Number(v))}>
       <SelectTrigger size="sm" className="w-40" aria-label={label}>
         <SelectValue />

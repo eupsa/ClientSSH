@@ -82,7 +82,7 @@ Se um dia a chave do servidor **mudar**, a conexão é bloqueada com o alerta **
 Cada servidor abre numa **aba**, e dá para ter vários ao mesmo tempo.
 
 - **Buscar no terminal**: `⌘F` (Mac) ou `Ctrl+F`. `Enter` vai para o próximo, `Shift+Enter` para o anterior, `Esc` fecha.
-- **Copiar e colar** no Windows e Linux: `Ctrl+Shift+C` copia; `Ctrl+V` ou `Ctrl+Shift+V` cola (o `Ctrl+C` continua mandando interrupção ao servidor). No Mac, `⌘C` e `⌘V`. **Clique direito**: com texto selecionado copia, sem seleção cola. Texto colado vai como está, sem caracteres estranhos: quebras de linha viram Enter e programas que pedem colagem protegida (bracketed paste) a recebem.
+- **Copiar e colar** no Windows e Linux: `Ctrl+Shift+C` copia; `Ctrl+V` ou `Ctrl+Shift+V` cola (o `Ctrl+C` continua mandando interrupção ao servidor). Quem usa `Ctrl+V` no vim pode desligar **Ctrl+V cola** em **Configurações → Terminal**; aí só `Ctrl+Shift+V` e o clique direito colam. No Mac, `⌘C` e `⌘V`. **Clique direito**: com texto selecionado copia, sem seleção cola. Texto colado vai como está, sem caracteres estranhos: quebras de linha viram Enter e programas que pedem colagem protegida (bracketed paste) a recebem.
 - **Links** no terminal abrem no navegador ao clicar.
 - **Conexão caiu?** Aparece a mensagem com o motivo e o botão **Reconectar**.
 - Aparência (tema, fonte, tamanho, altura da linha, cursor) em **Configurações → Terminal**, valendo na hora para todos os terminais abertos.
