@@ -1,7 +1,7 @@
 {
   "name": "clientssh",
   "productName": "ClientSSH",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "Cliente SSH, SFTP e SCP local",
   "license": "Apache-2.0",
   "homepage": "https://github.com/eupsa/ClientSSH",
