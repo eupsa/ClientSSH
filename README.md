@@ -4,7 +4,7 @@
 
 # ClientSSH
 
-**Cliente SSH, SFTP e SCP para o seu computador. Sem conta, sem nuvem, sem telemetria.**
+**Cliente SSH, SFTP e SCP para o seu computador, com cofre cifrado.**
 
 Guarde seus servidores num cofre cifrado, abra vários terminais em abas e mova arquivos arrastando, tudo numa janela só.
 
