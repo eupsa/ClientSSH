@@ -22,7 +22,8 @@ interface State {
   settingsOpen: boolean
   openSettings: () => void
   closeSettings: () => void
-  open: (c: ConnMeta) => void
+  // background: abre a aba sem ir para ela (ex.: painel esquerdo da visão Arquivos). Devolve a chave da aba.
+  open: (c: ConnMeta, opts?: { background?: boolean }) => string
   close: (key: string) => void
   activate: (key: string) => void
   patch: (key: string, p: Partial<Tab>) => void
@@ -36,12 +37,13 @@ export const useSessions = create<State>((set, get) => ({
   openSettings: () => set({ settingsOpen: true, active: 'settings' }),
   closeSettings: () =>
     set((s) => ({ settingsOpen: false, active: s.active === 'settings' ? (s.tabs.at(-1)?.key ?? 'home') : s.active })),
-  open: (c) => {
+  open: (c, opts) => {
     const key = crypto.randomUUID()
     set((s) => ({
       tabs: [...s.tabs, { key, connId: c.id, title: c.name, status: 'connecting', view: 'terminal' }],
-      active: key
+      active: opts?.background ? s.active : key
     }))
+    return key
   },
   close: (key) => {
     const s = get()

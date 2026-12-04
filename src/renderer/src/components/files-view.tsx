@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import {
   ArrowDownToLine,
   ArrowDownUp,
+  ArrowRightLeft,
   ArrowUpFromLine,
   CircleAlert,
   CircleCheck,
@@ -9,25 +10,30 @@ import {
   FolderDown,
   FolderUp,
   Info,
+  Laptop,
   ListX,
   Loader2,
   Server
 } from 'lucide-react'
 import { Group, Panel, Separator } from 'react-resizable-panels'
 import { cn } from 'cn'
+import { toast } from 'sonner'
 import type { Direction, Entry, Protocol } from '../../../shared/files'
-import { call } from '@/store'
+import { call, useApp } from '@/store'
+import { useSessions } from '@/sessions'
 import { formatBytes, useTransfers } from '@/transfers'
 import { ConfirmDialog } from './confirm-dialog'
 import { DRAG_MIME, FilePane, type DragPayload, type PaneApi, type Side } from './file-pane'
 import { Input } from './ui/input'
 import { Button } from './ui/button'
+import { Select, SelectContent, SelectGroup, SelectItem, SelectLabel, SelectSeparator, SelectTrigger, SelectValue } from './ui/select'
 import { Tip } from './ui/tooltip'
 
 const localSep = window.api.platform === 'win32' ? '\\' : '/'
 
 const localApi: PaneApi = {
-  side: 'local',
+  kind: 'local',
+  id: 'local',
   sep: localSep,
   home: () => window.api.local.home(),
   list: (p) => window.api.local.list(p),
@@ -38,7 +44,8 @@ const localApi: PaneApi = {
 
 function remoteApi(sessionId: string): PaneApi {
   return {
-    side: 'remote',
+    kind: 'remote',
+    id: sessionId,
     sep: '/',
     home: () => window.api.sftp.home(sessionId),
     list: (p) => window.api.sftp.list(sessionId, p),
@@ -54,22 +61,42 @@ interface PaneState {
   entries: Entry[]
 }
 
-interface Pending {
+// O que um painel mostra: este computador ou um servidor aberto (sessão SSH).
+type Endpoint = { kind: 'local' } | { kind: 'remote'; sessionId: string; title: string }
+
+interface Job {
   direction: Direction
+  sessionId: string // origem em download/copy, destino em upload
+  toSessionId?: string // destino em copy
+  protocol: Protocol
   fromDir: string
   toDir: string
   names: string[]
-  conflicts: string[]
 }
 
-export function FilesView({ sessionId }: { sessionId: string }): React.JSX.Element {
+// De onde p/ onde: computador ↔ servidor ou servidor → servidor.
+function jobKind(a: Endpoint, b: Endpoint): Pick<Job, 'direction' | 'sessionId' | 'toSessionId'> | null {
+  if (a.kind === 'local' && b.kind === 'remote') return { direction: 'upload', sessionId: b.sessionId }
+  if (a.kind === 'remote' && b.kind === 'local') return { direction: 'download', sessionId: a.sessionId }
+  if (a.kind === 'remote' && b.kind === 'remote') return { direction: 'copy', sessionId: a.sessionId, toSessionId: b.sessionId }
+  return null
+}
+
+const other = (s: Side): Side => (s === 'left' ? 'right' : 'left')
+const endpointName = (e: Endpoint): string => (e.kind === 'local' ? 'Este computador' : e.title)
+
+export function FilesView({ sessionId, title }: { sessionId: string; title: string }): React.JSX.Element {
   const remote = useMemo(() => remoteApi(sessionId), [sessionId])
-  const panes = useRef<Record<Side, PaneState | null>>({ local: null, remote: null })
-  const [focused, setFocused] = useState<Side>('local')
-  const [pending, setPending] = useState<Pending | null>(null)
+  const panes = useRef<Record<Side, PaneState | null>>({ left: null, right: null })
+  const [focused, setFocused] = useState<Side>('left')
+  const [pending, setPending] = useState<(Job & { conflicts: string[] }) | null>(null)
   // Servidor sem SFTP → modo SCP: sem navegação remota, só envio/recebimento por caminho.
   const [protocol, setProtocol] = useState<Protocol | null>(null)
   const [scpDir, setScpDir] = useState('')
+  // Painel esquerdo: este computador (padrão) ou outro servidor aberto, p/ copiar de um servidor p/ outro.
+  const [left, setLeft] = useState<Endpoint>({ kind: 'local' })
+  const leftApi = useMemo(() => (left.kind === 'local' ? localApi : remoteApi(left.sessionId)), [left])
+  const right: Endpoint = useMemo(() => ({ kind: 'remote', sessionId, title }), [sessionId, title])
 
   useEffect(() => {
     let live = true
@@ -85,44 +112,70 @@ export function FilesView({ sessionId }: { sessionId: string }): React.JSX.Eleme
     return () => void (live = false)
   }, [sessionId])
 
-  const onLocalState = useCallback((s: PaneState) => void (panes.current.local = s), [])
-  const onRemoteState = useCallback((s: PaneState) => void (panes.current.remote = s), [])
+  // Servidor do painel esquerdo caiu ou a aba fechou: volta p/ este computador.
+  const leftAlive = useSessions((s) => left.kind === 'local' || s.tabs.some((t) => t.sessionId === left.sessionId && t.status === 'ready'))
+  useEffect(() => {
+    if (leftAlive) return
+    setLeft({ kind: 'local' })
+    toast.info('A conexão do painel esquerdo foi encerrada. Voltando para o computador.')
+  }, [leftAlive])
 
-  async function enqueue(p: Omit<Pending, 'conflicts'>): Promise<void> {
-    await call(window.api.transfer.enqueue(sessionId, p.direction, p.fromDir, p.toDir, p.names, protocol ?? 'sftp'))
+  const onLeftState = useCallback((s: PaneState) => void (panes.current.left = s), [])
+  const onRightState = useCallback((s: PaneState) => void (panes.current.right = s), [])
+  const endpoint = (s: Side): Endpoint => (s === 'left' ? left : right)
+
+  async function enqueue(j: Job): Promise<void> {
+    await call(window.api.transfer.enqueue(j.sessionId, j.direction, j.fromDir, j.toDir, j.names, j.protocol, j.toSessionId))
   }
 
-  // Confere conflitos contra a listagem do painel de destino quando o destino é a pasta aberta nele.
-  // shortcut: soltar sobre uma subpasta não checa conflito (sobrescreve); listar o destino antes se incomodar.
-  function request(direction: Direction, fromDir: string, names: string[], toDir?: string): void {
-    if (protocol === 'scp' && direction === 'upload') {
-      // SCP não lista o destino: sem checagem de conflito, sobrescreve (avisado na UI)
-      if (scpDir.startsWith('/')) void enqueue({ direction, fromDir, toDir: scpDir, names })
+  // Manda `names` do painel `from` p/ o outro. Confere conflitos contra a listagem do destino quando o destino é a
+  // pasta aberta nele. shortcut: soltar sobre uma subpasta não checa conflito (sobrescreve); listar o destino antes se incomodar.
+  function request(from: Side, fromDir: string, names: string[], toDir?: string): void {
+    const to = other(from)
+    const kind = jobKind(endpoint(from), endpoint(to))
+    if (!kind) return
+    // o SCP só vale p/ a sessão desta aba (painel direito sem SFTP)
+    const scp = protocol === 'scp' && kind.direction !== 'copy' && (kind.sessionId === sessionId)
+    if (protocol === 'scp' && kind.direction === 'copy') {
+      toast.info('Copiar entre servidores precisa de SFTP nos dois. Este servidor só oferece SCP.')
       return
     }
-    const dest = panes.current[direction === 'download' ? 'local' : 'remote']
-    const to = toDir ?? dest?.path
-    if (!to) return
-    const existing = to === dest?.path ? new Set(dest.entries.map((e) => e.name)) : new Set<string>()
+    if (scp && kind.direction === 'upload') {
+      // SCP não lista o destino: sem checagem de conflito, sobrescreve (avisado na UI)
+      if (scpDir.startsWith('/')) void enqueue({ ...kind, protocol: 'scp', fromDir, toDir: scpDir, names })
+      return
+    }
+    const dest = panes.current[to]
+    const target = toDir ?? dest?.path
+    if (!target) return
+    const existing = target === dest?.path ? new Set(dest.entries.map((e) => e.name)) : new Set<string>()
     const conflicts = names.filter((n) => existing.has(n))
-    const p = { direction, fromDir, toDir: to, names }
-    if (conflicts.length) setPending({ ...p, conflicts })
-    else void enqueue(p)
+    const job: Job = { ...kind, protocol: scp ? 'scp' : 'sftp', fromDir, toDir: target, names }
+    if (conflicts.length) setPending({ ...job, conflicts })
+    else void enqueue(job)
   }
 
   function onDrop(side: Side, p: DragPayload | { external: string[] }, toDir: string): void {
     if ('external' in p) {
-      // arquivos do Finder/Explorer: agrupa por pasta de origem
+      // arquivos do Finder/Explorer: só p/ painel de servidor; agrupa por pasta de origem
+      const dst = endpoint(side)
+      if (dst.kind !== 'remote') return
       const groups = new Map<string, string[]>()
       for (const full of p.external) {
         const i = full.lastIndexOf(localSep)
         const dir = i <= 0 ? localSep : full.slice(0, i) || localSep
         groups.set(dir, [...(groups.get(dir) ?? []), full.slice(i + 1)])
       }
-      for (const [dir, names] of groups) request('upload', dir, names, toDir)
+      const scp = protocol === 'scp' && dst.sessionId === sessionId
+      for (const [dir, names] of groups) void enqueue({ direction: 'upload', sessionId: dst.sessionId, protocol: scp ? 'scp' : 'sftp', fromDir: dir, toDir, names })
       return
     }
-    request(side === 'local' ? 'download' : 'upload', p.dir, p.names, toDir)
+    request(other(side), p.dir, p.names, toDir)
+  }
+
+  const sendTo = (s: Side): string => {
+    const dst = endpoint(other(s))
+    return dst.kind === 'local' ? 'Baixar para o computador' : `Enviar para ${dst.title}`
   }
 
   return (
@@ -130,13 +183,17 @@ export function FilesView({ sessionId }: { sessionId: string }): React.JSX.Eleme
       <Group orientation="horizontal" className="min-h-0 flex-1">
         <Panel defaultSize="50" minSize={240}>
           <FilePane
-            api={localApi}
-            title="Computador"
-            active={focused === 'local'}
-            onFocus={() => setFocused('local')}
-            onState={onLocalState}
-            onSend={(names, dir) => request('upload', dir, names)}
-            onDrop={(p, to) => onDrop('local', p, to)}
+            key={leftApi.id}
+            api={leftApi}
+            title={left.kind === 'local' ? 'Computador' : left.title}
+            header={<LeftPicker value={left} exclude={sessionId} onChange={setLeft} />}
+            sendLabel={sendTo('left')}
+            sendRight
+            active={focused === 'left'}
+            onFocus={() => setFocused('left')}
+            onState={onLeftState}
+            onSend={(names, dir) => request('left', dir, names)}
+            onDrop={(p, to) => onDrop('left', p, to)}
           />
         </Panel>
         <Separator className="w-px bg-border/60 transition-colors hover:bg-ring data-[separator=active]:bg-ring" />
@@ -145,22 +202,26 @@ export function FilesView({ sessionId }: { sessionId: string }): React.JSX.Eleme
             <FilePane
               key={sessionId}
               api={remote}
-              title="Servidor"
-              active={focused === 'remote'}
-              onFocus={() => setFocused('remote')}
-              onState={onRemoteState}
-              onSend={(names, dir) => request('download', dir, names)}
-              onDrop={(p, to) => onDrop('remote', p, to)}
+              title={title}
+              sendLabel={sendTo('right')}
+              sendRight={false}
+              active={focused === 'right'}
+              onFocus={() => setFocused('right')}
+              onState={onRightState}
+              onSend={(names, dir) => request('right', dir, names)}
+              onDrop={(p, to) => onDrop('right', p, to)}
             />
           ) : protocol === 'scp' ? (
             <ScpPane
               dir={scpDir}
+              self={sessionId}
+              target={endpointName(left)}
               onDir={setScpDir}
               onDownload={(path) => {
                 const i = path.lastIndexOf('/')
-                request('download', path.slice(0, i) || '/', [path.slice(i + 1)])
+                request('right', path.slice(0, i) || '/', [path.slice(i + 1)])
               }}
-              onDrop={(p) => onDrop('remote', p, scpDir)}
+              onDrop={(p) => onDrop('right', p, scpDir)}
             />
           ) : (
             <div className="flex h-full items-center justify-center text-muted-foreground">
@@ -170,7 +231,7 @@ export function FilesView({ sessionId }: { sessionId: string }): React.JSX.Eleme
         </Panel>
       </Group>
 
-      <TransferPanel sessionId={sessionId} />
+      <TransferPanel sessions={left.kind === 'remote' ? [sessionId, left.sessionId] : [sessionId]} />
 
       <ConfirmDialog
         open={!!pending}
@@ -187,14 +248,118 @@ export function FilesView({ sessionId }: { sessionId: string }): React.JSX.Eleme
   )
 }
 
+// Seletor do painel esquerdo: este computador, servidores já abertos em outras abas ou conexões salvas
+// (essas abrem numa aba em segundo plano e entram aqui quando conectam).
+function LeftPicker({ value, exclude, onChange }: { value: Endpoint; exclude: string; onChange: (e: Endpoint) => void }): React.JSX.Element {
+  const tabs = useSessions((s) => s.tabs)
+  const open = useSessions((s) => s.open)
+  const connections = useApp((s) => s.connections)
+  const [waiting, setWaiting] = useState<{ key: string; name: string } | null>(null)
+
+  const live = tabs.filter((t) => t.status === 'ready' && t.sessionId && t.sessionId !== exclude)
+  const liveConn = new Set(live.map((t) => t.connId))
+  // o servidor desta aba já está no painel da direita
+  const self = tabs.find((t) => t.sessionId === exclude)?.connId
+  const saved = connections.filter((c) => !liveConn.has(c.id) && c.id !== self)
+
+  // Conexão salva aberta daqui: espera a aba conectar (ou falhar).
+  const waitingTab = useSessions((s) => (waiting ? s.tabs.find((t) => t.key === waiting.key) : undefined))
+  useEffect(() => {
+    if (!waiting) return
+    if (!waitingTab) return setWaiting(null) // aba fechada antes de conectar
+    if (waitingTab.status === 'ready' && waitingTab.sessionId) {
+      onChange({ kind: 'remote', sessionId: waitingTab.sessionId, title: waitingTab.title })
+      setWaiting(null)
+    } else if (waitingTab.status === 'error' || waitingTab.status === 'closed') {
+      toast.error(`Não foi possível conectar em ${waiting.name}.`)
+      setWaiting(null)
+    }
+  }, [waiting, waitingTab, onChange])
+
+  function pick(v: string): void {
+    if (v === 'local') return onChange({ kind: 'local' })
+    if (v.startsWith('s:')) {
+      const t = live.find((x) => x.sessionId === v.slice(2))
+      if (t?.sessionId) onChange({ kind: 'remote', sessionId: t.sessionId, title: t.title })
+      return
+    }
+    const c = connections.find((x) => x.id === v.slice(2))
+    if (!c) return
+    setWaiting({ key: open(c, { background: true }), name: c.name })
+  }
+
+  const current = value.kind === 'local' ? 'local' : `s:${value.sessionId}`
+  return (
+    <Select value={current} onValueChange={pick}>
+      <Tip label="Trocar o que aparece neste painel">
+        <SelectTrigger size="sm" aria-label="Painel da esquerda" className="mr-1 h-7 max-w-48 gap-1.5 border-none bg-transparent px-1.5 text-[11px] font-medium tracking-wide uppercase shadow-none dark:bg-transparent">
+          {waiting ? (
+            <span className="flex items-center gap-1.5 truncate">
+              <Loader2 className="size-3.5 animate-spin" />
+              Conectando {waiting.name}…
+            </span>
+          ) : (
+            <SelectValue />
+          )}
+        </SelectTrigger>
+      </Tip>
+      <SelectContent>
+        <SelectItem value="local">
+          <Laptop className="size-3.5" strokeWidth={1.75} />
+          Este computador
+        </SelectItem>
+        {/* o servidor atual do painel esquerdo continua na lista mesmo se a aba dele estiver em outra situação */}
+        {value.kind === 'remote' && !live.some((t) => t.sessionId === value.sessionId) && (
+          <SelectItem value={current}>
+            <Server className="size-3.5" strokeWidth={1.75} />
+            {value.title}
+          </SelectItem>
+        )}
+        {live.length > 0 && (
+          <>
+            <SelectSeparator />
+            <SelectGroup>
+              <SelectLabel>Servidores abertos</SelectLabel>
+              {live.map((t) => (
+                <SelectItem key={t.key} value={`s:${t.sessionId}`}>
+                  <Server className="size-3.5 text-emerald-500" strokeWidth={1.75} />
+                  {t.title}
+                </SelectItem>
+              ))}
+            </SelectGroup>
+          </>
+        )}
+        {saved.length > 0 && (
+          <>
+            <SelectSeparator />
+            <SelectGroup>
+              <SelectLabel>Conectar e abrir aqui</SelectLabel>
+              {saved.map((c) => (
+                <SelectItem key={c.id} value={`c:${c.id}`}>
+                  <Server className="size-3.5" strokeWidth={1.75} />
+                  {c.name}
+                </SelectItem>
+              ))}
+            </SelectGroup>
+          </>
+        )}
+      </SelectContent>
+    </Select>
+  )
+}
+
 // Painel remoto quando o servidor não oferece SFTP.
 function ScpPane({
   dir,
+  self,
+  target,
   onDir,
   onDownload,
   onDrop
 }: {
   dir: string
+  self: string
+  target: string // nome do painel ao lado
   onDir: (d: string) => void
   onDownload: (path: string) => void
   onDrop: (p: DragPayload | { external: string[] }) => void
@@ -209,7 +374,7 @@ function ScpPane({
     const raw = e.dataTransfer.getData(DRAG_MIME)
     if (raw) {
       const p = JSON.parse(raw) as DragPayload
-      if (p.side === 'local') onDrop(p)
+      if (p.from !== self) onDrop(p)
       return
     }
     const external = [...e.dataTransfer.files].map((f) => window.api.local.pathForFile(f)).filter(Boolean)
@@ -245,7 +410,7 @@ function ScpPane({
           </span>
           <Input value={dir} onChange={(e) => onDir(e.target.value)} spellCheck={false} className="font-mono text-xs" />
           <span className="text-xs text-muted-foreground">
-            Arraste arquivos para cá ou use “Enviar para o servidor” no painel ao lado. Arquivos com o mesmo nome são
+            Arraste arquivos para cá ou use “Enviar” no painel ao lado. Arquivos com o mesmo nome são
             substituídos.
           </span>
         </label>
@@ -275,7 +440,7 @@ function ScpPane({
             </Button>
           </div>
           <span className="text-xs text-muted-foreground">
-            Caminho completo de um arquivo ou pasta. Vai para a pasta aberta no painel do computador.
+            Caminho completo de um arquivo ou pasta. Vai para a pasta aberta no painel ao lado ({target}).
           </span>
         </form>
       </div>
@@ -283,11 +448,11 @@ function ScpPane({
   )
 }
 
-function TransferPanel({ sessionId }: { sessionId: string }): React.JSX.Element | null {
+function TransferPanel({ sessions }: { sessions: string[] }): React.JSX.Element | null {
   const all = useTransfers((s) => s.items)
   const clear = useTransfers((s) => s.clear)
   const items = Object.values(all)
-    .filter((t) => t.sessionId === sessionId)
+    .filter((t) => sessions.includes(t.sessionId) || (!!t.toSessionId && sessions.includes(t.toSessionId)))
     .reverse()
   if (!items.length) return null
   const active = items.filter((t) => t.status === 'running' || t.status === 'queued').length
@@ -308,7 +473,15 @@ function TransferPanel({ sessionId }: { sessionId: string }): React.JSX.Element 
         {items.map((t) => {
           const pct = t.total ? Math.min(100, (t.transferred / t.total) * 100) : t.status === 'done' ? 100 : 0
           const Icon =
-            t.status === 'done' ? CircleCheck : t.status === 'error' ? CircleAlert : t.direction === 'download' ? ArrowDownToLine : ArrowUpFromLine
+            t.status === 'done'
+              ? CircleCheck
+              : t.status === 'error'
+                ? CircleAlert
+                : t.direction === 'download'
+                  ? ArrowDownToLine
+                  : t.direction === 'copy'
+                    ? ArrowRightLeft
+                    : ArrowUpFromLine
           return (
             <li key={t.id} className="flex items-center gap-3 px-3 py-1 text-xs">
               <Icon

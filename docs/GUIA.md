@@ -105,6 +105,8 @@ Enquanto você digita, o resto do comando aparece **apagado** depois do cursor:
 
 Na aba de um servidor, clique em **Arquivos**. Seu computador fica à **esquerda** e o servidor à **direita**.
 
+- **Servidor para servidor**: no título do painel da esquerda (**Este computador ⌄**) escolha outro servidor: um já aberto em outra aba (**Servidores abertos**) ou qualquer conexão salva (**Conectar e abrir aqui**, que conecta numa aba em segundo plano). Daí é só arrastar, ou usar **Enviar para …**, de um servidor para o outro. Os arquivos passam pelo app em fluxo, sem ficar no seu disco, e nenhum servidor recebe a senha ou a chave do outro. Precisa de SFTP nos dois. Se o servidor da esquerda desconectar, o painel volta para o computador.
+
 - **Navegar**: duplo clique ou `Enter` abre a pasta; `Backspace` ou a seta **Pasta acima** sobe um nível; clique num trecho do caminho para voltar até ele.
 - **Digitar ou colar um caminho**: `⌘L` / `Ctrl+L`, o botão **Digitar caminho** ou um clique no espaço vazio da barra. Aceita caminho absoluto, `~` (sua pasta pessoal ou a do usuário no servidor) e relativo. `Enter` vai, `Esc` cancela.
 - **Enviar e baixar**: arraste os arquivos de um lado para o outro, ou solte numa pasta da lista para mandar direto para ela. Pastas vão inteiras. Também dá para arrastar arquivos do Finder ou do Explorer direto para o lado do servidor.
@@ -113,7 +115,7 @@ Na aba de um servidor, clique em **Arquivos**. Seu computador fica à **esquerda
 - **Nova pasta**, **Renomear** (`F2`), **Excluir** (`Delete`, ou `⌘⌫` no Mac, com confirmação) e **Atualizar**. No seu computador, excluir manda para a **Lixeira**; no servidor, apaga de vez.
 - **Permissões** (chmod): no servidor, quando a conexão usa SFTP.
 - **Ordenar**: clique no cabeçalho Nome, Tamanho ou Modificado.
-- **Fila de transferências** (embaixo): progresso de cada envio e download; **Limpar concluídas** limpa a lista.
+- **Fila de transferências** (embaixo): progresso de cada envio, download e cópia entre servidores; **Limpar concluídas** limpa a lista.
 
 ### SFTP ou SCP
 
@@ -183,10 +185,10 @@ Trancar o cofre não fecha os terminais abertos.
 | Altura da linha | 1.0 a 1.6 (padrão 1.2) |
 | Cursor | Bloco, Barra, Sublinhado |
 | Cursor piscando | Liga/desliga |
-
-Uma prévia mostra o resultado. **Restaurar padrão** volta tudo como era.
 | Ctrl+V cola (Win/Linux) | Liga/desliga |
 | Autocompletar | Sugerir comandos, lembrar comandos digitados, sugerir programas do servidor, limpar histórico |
+
+Uma prévia mostra o resultado. **Restaurar padrão** volta tudo como era.
 
 ### Conexão
 

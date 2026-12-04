@@ -7,7 +7,19 @@ import type { Entry, Listing } from '../shared/files'
 // Subconjunto do SFTPWrapper que o app usa (fake nos testes).
 export type Sftp = Pick<
   SFTPWrapper,
-  'readdir' | 'stat' | 'lstat' | 'realpath' | 'mkdir' | 'rename' | 'unlink' | 'rmdir' | 'chmod' | 'fastGet' | 'fastPut'
+  | 'readdir'
+  | 'stat'
+  | 'lstat'
+  | 'realpath'
+  | 'mkdir'
+  | 'rename'
+  | 'unlink'
+  | 'rmdir'
+  | 'chmod'
+  | 'fastGet'
+  | 'fastPut'
+  | 'createReadStream'
+  | 'createWriteStream'
 >
 
 const S_IFMT = 0o170000

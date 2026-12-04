@@ -4,7 +4,7 @@ import type { Transfer } from '../../shared/files'
 interface State {
   items: Record<string, Transfer>
   // muda quando uma transferência termina → painéis do destino recarregam
-  finished: { to: string; direction: Transfer['direction']; at: number } | null
+  finished: { to: string; dest: string; at: number } | null
   clear: () => Promise<void>
 }
 
@@ -27,10 +27,15 @@ export function wireTransfers(): () => void {
       items: { ...s.items, [t.id]: t },
       finished:
         t.status !== prev?.status && (t.status === 'done' || t.status === 'error')
-          ? { to: t.to, direction: t.direction, at: Date.now() }
+          ? { to: t.to, dest: destOf(t), at: Date.now() }
           : s.finished
     }))
   })
+}
+
+// Onde a transferência escreve: 'local' (este computador) ou o id da sessão SSH de destino.
+export function destOf(t: Transfer): string {
+  return t.direction === 'download' ? 'local' : t.direction === 'copy' ? (t.toSessionId ?? '') : t.sessionId
 }
 
 export function formatBytes(n: number): string {

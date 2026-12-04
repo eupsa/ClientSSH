@@ -16,12 +16,14 @@ export interface Listing {
 }
 
 export type TransferStatus = 'queued' | 'running' | 'done' | 'error'
-export type Direction = 'download' | 'upload'
+// copy = servidor → servidor (SFTP de uma sessão p/ o SFTP de outra, em fluxo pelo app)
+export type Direction = 'download' | 'upload' | 'copy'
 export type Protocol = 'sftp' | 'scp'
 
 export interface Transfer {
   id: string
-  sessionId: string
+  sessionId: string // origem em download/copy, destino em upload
+  toSessionId?: string // destino em copy
   direction: Direction
   protocol: Protocol
   name: string

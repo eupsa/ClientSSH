@@ -48,7 +48,9 @@ const fake: Sftp = {
   fastGet: cb((a: string, b: string, o: { step?: (n: number) => void }, done: (e: unknown) => void) =>
     fs.copyFile(a, b, (e) => { if (!e) o.step?.(fs.statSync(b).size); done(e ?? undefined) })),
   fastPut: cb((a: string, b: string, o: { step?: (n: number) => void }, done: (e: unknown) => void) =>
-    fs.copyFile(a, b, (e) => { if (!e) o.step?.(fs.statSync(b).size); done(e ?? undefined) }))
+    fs.copyFile(a, b, (e) => { if (!e) o.step?.(fs.statSync(b).size); done(e ?? undefined) })),
+  createReadStream: cb((p: string) => fs.createReadStream(p)),
+  createWriteStream: cb((p: string) => fs.createWriteStream(p))
 }
 
 async function tree(): Promise<{ srv: string; pc: string }> {
@@ -145,4 +147,24 @@ test('local.list lista pasta real', async () => {
   const { srv } = await tree()
   const l = await local.list(srv)
   assert.deepEqual(l.entries.map((e) => e.name), ['proj', 'solo.txt'])
+})
+
+test('copy servidor → servidor: pasta recursiva em fluxo, progresso total, link p/ pasta ignorado', async () => {
+  const { srv, pc } = await tree() // "pc" faz o papel do 2º servidor aqui
+  const { q, done } = queue()
+  q.enqueue('A', 'copy', srv, pc, ['proj', 'solo.txt'], 'sftp', 'B')
+  await done()
+  assert.equal(await readFile(join(pc, 'proj', 'a.txt'), 'utf8'), 'aaaa')
+  assert.equal(await readFile(join(pc, 'proj', 'src', 'b.txt'), 'utf8'), 'bb')
+  assert.equal(await readFile(join(pc, 'solo.txt'), 'utf8'), 'x')
+  assert.equal(fs.existsSync(join(pc, 'proj', 'loop')), false)
+  const proj = q.list().find((t) => t.name === 'proj')!
+  assert.deepEqual([proj.status, proj.total, proj.transferred, proj.toSessionId], ['done', 6, 6, 'B'])
+})
+
+test('failSession derruba cópia na fila quando o destino cai', () => {
+  const q = new TransferQueue({ getSftp: () => new Promise(() => {}), getExec: () => () => Promise.reject(new Error()), emit: () => {} })
+  q.enqueue('A', 'copy', '/a', '/b', ['1', '2', '3'], 'sftp', 'B')
+  q.failSession('B')
+  assert.ok(q.list().some((t) => t.status === 'error' && t.error === 'Conexão encerrada.'))
 })

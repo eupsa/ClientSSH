@@ -476,8 +476,13 @@ export function registerVaultIpc(vault: Vault, getWindow: () => BrowserWindow | 
   ipcMain.handle('scp:home', (_e, id: unknown) => run(() => scpHome((cmd) => ssh.exec(sid(id), cmd))))
   ipcMain.handle(
     'transfer:enqueue',
-    (_e, id: unknown, dir: unknown, fromDir: unknown, toDir: unknown, names: unknown, proto: unknown) =>
+    (_e, id: unknown, dir: unknown, fromDir: unknown, toDir: unknown, names: unknown, proto: unknown, toId: unknown) =>
     run(() => {
+      if (dir === 'copy') {
+        // servidor → servidor: só SFTP, dois caminhos remotos, duas sessões
+        if (proto !== undefined && proto !== 'sftp') throw new VaultError('invalid-input')
+        return transfers.enqueue(sid(id), 'copy', paths.remotePath(fromDir), paths.remotePath(toDir), paths.names(names), 'sftp', sid(toId))
+      }
       if (dir !== 'download' && dir !== 'upload') throw new VaultError('invalid-input')
       if (proto !== undefined && proto !== 'sftp' && proto !== 'scp') throw new VaultError('invalid-input')
       const [from, to] =

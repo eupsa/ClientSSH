@@ -41,13 +41,15 @@ export class TransferQueue {
     fromDir: string,
     toDir: string,
     names: string[],
-    protocol: Protocol = 'sftp'
+    protocol: Protocol = 'sftp',
+    toSessionId?: string
   ): string[] {
-    const join2 = direction === 'download' ? posix.join : join
+    const join2 = direction === 'upload' ? join : posix.join
     const ids = names.map((name) => {
       const t: Transfer = {
         id: randomUUID(),
         sessionId,
+        ...(direction === 'copy' ? { toSessionId } : {}),
         direction,
         protocol,
         name,
@@ -72,7 +74,7 @@ export class TransferQueue {
   // Sessão caiu: o que ainda está na fila falha com mensagem clara.
   failSession(sessionId: string): void {
     for (const t of this.items) {
-      if (t.sessionId === sessionId && t.status === 'queued') {
+      if ((t.sessionId === sessionId || t.toSessionId === sessionId) && t.status === 'queued') {
         t.status = 'error'
         t.error = 'Conexão encerrada.'
         this.deps.emit({ ...t })
@@ -117,6 +119,24 @@ export class TransferQueue {
         return
       }
       const sftp = await this.deps.getSftp(t.sessionId)
+      if (t.direction === 'copy') {
+        const dst = await this.deps.getSftp(t.toSessionId!)
+        const jobs = await planCopy(sftp, dst, t.from, t.to)
+        t.total = jobs.reduce((n, j) => n + j.size, 0)
+        tick(true)
+        let done = 0
+        for (const j of jobs) {
+          await copyFile(sftp, dst, j.from, j.to, (sent) => {
+            t.transferred = done + sent
+            tick()
+          })
+          done += j.size
+          t.transferred = done
+        }
+        t.status = 'done'
+        tick(true)
+        return
+      }
       const jobs = t.direction === 'download' ? await planDownload(sftp, t.from, t.to) : await planUpload(sftp, t.from, t.to)
       t.total = jobs.reduce((n, j) => n + j.size, 0)
       tick(true)
@@ -169,16 +189,57 @@ export async function planDownload(s: Sftp, from: string, toDir: string): Promis
   return out
 }
 
+// Pasta remota: cria; se já existe, segue; outro erro propaga.
+async function ensureDir(s: Sftp, dir: string): Promise<void> {
+  await remote.mkdir(s, dir).catch(async (e) => {
+    const exists = await remote.stat(s, dir).then((x) => x.isDirectory(), () => false)
+    if (!exists) throw e
+  })
+}
+
+// Servidor → servidor. Cria as pastas no destino durante o plano; links p/ pasta não são seguidos.
+export async function planCopy(src: Sftp, dst: Sftp, from: string, toDir: string): Promise<FileJob[]> {
+  const st = await remote.stat(src, from)
+  const dest = posix.join(toDir, posix.basename(from))
+  if (!st.isDirectory()) return [{ from, to: dest, size: st.size }]
+  await ensureDir(dst, dest)
+  const { entries } = await remote.list(src, from)
+  const out: FileJob[] = []
+  for (const e of entries) {
+    if (e.type === 'link' && e.isDir) continue
+    out.push(...(await planCopy(src, dst, posix.join(from, e.name), dest)))
+  }
+  return out
+}
+
+// Lê do SFTP de origem e escreve no de destino em fluxo: nada passa pelo disco deste computador.
+function copyFile(src: Sftp, dst: Sftp, from: string, to: string, step: (sent: number) => void): Promise<void> {
+  return new Promise((resolve, reject) => {
+    const r = src.createReadStream(from)
+    const w = dst.createWriteStream(to)
+    let sent = 0
+    const fail = (e: unknown): void => {
+      r.destroy()
+      w.destroy()
+      reject(e)
+    }
+    r.on('data', (c: Buffer) => {
+      sent += c.length
+      step(sent)
+    })
+    r.on('error', fail)
+    w.on('error', fail)
+    w.on('close', () => resolve())
+    r.pipe(w)
+  })
+}
+
 // Local → remoto. Cria as pastas remotas durante o plano.
 export async function planUpload(s: Sftp, from: string, toDir: string): Promise<FileJob[]> {
   const st = await stat(from)
   const dest = posix.join(toDir, basename(from))
   if (!st.isDirectory()) return [{ from, to: dest, size: st.size }]
-  await remote.mkdir(s, dest).catch(async (e) => {
-    // pasta já existe: segue; outro erro: propaga
-    const exists = await remote.stat(s, dest).then((x) => x.isDirectory(), () => false)
-    if (!exists) throw e
-  })
+  await ensureDir(s, dest)
   const out: FileJob[] = []
   for (const d of await readdir(from, { withFileTypes: true })) {
     if (d.isSymbolicLink()) continue

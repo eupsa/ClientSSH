@@ -104,7 +104,7 @@ function TabContent({ tab, visible }: { tab: Tab; visible: boolean }): React.JSX
       {tab.filesOpened && (
         <div className="flex min-w-0 flex-1" hidden={!showFiles}>
           {tab.status === 'ready' && tab.sessionId ? (
-            <FilesView sessionId={tab.sessionId} />
+            <FilesView sessionId={tab.sessionId} title={tab.title} />
           ) : (
             <FilesOffline tab={tab} />
           )}

@@ -83,8 +83,9 @@ const api = {
       fromDir: string,
       toDir: string,
       names: string[],
-      protocol?: Protocol
-    ): Promise<Result<string[]>> => ipcRenderer.invoke('transfer:enqueue', id, dir, fromDir, toDir, names, protocol),
+      protocol?: Protocol,
+      toSessionId?: string // destino quando dir = 'copy'
+    ): Promise<Result<string[]>> => ipcRenderer.invoke('transfer:enqueue', id, dir, fromDir, toDir, names, protocol, toSessionId),
     list: (): Promise<Result<Transfer[]>> => ipcRenderer.invoke('transfer:list'),
     clear: (): Promise<Result> => ipcRenderer.invoke('transfer:clear'),
     onUpdate: (cb: (t: Transfer) => void): (() => void) => on('transfer:update', cb)

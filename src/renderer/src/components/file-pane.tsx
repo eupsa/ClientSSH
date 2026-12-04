@@ -29,10 +29,12 @@ import { Input } from '@/components/ui/input'
 import { IS_MAC } from '@/keys'
 import { resolvePathInput } from '@/path-input'
 
-export type Side = 'local' | 'remote'
+// posição do painel na visão Arquivos
+export type Side = 'left' | 'right'
 
 export interface PaneApi {
-  side: Side
+  kind: 'local' | 'remote' // este computador ou um servidor (SFTP)
+  id: string // 'local' ou o id da sessão SSH: identifica o painel no arrastar e o destino das transferências
   sep: string
   home: () => Promise<Result<string>>
   list: (path: string) => Promise<Result<Listing>>
@@ -43,7 +45,7 @@ export interface PaneApi {
 }
 
 export interface DragPayload {
-  side: Side
+  from: string // PaneApi.id de onde saiu
   dir: string
   names: string[]
 }
@@ -53,6 +55,9 @@ export const DRAG_MIME = 'application/x-clientssh'
 interface Props {
   api: PaneApi
   title: string
+  header?: React.ReactNode // no lugar do título (ex.: seletor do painel esquerdo)
+  sendLabel: string
+  sendRight: boolean // o outro painel fica à direita
   active: boolean
   onFocus: () => void
   onState: (s: { path: string; entries: Entry[] }) => void
@@ -85,7 +90,7 @@ function modeString(mode: number, isDir: boolean): string {
   return (isDir ? 'd' : '-') + [...r].map((c, i) => (mode & (1 << (8 - i)) ? c : '-')).join('')
 }
 
-export function FilePane({ api, title, active, onFocus, onState, onSend, onDrop }: Props): React.JSX.Element {
+export function FilePane({ api, title, header, sendLabel, sendRight, active, onFocus, onState, onSend, onDrop }: Props): React.JSX.Element {
   const [path, setPath] = useState<string | null>(null)
   const [entries, setEntries] = useState<Entry[]>([])
   const [loading, setLoading] = useState(false)
@@ -128,8 +133,7 @@ export function FilePane({ api, title, active, onFocus, onState, onSend, onDrop 
   // Transferência terminou com destino nesta pasta → recarrega
   useEffect(() => {
     if (!finished || !path) return
-    const mine = (finished.direction === 'download') === (api.side === 'local')
-    if (mine && finished.to === path) void load(path, true)
+    if (finished.dest === api.id && finished.to === path) void load(path, true)
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [finished])
 
@@ -245,7 +249,7 @@ export function FilePane({ api, title, active, onFocus, onState, onSend, onDrop 
     if (!path) return
     const names = selected.has(name) ? sel : [name]
     if (!selected.has(name)) setSelected(new Set([name]))
-    const payload: DragPayload = { side: api.side, dir: path, names }
+    const payload: DragPayload = { from: api.id, dir: path, names }
     e.dataTransfer.setData(DRAG_MIME, JSON.stringify(payload))
     e.dataTransfer.effectAllowed = 'copy'
   }
@@ -253,7 +257,7 @@ export function FilePane({ api, title, active, onFocus, onState, onSend, onDrop 
   function accepts(e: React.DragEvent): boolean {
     const t = e.dataTransfer.types
     // do sistema só aceita no remoto (upload)
-    return t.includes(DRAG_MIME) || (api.side === 'remote' && t.includes('Files'))
+    return t.includes(DRAG_MIME) || (api.kind === 'remote' && t.includes('Files'))
   }
 
   function drop(e: React.DragEvent, folder?: string): void {
@@ -265,10 +269,10 @@ export function FilePane({ api, title, active, onFocus, onState, onSend, onDrop 
     const raw = e.dataTransfer.getData(DRAG_MIME)
     if (raw) {
       const p = JSON.parse(raw) as DragPayload
-      if (p.side !== api.side) onDrop(p, toDir)
+      if (p.from !== api.id) onDrop(p, toDir)
       return
     }
-    if (api.side === 'remote' && e.dataTransfer.files.length) {
+    if (api.kind === 'remote' && e.dataTransfer.files.length) {
       const external = [...e.dataTransfer.files].map((f) => window.api.local.pathForFile(f)).filter(Boolean)
       if (external.length) onDrop({ external }, toDir)
     }
@@ -316,10 +320,12 @@ export function FilePane({ api, title, active, onFocus, onState, onSend, onDrop 
       )}
     >
       <header className="flex h-9 shrink-0 items-center gap-1 border-b border-border/60 px-2">
-        <span className={cn('mr-1 flex items-center gap-1.5 text-[11px] font-medium tracking-wide uppercase', active ? 'text-foreground' : 'text-muted-foreground')}>
-          {api.side === 'local' ? <Laptop className="size-3.5" strokeWidth={1.75} /> : <Server className="size-3.5" strokeWidth={1.75} />}
-          {title}
-        </span>
+        {header ?? (
+          <span className={cn('mr-1 flex items-center gap-1.5 text-[11px] font-medium tracking-wide uppercase', active ? 'text-foreground' : 'text-muted-foreground')}>
+            {api.kind === 'local' ? <Laptop className="size-3.5" strokeWidth={1.75} /> : <Server className="size-3.5" strokeWidth={1.75} />}
+            {title}
+          </span>
+        )}
         <Bare label="Pasta acima" disabled={!parent} onClick={() => parent && void load(parent)}><ArrowUp /></Bare>
         {editing !== null ? (
           <Input
@@ -438,8 +444,8 @@ export function FilePane({ api, title, active, onFocus, onState, onSend, onDrop 
         <span className="flex-1 truncate pl-1">
           {sel.length ? `${sel.length} selecionado${sel.length > 1 ? 's' : ''}` : `${entries.length} itens`}
         </span>
-        <Bare label={api.side === 'local' ? 'Enviar para o servidor' : 'Baixar para o computador'} disabled={!sel.length} onClick={() => path && onSend(sel, path)}>
-          <Send className={api.side === 'remote' ? 'rotate-180' : ''} />
+        <Bare label={sendLabel} disabled={!sel.length} onClick={() => path && onSend(sel, path)}>
+          <Send className={sendRight ? '' : 'rotate-180'} />
         </Bare>
         <Bare label="Renomear" kbd="F2" disabled={!single} onClick={rename}><Pencil /></Bare>
         {api.chmod && <Bare label="Permissões" disabled={!single} onClick={chmod}><KeyRound /></Bare>}
@@ -452,11 +458,11 @@ export function FilePane({ api, title, active, onFocus, onState, onSend, onDrop 
         onOpenChange={setConfirmDelete}
         title={`Excluir ${sel.length} ${sel.length === 1 ? 'item' : 'itens'}?`}
         description={
-          api.side === 'local'
+          api.kind === 'local'
             ? `${sel.slice(0, 3).join(', ')}${sel.length > 3 ? '…' : ''} vai para a lixeira do sistema.`
             : `${sel.slice(0, 3).join(', ')}${sel.length > 3 ? '…' : ''} será apagado do servidor, com todo o conteúdo das pastas. Não dá para desfazer.`
         }
-        action={api.side === 'local' ? 'Mover para a lixeira' : 'Excluir do servidor'}
+        action={api.kind === 'local' ? 'Mover para a lixeira' : 'Excluir do servidor'}
         onConfirm={() => path && void act(api.remove(path, sel))}
       />
     </section>

@@ -66,7 +66,7 @@ Todo canal tem handler no main que valida a entrada. Respostas de operações us
 
 **Conectar**: `ssh:open` → ssh2 conecta com os segredos do cofre → `hostVerifier` compara com o cofre → se desconhecida ou diferente, emite `ssh:hostkey` e espera `ssh:hostkeyAnswer` → shell PTY → dados por `ssh:data`.
 
-**Transferir**: o renderer enfileira (`transfer:enqueue`); o main expande pastas, transfere por SFTP ou SCP e emite `transfer:update` com o progresso. Conflitos de nome são resolvidos na interface antes de enfileirar.
+**Transferir**: o renderer enfileira (`transfer:enqueue`); o main expande pastas, transfere por SFTP ou SCP e emite `transfer:update` com o progresso. Servidor → servidor (`copy`) lê do SFTP de uma sessão e escreve no SFTP da outra em fluxo (`createReadStream` → `createWriteStream`), sem arquivo temporário. Conflitos de nome são resolvidos na interface antes de enfileirar.
 
 **Atualizar**: `updater.ts` decide o modo com `update-core.ts` (`auto`, `manual` ou `off`), configura o `electron-updater` e manda `update:state` a cada mudança. Detalhes em [SEGURANCA.md](SEGURANCA.md#atualização-automática).
 
