@@ -1,5 +1,9 @@
 import { useEffect, useState } from 'react'
 import {
+  History,
+  Server,
+  Sparkles,
+  Trash2,
   ALargeSmall,
   Check,
   CircleCheck,
@@ -11,11 +15,11 @@ import {
   RotateCw,
   TriangleAlert,
   Clock,
+  ClipboardPaste,
   Compass,
   Database,
   FileInput,
   Fingerprint,
-  ClipboardPaste,
   LifeBuoy,
   ShieldAlert,
   HardDriveDownload,
@@ -60,7 +64,9 @@ import { AUTO_LOCK_OPTIONS, DEFAULT_PREFS, THEMES, FONTS, type CursorStyle } fro
 import { MIN_PASSWORD } from '../../../shared/vault'
 import { TERMINAL_FONTS, TERMINAL_THEMES } from '@/terminal-theme'
 import { errorMessage } from '@/errors'
-import { useApp } from '@/store'
+import { ok, useApp } from '@/store'
+import { IS_MAC } from '@/keys'
+import { ConfirmDialog } from './confirm-dialog'
 import { startTour } from '@/tour'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { RecoveryCodeCard } from './recovery'
@@ -443,6 +449,48 @@ const CURSORS: Array<[CursorStyle, string]> = [
   ['underline', 'Sublinhado']
 ]
 
+// I.autocomplete: sugestões no terminal. Por conexão, desliga em Editar conexão.
+function AutocompleteGroup(): React.JSX.Element {
+  const a = useApp((s) => s.prefs.autocomplete)
+  const setPrefs = useApp((s) => s.setPrefs)
+  const set = (p: Partial<typeof a>): void => void setPrefs({ autocomplete: p })
+  const [confirm, setConfirm] = useState(false)
+  return (
+    <Group
+      icon={Sparkles}
+      title="Autocompletar"
+      text={`Sugere o resto do comando enquanto você digita. → aceita tudo, ${IS_MAC ? '⌥→' : 'Ctrl+→'} aceita uma palavra.`}
+    >
+      <Row icon={Sparkles} label="Sugerir comandos" hint="Desligue só para um servidor em Editar conexão." htmlFor="s-ac">
+        <Switch id="s-ac" checked={a.enabled} onCheckedChange={(v) => set({ enabled: v })} />
+      </Row>
+      <Row icon={History} label="Lembrar comandos digitados" hint="Fica no cofre cifrado, por servidor. Linhas com cara de senha ou token, e as que começam com espaço, não são guardadas." htmlFor="s-ach">
+        <Switch id="s-ach" checked={a.history} disabled={!a.enabled} onCheckedChange={(v) => set({ history: v })} />
+      </Row>
+      <Row icon={Server} label="Sugerir programas do servidor" hint="Lê a lista de programas instalados ao conectar." htmlFor="s-acc">
+        <Switch id="s-acc" checked={a.serverCommands} disabled={!a.enabled} onCheckedChange={(v) => set({ serverCommands: v })} />
+      </Row>
+      <Row icon={Trash2} label="Limpar histórico" hint="Apaga os comandos lembrados de todos os servidores.">
+        <Button variant="outline" size="sm" onClick={() => setConfirm(true)}>
+          <Trash2 strokeWidth={1.75} />
+          Limpar
+        </Button>
+      </Row>
+      <ConfirmDialog
+        open={confirm}
+        onOpenChange={setConfirm}
+        title="Limpar histórico de comandos?"
+        description="Os comandos lembrados de todos os servidores serão apagados do cofre. Snippets continuam."
+        action="Limpar"
+        onConfirm={async () => {
+          setConfirm(false)
+          if (await ok(window.api.ac.clear(null))) toast.success('Histórico apagado')
+        }}
+      />
+    </Group>
+  )
+}
+
 function TerminalSection(): React.JSX.Element {
   const t = useApp((s) => s.prefs.terminal)
   const setPrefs = useApp((s) => s.setPrefs)
@@ -535,7 +583,14 @@ function TerminalSection(): React.JSX.Element {
         <Row icon={Zap} label="Cursor piscando" htmlFor="s-blink">
           <Switch id="s-blink" checked={t.cursorBlink} onCheckedChange={(v) => set({ cursorBlink: v })} />
         </Row>
+        {window.api.platform !== 'darwin' && (
+          <Row icon={ClipboardPaste} label="Ctrl+V cola" hint="Desligado, Ctrl+V vai para o servidor (útil no vim). Ctrl+Shift+V e o clique direito sempre colam." htmlFor="s-ctrlv">
+            <Switch id="s-ctrlv" checked={t.ctrlVPaste} onCheckedChange={(v) => set({ ctrlVPaste: v })} />
+          </Row>
+        )}
       </Group>
+
+      <AutocompleteGroup />
 
       <Preview />
 
@@ -583,11 +638,6 @@ function Preview(): React.JSX.Element {
 
 function Choice({ label, value, options, fmt, onChange }: { label: string; value: number; options: number[]; fmt: (n: number) => string; onChange: (n: number) => void }): React.JSX.Element {
   return (
-        {window.api.platform !== 'darwin' && (
-          <Row icon={ClipboardPaste} label="Ctrl+V cola" hint="Desligado, Ctrl+V vai para o servidor (útil no vim). Ctrl+Shift+V e o clique direito sempre colam." htmlFor="s-ctrlv">
-            <Switch id="s-ctrlv" checked={t.ctrlVPaste} onCheckedChange={(v) => set({ ctrlVPaste: v })} />
-          </Row>
-        )}
     <Select value={String(value)} onValueChange={(v) => onChange(Number(v))}>
       <SelectTrigger size="sm" className="w-40" aria-label={label}>
         <SelectValue />

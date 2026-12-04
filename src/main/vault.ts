@@ -20,6 +20,7 @@ import {
 } from './crypto.ts'
 import type { AuthType, ErrorCode, Group } from '../shared/vault'
 import { DEFAULT_PREFS, sanitizePrefs, type Prefs } from '../shared/prefs.ts'
+import type { Snippet } from '../shared/autocomplete.ts'
 
 export const SCHEMA_VERSION = 1
 
@@ -34,8 +35,8 @@ export interface Connection {
   password?: string
   privateKey?: string
   passphrase?: string
+  autocomplete?: false // autocomplete desligado só nesta conexão (I.autocomplete)
 }
-
 
 export interface VaultData {
   schemaVersion: number
@@ -44,6 +45,9 @@ export interface VaultData {
   // "host:port" → fingerprint SHA256 (SPEC §V7)
   knownHosts: Record<string, string>
   prefs: Prefs
+  // I.autocomplete: id da conexão → comandos digitados (mais recente primeiro, sem segredos, V22)
+  history: Record<string, string[]>
+  snippets: Snippet[]
 }
 
 export function emptyVault(): VaultData {
@@ -52,6 +56,8 @@ export function emptyVault(): VaultData {
     connections: [],
     groups: [],
     knownHosts: {},
+    history: {},
+    snippets: [],
     prefs: structuredClone(DEFAULT_PREFS)
   }
 }
@@ -319,7 +325,11 @@ function decode(buf: Buffer): VaultData {
   if (typeof d?.schemaVersion !== 'number') throw new VaultError('corrupt')
   // V9: versão maior = cofre gravado por app mais novo; não arriscar perder campos.
   if (d.schemaVersion > SCHEMA_VERSION) throw new VaultError('newer-schema')
-  return { ...emptyVault(), ...d, prefs: sanitizePrefs(d.prefs) }
+  const out = { ...emptyVault(), ...d, prefs: sanitizePrefs(d.prefs) }
+  // campos novos (cofre de versão anterior) ou corrompidos voltam vazios
+  if (!out.history || typeof out.history !== 'object' || Array.isArray(out.history)) out.history = {}
+  if (!Array.isArray(out.snippets)) out.snippets = []
+  return out
 }
 
 // V6: grava em .tmp, fsync, rename. Crash no meio deixa o vault.bin anterior intacto.

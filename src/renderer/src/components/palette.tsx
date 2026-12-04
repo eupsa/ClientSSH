@@ -3,6 +3,7 @@ import { Command } from 'cmdk'
 import { paletteFilter } from '@/palette-filter'
 import {
   AppWindow,
+  Code,
   Compass,
   FileInput,
   FolderPlus,
@@ -20,7 +21,9 @@ import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/compone
 import { useApp } from '@/store'
 import { APP_THEMES } from '../../../shared/prefs'
 import { APP_THEME_LABEL } from './settings'
-import { useSessions } from '@/sessions'
+import { insertIntoActive, useSessions } from '@/sessions'
+import { useSnippets } from '@/snippets'
+import { toast } from 'sonner'
 import { IS_MAC, MOD, isPaletteKey, isSettingsKey } from '@/keys'
 import { startTour } from '@/tour'
 
@@ -73,6 +76,7 @@ export function Palette(): React.JSX.Element {
   const appTheme = useApp((s) => s.appTheme)
   const setAppTheme = useApp((s) => s.setAppTheme)
   const tabs = useSessions((s) => s.tabs)
+  const snippets = useSnippets((s) => s.list)
   const sessions = useSessions.getState()
 
   // fecha e roda; abrir outro diálogo troca o 'palette' direto por ele
@@ -120,6 +124,23 @@ export function Palette(): React.JSX.Element {
                     label={c.name}
                     hint={`${c.username}@${c.host}${c.port === 22 ? '' : `:${c.port}`}`}
                     onSelect={run(() => sessions.open(c))}
+                  />
+                ))}
+              </Command.Group>
+            )}
+
+            {snippets.length > 0 && (
+              <Command.Group heading="Snippets" className={heading}>
+                {snippets.map((sn) => (
+                  <Item
+                    key={sn.id}
+                    value={`snippet ${sn.id} ${sn.name} ${sn.command}`}
+                    icon={Code}
+                    label={sn.name}
+                    hint={sn.command}
+                    onSelect={run(() => {
+                      if (!insertIntoActive(sn.command)) toast.info('Abra um terminal conectado para usar o snippet.')
+                    })}
                   />
                 ))}
               </Command.Group>

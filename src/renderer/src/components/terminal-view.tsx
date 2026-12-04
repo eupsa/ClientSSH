@@ -9,7 +9,8 @@ import { ArrowDown, ArrowUp, Loader2, RotateCw, ShieldCheck, X } from 'lucide-re
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { errorMessage } from '@/errors'
-import { registerWriter, useSessions, type Tab } from '@/sessions'
+import { registerInserter, registerWriter, useSessions, type Tab } from '@/sessions'
+import { TerminalAutocomplete } from '@/terminal-autocomplete'
 import { TERMINAL_FONTS, TERMINAL_THEMES } from '@/terminal-theme'
 import { useApp } from '@/store'
 import { Tip } from '@/components/ui/tooltip'
@@ -22,6 +23,7 @@ export function TerminalView({ tab, visible }: { tab: Tab; visible: boolean }): 
   const fit = useRef<FitAddon | null>(null)
   const search = useRef<SearchAddon | null>(null)
   const session = useRef<string | undefined>(undefined)
+  const auto = useRef<TerminalAutocomplete | null>(null)
   const patch = useSessions((s) => s.patch)
   const [searching, setSearching] = useState(false)
   const [query, setQuery] = useState('')
@@ -38,6 +40,11 @@ export function TerminalView({ tab, visible }: { tab: Tab; visible: boolean }): 
     registerWriter(r.value, (d) => t.write(d))
     patch(tab.key, { sessionId: r.value })
   }, [tab.key, tab.connId, patch])
+
+  // Sessão pronta: o autocomplete carrega histórico e comandos do servidor.
+  useEffect(() => {
+    if (tab.status === 'ready' && tab.sessionId) void auto.current?.ready(tab.sessionId)
+  }, [tab.status, tab.sessionId])
 
   // Reconectar pedido pela visão Arquivos.
   useEffect(() => {
@@ -69,7 +76,16 @@ export function TerminalView({ tab, visible }: { tab: Tab; visible: boolean }): 
     fit.current = f
     search.current = s
 
-    t.onData((d) => session.current && window.api.ssh.write(session.current, d))
+    const write = (d: string): void => void (session.current && window.api.ssh.write(session.current, d))
+    const ac = (auto.current = new TerminalAutocomplete(t, tab.connId, () => session.current, write))
+    const offInsert = registerInserter(tab.key, (text) => {
+      ac.type(text)
+      t.focus()
+    })
+    t.onData((d) => {
+      ac.input(d)
+      write(d)
+    })
     t.onResize(({ cols, rows }) => session.current && window.api.ssh.resize(session.current, cols, rows))
 
     // t.paste normaliza \r\n e só usa bracketed paste se o servidor ligou (sem lixo tipo ^[[200~).
@@ -88,6 +104,11 @@ export function TerminalView({ tab, visible }: { tab: Tab; visible: boolean }): 
     // Copiar/colar no Win/Linux: Ctrl+Shift+C/V e Ctrl+V (Ctrl+C fica p/ o SIGINT). Busca: Cmd/Ctrl+F.
     t.attachCustomKeyEventHandler((e) => {
       if (e.type !== 'keydown') return true
+      // → / End / Ctrl+→ aceitam o texto fantasma (I.autocomplete); sem sugestão, vão ao servidor normalmente
+      if (ac.key(e)) {
+        e.preventDefault()
+        return false
+      }
       const mod = isMac ? e.metaKey : e.ctrlKey
       if (mod && e.key.toLowerCase() === 'f') {
         setSearching(true)
@@ -131,6 +152,8 @@ export function TerminalView({ tab, visible }: { tab: Tab; visible: boolean }): 
     return () => {
       disposed = true
       ro.disconnect()
+      offInsert()
+      ac.dispose()
       t.dispose()
     }
     // connect muda só se a aba mudar; o xterm é por aba

@@ -90,3 +90,22 @@ export function wireSessionEvents(): () => void {
     offStatus()
   }
 }
+
+// Snippets (I.autocomplete): cada terminal registra como receber texto digitado (sem Enter).
+const inserters = new Map<string, (text: string) => void>()
+
+export function registerInserter(tabKey: string, fn: (text: string) => void): () => void {
+  inserters.set(tabKey, fn)
+  return () => inserters.delete(tabKey)
+}
+
+// Manda o texto p/ o terminal da aba ativa. false = não há terminal conectado na frente.
+export function insertIntoActive(text: string): boolean {
+  const s = useSessions.getState()
+  const tab = s.tabs.find((t) => t.key === s.active)
+  const fn = tab?.status === 'ready' ? inserters.get(tab.key) : undefined
+  if (!fn || !tab) return false
+  if (tab.view !== 'terminal') s.patch(tab.key, { view: 'terminal' })
+  fn(text)
+  return true
+}

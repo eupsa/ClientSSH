@@ -53,7 +53,7 @@ export const useApp = create<State>((set, get) => ({
   setPrefs: async (p) => {
     const prev = get().prefs
     // otimista: a UI muda na hora; o main valida e devolve o valor final
-    set({ prefs: { ...prev, ...p, terminal: { ...prev.terminal, ...p.terminal }, ssh: { ...prev.ssh, ...p.ssh } } })
+    set({ prefs: { ...prev, ...p, terminal: { ...prev.terminal, ...p.terminal }, ssh: { ...prev.ssh, ...p.ssh }, autocomplete: { ...prev.autocomplete, ...p.autocomplete } } })
     const r = await window.api.prefs.set(p)
     if (r.ok) set({ prefs: r.value })
     else {

@@ -1,5 +1,7 @@
 import { useEffect, useState } from 'react'
 import {
+  History,
+  Sparkles,
   AtSign,
   Check,
   FileKey,
@@ -39,7 +41,8 @@ import {
 } from '@/components/ui/select'
 import { Textarea } from '@/components/ui/textarea'
 import type { AuthType, ConnInput } from '../../../shared/vault'
-import { call, useApp } from '@/store'
+import { call, ok, useApp } from '@/store'
+import { Checkbox } from '@/components/ui/checkbox'
 
 const NO_GROUP = '__none'
 const basename = (p: string): string => p.split(/[\\/]/).pop() ?? p
@@ -64,6 +67,7 @@ export function ConnectionDialog(): React.JSX.Element {
   const [replaceKey, setReplaceKey] = useState(false)
   const [passphrase, setPassphrase] = useState('')
   const [busy, setBusy] = useState(false)
+  const [autocomplete, setAutocomplete] = useState(true)
 
   useEffect(() => {
     if (!open) return
@@ -78,6 +82,7 @@ export function ConnectionDialog(): React.JSX.Element {
     setKeyText('')
     setReplaceKey(!current?.hasKey)
     setPassphrase('')
+    setAutocomplete(current?.autocomplete ?? true)
   }, [open, current])
 
   async function pickKey(): Promise<void> {
@@ -98,7 +103,8 @@ export function ConnectionDialog(): React.JSX.Element {
       port: Number(port),
       username,
       groupId: groupId === NO_GROUP ? undefined : groupId,
-      authType
+      authType,
+      autocomplete
     }
     if (authType === 'password') {
       if (password) input.password = password
@@ -259,6 +265,29 @@ export function ConnectionDialog(): React.JSX.Element {
               </Field>
             </>
           )}
+
+          {/* I.autocomplete por conexão */}
+          <div className="flex items-center justify-between gap-3 border-t border-border/60 pt-3">
+            <label className="flex cursor-pointer items-center gap-2.5 text-sm">
+              <Checkbox checked={autocomplete} onCheckedChange={(v) => setAutocomplete(v === true)} />
+              <Sparkles className="size-3.5 text-muted-foreground" strokeWidth={1.75} />
+              Autocompletar comandos neste servidor
+            </label>
+            {current && (
+              <Button
+                type="button"
+                variant="ghost"
+                size="sm"
+                className="text-muted-foreground"
+                onClick={async () => {
+                  if (await ok(window.api.ac.clear(current.id))) toast.success('Histórico deste servidor apagado')
+                }}
+              >
+                <History strokeWidth={1.75} />
+                Limpar histórico
+              </Button>
+            )}
+          </div>
 
           <DialogFooter>
             <Button type="button" variant="ghost" onClick={() => edit(undefined)}>

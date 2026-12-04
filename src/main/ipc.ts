@@ -15,6 +15,8 @@ import * as paths from './paths.ts'
 import { basename, join, posix } from 'node:path'
 import { MIN_PASSWORD, type ErrorCode, type Result, type VaultStatus } from '../shared/vault'
 import { DEFAULT_PREFS, mergePrefs } from '../shared/prefs.ts'
+import { COMMANDS_CMD, addHistory, cleanLine, cleanSnippet, looksSecret, parseCommands } from '../shared/autocomplete.ts'
+import { randomUUID } from 'node:crypto'
 
 // Fronteira de confiança: tudo que vem do renderer é validado aqui (SPEC §V10).
 function password(v: unknown): string {
@@ -268,6 +270,8 @@ export function registerVaultIpc(vault: Vault, getWindow: () => BrowserWindow | 
   // --- SSH (T7/T8) ---
   const send = (ch: string, ...args: unknown[]): void => getWindow()?.webContents.send(ch, ...args)
   const hostKeyAnswers = new Map<string, (ok: boolean) => void>()
+  // I.autocomplete: programas do $PATH de cada sessão, lidos uma vez sob demanda
+  const commandCache = new Map<string, Promise<string[]>>()
   const ssh = new SshManager({
     getConnection: (id) => vault.data.connections.find((c) => c.id === id),
     sshPrefs: () => (vault.unlocked ? vault.data.prefs.ssh : DEFAULT_PREFS.ssh),
@@ -285,11 +289,104 @@ export function registerVaultIpc(vault: Vault, getWindow: () => BrowserWindow | 
         hostKeyAnswers.get(id)?.(false)
         hostKeyAnswers.delete(id)
         transfers.failSession(id)
+        commandCache.delete(id)
       }
       send('ssh:status', { sessionId: id, status, message })
     }
   })
   const isId = (v: unknown): v is string => typeof v === 'string' && v.length <= 64
+
+  // --- Autocomplete (I.autocomplete). Histórico e snippets no cofre; o filtro de segredo vale aqui também (V22). ---
+  const acOn = (connId: string): boolean => {
+    const c = vault.data.connections.find((x) => x.id === connId)
+    return !!c && c.autocomplete !== false && vault.data.prefs.autocomplete.enabled
+  }
+  const historyOn = (connId: string): boolean => acOn(connId) && vault.data.prefs.autocomplete.history
+  ipcMain.handle('ac:history', (_e, connId: unknown) =>
+    run(() => (isId(connId) && historyOn(connId) ? [...(vault.data.history[connId] ?? [])] : []))
+  )
+  ipcMain.handle('ac:add', (_e, connId: unknown, line: unknown) =>
+    run(async () => {
+      const l = cleanLine(line)
+      if (!isId(connId) || !l || looksSecret(l) || !historyOn(connId)) return false
+      await vault.update((d) => void (d.history[connId] = addHistory(d.history[connId] ?? [], l)))
+      return true
+    })
+  )
+  // connId null = histórico de todas as conexões
+  ipcMain.handle('ac:clear', (_e, connId: unknown) =>
+    run(() =>
+      vault.update((d) => {
+        if (connId === null) d.history = {}
+        else if (isId(connId)) delete d.history[connId]
+        else throw new VaultError('invalid-input')
+      })
+    )
+  )
+  ipcMain.handle('ac:commands', (_e, id: unknown) =>
+    run(() => {
+      if (!isId(id)) throw new VaultError('invalid-input')
+      let p = commandCache.get(id)
+      if (!p) {
+        p = listCommands(id)
+        commandCache.set(id, p)
+        p.catch(() => commandCache.delete(id))
+      }
+      return p
+    })
+  )
+  // Comando fixo (V10), saída limitada a 1 MB e 5 s.
+  async function listCommands(id: string): Promise<string[]> {
+    const ch = await ssh.exec(id, COMMANDS_CMD)
+    return new Promise((resolve) => {
+      let out = ''
+      const done = (): void => resolve(parseCommands(out))
+      const timer = setTimeout(() => {
+        ch.close()
+        done()
+      }, 5000)
+      ch.on('data', (d: Buffer) => {
+        if (out.length < 1_000_000) out += d.toString('utf8')
+      })
+      ch.stderr.resume()
+      ch.on('close', () => {
+        clearTimeout(timer)
+        done()
+      })
+    })
+  }
+  ipcMain.handle('snip:list', () => run(() => vault.data.snippets.map((s) => ({ ...s }))))
+  ipcMain.handle('snip:save', (_e, raw: unknown) =>
+    run(() =>
+      vault.update((d) => {
+        let s: ReturnType<typeof cleanSnippet>
+        try {
+          s = cleanSnippet(raw, d.connections.map((c) => c.id))
+        } catch {
+          throw new VaultError('invalid-input')
+        }
+        const { id, ...rest } = s
+        if (id === undefined) {
+          const nid = randomUUID()
+          d.snippets.push({ id: nid, ...rest })
+          return nid
+        }
+        const i = d.snippets.findIndex((x) => x.id === id)
+        if (i < 0) throw new VaultError('not-found')
+        d.snippets[i] = { id, ...rest }
+        return id
+      })
+    )
+  )
+  ipcMain.handle('snip:delete', (_e, id: unknown) =>
+    run(() =>
+      vault.update((d) => {
+        const i = d.snippets.findIndex((x) => x.id === id)
+        if (i < 0) throw new VaultError('not-found')
+        d.snippets.splice(i, 1)
+      })
+    )
+  )
 
   ipcMain.handle('ssh:open', (_e, connId: unknown, cols: unknown, rows: unknown) =>
     run(() => {

@@ -8,6 +8,7 @@ Tudo o que o app faz, tela por tela. Para segurança e formatos de arquivo, veja
 - [Conexões](#conexões)
 - [Grupos e busca](#grupos-e-busca)
 - [Terminal](#terminal)
+- [Autocompletar e snippets](#autocompletar-e-snippets)
 - [Arquivos (SFTP e SCP)](#arquivos-sftp-e-scp)
 - [Importar do ~/.ssh/config](#importar-do-sshconfig)
 - [Levar para outro computador](#levar-para-outro-computador)
@@ -88,6 +89,17 @@ Cada servidor abre numa **aba**, e dá para ter vários ao mesmo tempo.
 - Aparência (tema, fonte, tamanho, altura da linha, cursor) em **Configurações → Terminal**, valendo na hora para todos os terminais abertos.
 
 O histórico guarda as últimas 10.000 linhas.
+
+## Autocompletar e snippets
+
+Enquanto você digita, o resto do comando aparece **apagado** depois do cursor:
+
+- `→` ou `End` aceita a sugestão inteira; `Ctrl+→` (`⌥→` no Mac) aceita só a próxima palavra. Seguir digitando ignora. O `Tab` continua sendo do shell.
+- As sugestões vêm, nesta ordem, dos seus **snippets**, dos **comandos que você já rodou naquele servidor**, dos **programas instalados no servidor** (lidos ao conectar) e de **caminhos** que começam com `/` ou `~/` (pelo SFTP). Caminhos relativos não são sugeridos, porque o app não sabe em que pasta o shell está.
+- A sugestão some quando o shell mexe na linha sozinho (`↑`, `Tab`, `Ctrl+R`) ou dentro de programas de tela cheia (vim, less, htop), e volta no próximo Enter.
+- **Histórico**: até 1.000 comandos por servidor, no cofre cifrado. Não guarda linhas que começam com espaço, nem as que parecem ter senha ou token (`-pSENHA`, `password=`, `token=`, `Authorization:`, chaves como `ghp_` e `sk-`), nem o que você digita sem eco (a senha do `sudo`, por exemplo).
+- **Snippets**: comandos salvos com nome, na seção **Snippets** da barra lateral (`+` cria; lápis edita; lixeira apaga) e na paleta (`⌘K`). Clique manda o comando para o terminal da aba ativa **sem Enter**, para você conferir antes. Cada snippet vale para todos os servidores ou só para os que você marcar.
+- Desligar: **Configurações → Terminal → Autocompletar** (geral, histórico ou programas do servidor, e **Limpar histórico**). Só um servidor: **Editar conexão → Autocompletar comandos neste servidor**, que também tem **Limpar histórico**.
 
 ## Arquivos (SFTP e SCP)
 
@@ -173,6 +185,8 @@ Trancar o cofre não fecha os terminais abertos.
 | Cursor piscando | Liga/desliga |
 
 Uma prévia mostra o resultado. **Restaurar padrão** volta tudo como era.
+| Ctrl+V cola (Win/Linux) | Liga/desliga |
+| Autocompletar | Sugerir comandos, lembrar comandos digitados, sugerir programas do servidor, limpar histórico |
 
 ### Conexão
 

@@ -17,7 +17,7 @@ Como o ClientSSH protege seus acessos, o que vai para a rede e o formato exato d
 
 ## O cofre (`vault.bin`)
 
-Guarda conexões, grupos, senhas, chaves privadas, passphrases, servidores conhecidos e preferências. É um arquivo único, cifrado por inteiro.
+Guarda conexões, grupos, senhas, chaves privadas, passphrases, servidores conhecidos, preferências, snippets e o histórico de comandos do autocompletar. É um arquivo único, cifrado por inteiro.
 
 ### Formato CSSHV2 (atual)
 
@@ -105,6 +105,8 @@ plaintext = JSON { schemaVersion, exportedAt, data }
 
 1. **Conexões SSH/SFTP/SCP** que você abre, direto para o servidor, pela porta configurada.
 2. **Atualização**: `https://github.com/eupsa/ClientSSH` (o feed de releases e os arquivos do release). Desligável em **Configurações → Sobre → Atualizações**. O GitHub vê o seu IP, como em qualquer download.
+
+O autocompletar não abre conexão nova: lê a lista de programas do servidor por um comando fixo na própria sessão SSH (`ls` de cada pasta do `$PATH`) e lista pastas pelo SFTP da mesma sessão. O histórico fica só no cofre e não guarda linhas que parecem ter senha ou token, linhas que começam com espaço, nem o que é digitado sem eco (senha do `sudo`): o app só grava uma linha se ela apareceu na tela.
 
 Nada mais: sem telemetria, sem conta, sem servidor próprio, sem CDN (fontes e ícones vão dentro do app).
 

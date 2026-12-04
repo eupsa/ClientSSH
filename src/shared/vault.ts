@@ -52,6 +52,7 @@ export interface ConnMeta {
   hasPassword: boolean
   hasKey: boolean
   hasPassphrase: boolean
+  autocomplete: boolean // I.autocomplete ligado nesta conexão
 }
 
 // Segredos: undefined = manter o atual, '' = apagar, texto = substituir.
@@ -67,6 +68,7 @@ export interface ConnInput {
   privateKey?: string
   keyPath?: string
   passphrase?: string
+  autocomplete?: boolean // undefined = manter
 }
 
 export interface ConnList {

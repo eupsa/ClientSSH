@@ -14,6 +14,13 @@ export interface TerminalPrefs {
   ctrlVPaste: boolean // Win/Linux: Ctrl+V cola; desligado, manda ^V ao servidor (vim, nano). Ctrl+Shift+V sempre cola
 }
 
+// Autocomplete do terminal (I.autocomplete): geral, histórico e comandos do servidor.
+export interface AutocompletePrefs {
+  enabled: boolean
+  history: boolean
+  serverCommands: boolean
+}
+
 // Tempo de conexão SSH. keepalive 0 = desligado. Sem resposta a keepaliveMax pings seguidos → desconecta.
 export interface SshPrefs {
   connectTimeoutSec: number
@@ -26,6 +33,7 @@ export interface Prefs {
   lockOnSleep: boolean // trancar ao bloquear a tela / suspender
   terminal: TerminalPrefs
   ssh: SshPrefs
+  autocomplete: AutocompletePrefs // I.autocomplete
   tourSeen: boolean // tour guiado já oferecido (I.tour)
 }
 
@@ -43,8 +51,11 @@ export const DEFAULT_PREFS: Prefs = {
   lockOnSleep: true,
   terminal: { theme: 'clientssh', font: 'geist', fontSize: 13, lineHeight: 1.2, cursorStyle: 'block', cursorBlink: true, ctrlVPaste: true },
   ssh: { connectTimeoutSec: 30, keepaliveSec: 15, keepaliveMax: 10 },
+  autocomplete: { enabled: true, history: true, serverCommands: true },
   tourSeen: false
 }
+
+const bool = (v: unknown, fallback: boolean): boolean => (typeof v === 'boolean' ? v : fallback)
 
 const pick = <T>(v: unknown, list: readonly T[], fallback: T): T => (list.includes(v as T) ? (v as T) : fallback)
 const num = (v: unknown, min: number, max: number, fallback: number, step = 1): number =>
@@ -57,7 +68,14 @@ export function sanitizePrefs(raw: unknown, base: Prefs = DEFAULT_PREFS): Prefs 
   const bt = base.terminal
   const s = (r.ssh && typeof r.ssh === 'object' ? r.ssh : {}) as Partial<SshPrefs>
   const bs = base.ssh
+  const a = (r.autocomplete && typeof r.autocomplete === 'object' ? r.autocomplete : {}) as Partial<AutocompletePrefs>
+  const ba = base.autocomplete
   return {
+    autocomplete: {
+      enabled: bool(a.enabled, ba.enabled),
+      history: bool(a.history, ba.history),
+      serverCommands: bool(a.serverCommands, ba.serverCommands)
+    },
     autoLockMinutes: pick(r.autoLockMinutes, AUTO_LOCK_OPTIONS, base.autoLockMinutes),
     lockOnSleep: typeof r.lockOnSleep === 'boolean' ? r.lockOnSleep : base.lockOnSleep,
     tourSeen: typeof r.tourSeen === 'boolean' ? r.tourSeen : base.tourSeen,
@@ -89,10 +107,17 @@ export interface WindowPrefs {
   startMinimized: boolean // abre minimizado (ou só na bandeja, se closeToTray)
 }
 
-export type PrefsPatch = Partial<Omit<Prefs, 'terminal' | 'ssh'>> & { terminal?: Partial<TerminalPrefs>; ssh?: Partial<SshPrefs> }
+export type PrefsPatch = Partial<Omit<Prefs, 'terminal' | 'ssh' | 'autocomplete'>> & {
+  terminal?: Partial<TerminalPrefs>
+  ssh?: Partial<SshPrefs>
+  autocomplete?: Partial<AutocompletePrefs>
+}
 
 // Mescla um patch parcial (sub-objetos campo a campo) e sanitiza.
 export function mergePrefs(cur: Prefs, patch: unknown): Prefs {
   const p = (patch && typeof patch === 'object' ? patch : {}) as PrefsPatch
-  return sanitizePrefs({ ...cur, ...p, terminal: { ...cur.terminal, ...p.terminal }, ssh: { ...cur.ssh, ...p.ssh } }, cur)
+  return sanitizePrefs(
+    { ...cur, ...p, terminal: { ...cur.terminal, ...p.terminal }, ssh: { ...cur.ssh, ...p.ssh }, autocomplete: { ...cur.autocomplete, ...p.autocomplete } },
+    cur
+  )
 }

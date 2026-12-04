@@ -65,7 +65,8 @@ export function toMeta(c: Connection): ConnMeta {
     authType: c.authType,
     hasPassword: !!c.password,
     hasKey: !!c.privateKey,
-    hasPassphrase: !!c.passphrase
+    hasPassphrase: !!c.passphrase,
+    autocomplete: c.autocomplete !== false
   }
 }
 
@@ -104,6 +105,8 @@ export function saveConnection(d: VaultData, raw: unknown, keyFile?: string): st
   if (password !== undefined) c.password = password || undefined
   if (privateKey !== undefined) c.privateKey = privateKey || undefined
   if (passphrase !== undefined) c.passphrase = passphrase || undefined
+  if (i.autocomplete === false) c.autocomplete = false
+  else if (i.autocomplete === true) delete c.autocomplete
 
   if (c.authType === 'password' && !c.password) throw new VaultError('invalid-input')
   if (c.authType === 'key' && !c.privateKey) throw new VaultError('invalid-key')
@@ -121,6 +124,13 @@ export function deleteConnection(d: VaultData, id: unknown): void {
   const idx = d.connections.findIndex((c) => c.id === id)
   if (idx < 0) throw new VaultError('not-found')
   d.connections.splice(idx, 1)
+  // histórico e snippets só desta conexão vão junto
+  delete d.history[id as string]
+  d.snippets = d.snippets.flatMap((s) => {
+    if (!s.connIds) return [s]
+    const ids = s.connIds.filter((x) => x !== id)
+    return ids.length ? [{ ...s, connIds: ids }] : []
+  })
 }
 
 export function saveGroup(d: VaultData, raw: unknown): string {

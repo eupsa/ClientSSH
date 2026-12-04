@@ -113,3 +113,29 @@ test('B3: chave PEM sem quebras de linha (CR solto, CRLF, uma linha só) é refe
   // chave já certa não muda
   assert.equal(conn.normalizeKey(PLAIN), PLAIN)
 })
+
+test('I.autocomplete: liga/desliga por conexão; excluir leva histórico e snippets só dela', () => {
+  const d = emptyVault()
+  const a = conn.saveConnection(d, { ...base, authType: 'password', password: 'x' })
+  const b = conn.saveConnection(d, { ...base, authType: 'password', password: 'x' })
+  assert.equal(conn.list(d).connections[0].autocomplete, true)
+  conn.saveConnection(d, { ...base, id: a, authType: 'password', autocomplete: false })
+  assert.equal(conn.list(d).connections[0].autocomplete, false)
+  conn.saveConnection(d, { ...base, id: a, authType: 'password' }) // undefined mantém
+  assert.equal(conn.list(d).connections[0].autocomplete, false)
+  conn.saveConnection(d, { ...base, id: a, authType: 'password', autocomplete: true })
+  assert.equal(d.connections[0].autocomplete, undefined)
+
+  d.history = { [a]: ['ls'], [b]: ['pwd'] }
+  d.snippets = [
+    { id: '1', name: 'todos', command: 'uptime' },
+    { id: '2', name: 'só a', command: 'df -h', connIds: [a] },
+    { id: '3', name: 'a e b', command: 'free', connIds: [a, b] }
+  ]
+  conn.deleteConnection(d, a)
+  assert.deepEqual(d.history, { [b]: ['pwd'] })
+  assert.deepEqual(d.snippets, [
+    { id: '1', name: 'todos', command: 'uptime' },
+    { id: '3', name: 'a e b', command: 'free', connIds: [b] }
+  ])
+})

@@ -13,6 +13,7 @@ import type { HostKeyPrompt, StatusEvent } from '../shared/ssh'
 import type { AppTheme, Prefs, PrefsPatch, WindowPrefs } from '../shared/prefs'
 import type { Direction, Listing, Protocol, Transfer } from '../shared/files'
 import type { UpdateState } from '../shared/update'
+import type { Snippet } from '../shared/autocomplete'
 
 function on<T extends unknown[]>(ch: string, cb: (...args: T) => void): () => void {
   const h = (_e: unknown, ...args: unknown[]): void => cb(...(args as T))
@@ -113,6 +114,18 @@ const api = {
   theme: {
     get: (): Promise<AppTheme> => ipcRenderer.invoke('theme:get'),
     set: (t: AppTheme): Promise<boolean> => ipcRenderer.invoke('theme:set', t)
+  },
+  // I.autocomplete
+  ac: {
+    history: (connId: string): Promise<Result<string[]>> => ipcRenderer.invoke('ac:history', connId),
+    add: (connId: string, line: string): Promise<Result<boolean>> => ipcRenderer.invoke('ac:add', connId, line),
+    clear: (connId: string | null): Promise<Result> => ipcRenderer.invoke('ac:clear', connId),
+    commands: (sessionId: string): Promise<Result<string[]>> => ipcRenderer.invoke('ac:commands', sessionId)
+  },
+  snippets: {
+    list: (): Promise<Result<Snippet[]>> => ipcRenderer.invoke('snip:list'),
+    save: (s: Omit<Snippet, 'id'> & { id?: string }): Promise<Result<string>> => ipcRenderer.invoke('snip:save', s),
+    delete: (id: string): Promise<Result> => ipcRenderer.invoke('snip:delete', id)
   },
   windowPrefs: {
     get: (): Promise<WindowPrefs> => ipcRenderer.invoke('window:get'),

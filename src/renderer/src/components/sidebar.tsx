@@ -1,7 +1,9 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { AnimatePresence, motion } from 'motion/react'
 import {
   ChevronRight,
+  Code,
+  SquareTerminal,
   FileInput,
   Folder,
   FolderOpen,
@@ -24,8 +26,11 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import type { ConnMeta, Group } from '../../../shared/vault'
 import { ok, useApp } from '@/store'
-import { useSessions } from '@/sessions'
+import { insertIntoActive, useSessions } from '@/sessions'
+import { useSnippets } from '@/snippets'
+import type { Snippet } from '../../../shared/autocomplete'
 import { ConfirmDialog } from './confirm-dialog'
+import { SnippetDialog } from './snippet-dialog'
 import { GroupDialog } from './group-dialog'
 import { SshImportDialog } from './ssh-import-dialog'
 import { ExportDialog, ImportDialog } from './portable-dialogs'
@@ -41,12 +46,12 @@ export function Sidebar(): React.JSX.Element {
   const edit = useApp((s) => s.edit)
   const refresh = useApp((s) => s.refresh)
   const connect = useSessions((s) => s.open)
+  const activate = useSessions((s) => s.activate)
   const tabs = useSessions((s) => s.tabs)
   const active = useSessions((s) => s.active)
   const [query, setQuery] = useState('')
   const [collapsed, setCollapsed] = useState<Set<string>>(new Set())
   const [groupDialog, setGroupDialog] = useState<Group | null | undefined>(undefined)
-  const activate = useSessions((s) => s.activate)
   const [pending, setPending] = useState<Pending | null>(null)
   const dialog = useApp((s) => s.dialog)
   const openDialog = useApp((s) => s.openDialog)
@@ -220,6 +225,8 @@ export function Sidebar(): React.JSX.Element {
             </div>
           </div>
         )}
+
+        <SnippetsSection query={q} />
       </nav>
 
       <footer className="flex items-center gap-1 border-t border-border/60 p-2" data-tour="portable">
@@ -265,6 +272,86 @@ export function Sidebar(): React.JSX.Element {
         onConfirm={confirmDelete}
       />
     </aside>
+  )
+}
+
+// Snippets salvos (I.autocomplete): clique manda o comando p/ o terminal da aba ativa, sem Enter.
+function SnippetsSection({ query }: { query: string }): React.JSX.Element {
+  const list = useSnippets((s) => s.list)
+  const load = useSnippets((s) => s.load)
+  const remove = useSnippets((s) => s.remove)
+  const [open, setOpen] = useState(true)
+  const [editing, setEditing] = useState<Snippet | null | undefined>(undefined)
+  const [pending, setPending] = useState<Snippet | null>(null)
+  useEffect(() => void load(), [load])
+
+  const shown = query ? list.filter((s) => `${s.name} ${s.command}`.toLowerCase().includes(query)) : list
+  if (query && shown.length === 0) return <></>
+
+  function insert(s: Snippet): void {
+    if (!insertIntoActive(s.command)) toast.info('Abra um terminal conectado para usar o snippet.')
+  }
+
+  return (
+    <div className="mt-3 border-t border-border/60 pt-2">
+      <div className="group flex h-8 items-center rounded-md pr-1 transition-colors hover:bg-accent/50">
+        <button onClick={() => setOpen(!open)} aria-expanded={open} className="flex min-w-0 flex-1 items-center gap-1.5 px-1.5 text-left text-[13px] font-medium">
+          <ChevronRight className={cn('size-3.5 shrink-0 text-muted-foreground transition-transform duration-200', open && 'rotate-90')} strokeWidth={2} />
+          <Code className="size-4 shrink-0 text-muted-foreground" strokeWidth={1.75} />
+          <span className="truncate">Snippets</span>
+          <span className="text-xs font-normal text-muted-foreground tabular-nums">{list.length}</span>
+        </button>
+        <IconButton label="Novo snippet" onClick={() => setEditing(null)} small>
+          <Plus />
+        </IconButton>
+      </div>
+      <AnimatePresence initial={false}>
+        {open && (
+          <motion.div
+            initial={{ height: 0, opacity: 0 }}
+            animate={{ height: 'auto', opacity: 1 }}
+            exit={{ height: 0, opacity: 0 }}
+            transition={{ duration: 0.15, ease: 'easeOut' }}
+            className="overflow-hidden"
+          >
+            <div className="ml-[13px] flex flex-col gap-0.5 border-l border-border/60 pt-0.5 pl-1.5">
+              {shown.map((s) => (
+                <div key={s.id} className="group flex items-center rounded-md pr-1 transition-colors hover:bg-accent/50">
+                  <Tip label="Mandar para o terminal (sem Enter)" side="right">
+                    <button onClick={() => insert(s)} aria-label={`Inserir snippet: ${s.name}`} className="flex min-w-0 flex-1 items-center gap-2.5 px-2 py-1.5 text-left">
+                      <SquareTerminal className="size-4 shrink-0 text-muted-foreground" strokeWidth={1.75} />
+                      <span className="flex min-w-0 flex-col">
+                        <span className="truncate text-sm">{s.name}</span>
+                        <span className="truncate font-mono text-[11px] text-muted-foreground">{s.command}</span>
+                      </span>
+                    </button>
+                  </Tip>
+                  <RowActions onEdit={() => setEditing(s)} onDelete={() => setPending(s)} what="snippet" />
+                </div>
+              ))}
+              {list.length === 0 && (
+                <button onClick={() => setEditing(null)} className="flex items-center gap-2 px-2 py-1.5 text-left text-xs text-muted-foreground transition-colors hover:text-foreground">
+                  <Plus className="size-3.5" strokeWidth={1.75} />
+                  Salve comandos que você usa sempre.
+                </button>
+              )}
+            </div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+      <SnippetDialog snippet={editing} onClose={() => setEditing(undefined)} />
+      <ConfirmDialog
+        open={pending !== null}
+        onOpenChange={(o) => !o && setPending(null)}
+        title="Excluir snippet?"
+        description={`O snippet "${pending?.name ?? ''}" será apagado.`}
+        action="Excluir"
+        onConfirm={async () => {
+          if (pending && (await remove(pending.id))) toast.success('Snippet excluído')
+          setPending(null)
+        }}
+      />
+    </div>
   )
 }
 
