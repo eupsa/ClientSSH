@@ -66,7 +66,7 @@ export function UnlockScreen({ mode }: { mode: 'setup' | 'locked' }): React.JSX.
           </h1>
           <p className="text-sm text-muted-foreground">
             {setup
-              ? 'Escolha uma senha mestra. Ela cifra todas as conexões salvas neste computador.'
+              ? `Escolha uma senha mestra, com pelo menos ${MIN_PASSWORD} caracteres.`
               : 'Digite a senha mestra para abrir suas conexões.'}
           </p>
         </div>
@@ -130,11 +130,6 @@ export function UnlockScreen({ mode }: { mode: 'setup' | 'locked' }): React.JSX.
           </>
         )}
 
-        {setup && (
-          <p className="text-center text-xs text-muted-foreground">
-            Em seguida você recebe uma chave de recuperação. Só ela abre o cofre se você esquecer a senha.
-          </p>
-        )}
       </form>
     </div>
   )

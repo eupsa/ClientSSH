@@ -2,22 +2,29 @@ import { readFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import type { BrowserWindow } from 'electron'
 import { atomicWrite } from './vault.ts'
-import { isAppTheme, type AppTheme } from '../shared/prefs.ts'
+import { isAppTheme, type AppTheme, type WindowPrefs } from '../shared/prefs.ts'
 
-// ui.json em userData: só o tema da interface (não é segredo, lido antes do desbloqueio).
+// ui.json em userData: tema e comportamento da janela (não é segredo, lido antes do desbloqueio).
 const file = (dir: string): string => join(dir, 'ui.json')
 
-export async function loadTheme(dir: string): Promise<AppTheme> {
+export type Ui = { theme: AppTheme } & WindowPrefs
+
+export async function loadUi(dir: string): Promise<Ui> {
+  let r: Record<string, unknown> = {}
   try {
-    const t = JSON.parse(await readFile(file(dir), 'utf8'))?.theme
-    return isAppTheme(t) ? t : 'system'
+    r = JSON.parse(await readFile(file(dir), 'utf8')) ?? {}
   } catch {
-    return 'system'
+    // sem arquivo ou corrompido: padrões
+  }
+  return {
+    theme: isAppTheme(r.theme) ? r.theme : 'system',
+    closeToTray: r.closeToTray === true,
+    startMinimized: r.startMinimized === true
   }
 }
 
-export async function saveTheme(dir: string, theme: AppTheme): Promise<void> {
-  await atomicWrite(file(dir), Buffer.from(JSON.stringify({ theme })))
+export async function saveUi(dir: string, ui: Ui): Promise<void> {
+  await atomicWrite(file(dir), Buffer.from(JSON.stringify(ui)))
 }
 
 // Cores nativas que o CSS não alcança: botões da barra (win/linux) e fundo sólido (linux).

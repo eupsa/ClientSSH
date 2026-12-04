@@ -3,15 +3,19 @@ import assert from 'node:assert/strict'
 import { mkdtemp, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { loadTheme, saveTheme } from '../src/main/theme.ts'
+import { loadUi, saveUi } from '../src/main/theme.ts'
 
-test('tema do app: padrão sistema; salva e relê; valor inválido vira sistema', async () => {
+const DEF = { theme: 'system', closeToTray: false, startMinimized: false }
+
+test('ui.json: padrões; salva e relê; valor inválido vira padrão', async () => {
   const d = await mkdtemp(join(tmpdir(), 'cssh-theme-'))
-  assert.equal(await loadTheme(d), 'system')
-  await saveTheme(d, 'light')
-  assert.equal(await loadTheme(d), 'light')
-  await writeFile(join(d, 'ui.json'), '{"theme":"neon"}')
-  assert.equal(await loadTheme(d), 'system')
+  assert.deepEqual(await loadUi(d), DEF)
+  await saveUi(d, { theme: 'light', closeToTray: true, startMinimized: true })
+  assert.deepEqual(await loadUi(d), { theme: 'light', closeToTray: true, startMinimized: true })
+  await writeFile(join(d, 'ui.json'), '{"theme":"neon","closeToTray":"sim"}')
+  assert.deepEqual(await loadUi(d), DEF)
+  await writeFile(join(d, 'ui.json'), 'null')
+  assert.deepEqual(await loadUi(d), DEF)
   await writeFile(join(d, 'ui.json'), 'lixo')
-  assert.equal(await loadTheme(d), 'system')
+  assert.deepEqual(await loadUi(d), DEF)
 })

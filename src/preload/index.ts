@@ -10,7 +10,7 @@ import type {
   VaultStatus
 } from '../shared/vault'
 import type { HostKeyPrompt, StatusEvent } from '../shared/ssh'
-import type { AppTheme, Prefs, PrefsPatch } from '../shared/prefs'
+import type { AppTheme, Prefs, PrefsPatch, WindowPrefs } from '../shared/prefs'
 import type { Direction, Listing, Protocol, Transfer } from '../shared/files'
 import type { UpdateState } from '../shared/update'
 
@@ -113,6 +113,10 @@ const api = {
   theme: {
     get: (): Promise<AppTheme> => ipcRenderer.invoke('theme:get'),
     set: (t: AppTheme): Promise<boolean> => ipcRenderer.invoke('theme:set', t)
+  },
+  windowPrefs: {
+    get: (): Promise<WindowPrefs> => ipcRenderer.invoke('window:get'),
+    set: (p: Partial<WindowPrefs>): Promise<WindowPrefs> => ipcRenderer.invoke('window:set', p)
   },
   update: {
     get: (): Promise<UpdateState> => ipcRenderer.invoke('update:get'),

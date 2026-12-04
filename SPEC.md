@@ -30,10 +30,10 @@ App desktop Electron, cliente SSH + SFTP/SCP 100% local. Salva conexões em cofr
 - I.kdf scrypt `N=2^17, r=8, p=1, keylen=32`, `maxmem=256MiB`. Cifra AES-256-GCM.
 - I.sshcfg leitura de `~/.ssh/config`: `Host`, `HostName`, `User`, `Port`, `IdentityFile`. Ignora `Host` c/ wildcard (`*`, `?`, `!`). `Include` ? (v1 ignora, avisa user).
 - I.ipc API tipada exposta via `contextBridge` no preload: `vault.*`, `conn.*`, `ssh.*` (open/write/resize/close), `sftp.*` (list/stat/get/put/mkdir/rename/rm/chmod), `scp.*`, `local.*` (fs local p/ painel esquerdo), `io.export`, `io.import`, `sshcfg.import`.
-- I.welcome boas-vindas tela cheia na 1ª abertura (sem cofre): passos explicando o app → segurança (cofre cifrado, senha mestra + chave de recuperação, auto-lock, host key) → criar senha mestra → chave de recuperação (copiar/salvar, confirmar que guardou) → primeiros passos (importar ~/.ssh/config | importar backup .clientssh | nova conexão | explorar). Desemboca no tour (I.tour).
+- I.welcome boas-vindas tela cheia na 1ª abertura (sem cofre), uma ideia por tela c/ pouco texto: apresentação (app, terminal+arquivos, cofre cifrado, não perder a senha + "Entendi") → criar senha mestra → chave de recuperação (copiar/salvar, confirmar que guardou) → primeiros passos (importar ~/.ssh/config | importar backup .clientssh | nova conexão | explorar). Desemboca no tour (I.tour).
 - I.tour tour guiado c/ `driver.js` (MIT, sem dep de React). Pergunta em modal tela cheia na 1ª vez após criar cofre; flag `prefs.tourSeen`; reabrível em prefs e ⌘K. Cobre app inteiro: cofre, conexões/grupos, terminal/abas, SFTP, SCP, import ssh config, export/import, prefs, auto-lock.
 - I.update `electron-updater` (provider github `eupsa/ClientSSH`). Modo: Windows NSIS, AppImage, .deb = auto (baixa em 2º plano, instala ao reiniciar ou sair); mac (ad-hoc, Squirrel.Mac recusa) e Windows portátil = manual (avisa + abre `.dmg`/`.exe` da tag no navegador); dev = off. Checa 20 s após abrir e a cada 6 h se `update.json {autoCheck}` (userData, fora do cofre, padrão on). Config → Sobre → Atualizações: status, procurar agora, liga/desliga. Release: `scripts/release.sh` sobe tudo como draft, confere latest*.yml + instaladores, só então publica (tag `v<versão>` na main).
-- I.ui telas: desbloqueio (senha mestra / criar cofre), sidebar conexões c/ grupos + busca, abas de sessão (terminal | arquivos), gerenciador painel duplo local/remoto c/ fila de transferências + barra de caminho editável (digitar/colar, ~, relativo; ⌘L/Ctrl+L), prefs (auto-lock, tema terminal, fonte), tema app claro/escuro/sistema (ui.json fora do cofre, vale já no desbloqueio), paleta ⌘K/Ctrl+K.
+- I.ui telas: desbloqueio (senha mestra / criar cofre), sidebar conexões c/ grupos + busca, abas de sessão (terminal | arquivos), gerenciador painel duplo local/remoto c/ fila de transferências + barra de caminho editável (digitar/colar, ~, relativo; ⌘L/Ctrl+L), prefs (auto-lock, tema terminal, fonte), tema app claro/escuro/sistema + janela (fechar p/ bandeja, iniciar minimizado) (ui.json fora do cofre, vale já no desbloqueio), terminal cola c/ Ctrl+V, Ctrl+Shift+V e clique direito (c/ seleção copia), paleta ⌘K/Ctrl+K.
 
 ## §V — invariants
 
@@ -57,6 +57,7 @@ App desktop Electron, cliente SSH + SFTP/SCP 100% local. Salva conexões em cofr
 - V18 Keychain/safeStorage só é tocado quando user liga o Touch ID ou destrava c/ ele; abrir o app ou consultar status ⊥ acessa o Keychain.
 - V19 atualização: só do repo `eupsa/ClientSSH` por HTTPS, arquivo conferido pelo sha512 do latest*.yml, ⊥ downgrade, ⊥ pré-release. ⊥ reinicia sozinho: user confirma (aviso se há terminal aberto). Sem internet / sem release publicado ⊥ vira erro em checagem automática; listener de `error` sempre registrado; `downloadPromise` sempre c/ catch.
 - V20 uma instância só (`requestSingleInstanceLock`): 2ª abertura foca a janela existente. Evita 2 processos gravando o mesmo vault.bin e instalador travado por app aberto.
+- V21 c/ "fechar p/ bandeja" o X só esconde; sair (menu da bandeja, ⌘Q, instalar atualização, logoff) passa por `before-quit`/`session-end` e fecha de verdade. Bandeja só existe enquanto a opção está ligada (senão não haveria como sair).
 
 ## §T — tasks
 
@@ -84,6 +85,9 @@ T21|x|desbloqueio Touch ID (safeStorage), opt-in em Configurações|I.bio,V1,V17
 T23|x|README, CLAUDE.md, licença Apache-2.0 + NOTICE (créditos Pedro Araujo), THIRD_PARTY_LICENSES.md, créditos em Config → Sobre|C1
 T22|x|atualização automática via GitHub releases + script de release + instância única|I.update,V11,V19,V20
 T15|x|tour guiado app inteiro: modal tela cheia pós-setup + driver.js tematizado, ícones sem bg|I.tour,V11,V12
+T24|x|terminal: colar c/ Ctrl+V e clique direito (c/ seleção copia) via xterm paste; janela: fechar p/ bandeja + iniciar minimizado, opt-in em ui.json|I.ui,V21
+T25|x|sidebar: status ao vivo na cor do ícone (conectado/conectando), destaque da aba ativa, grupos c/ pasta + linha-guia + abrir/fechar animado, limpar busca (Esc), estado vazio c/ ações; ícones animados no hover (CSS, respeita reduzir movimento); sem textos de "100% local" na interface|I.ui,V12
+T26|x|boas-vindas: uma ideia por tela (ícone, título, 1 frase), progresso em barras sem rótulo, textos enxutos na senha/recuperação/primeiros passos|I.welcome
 
 ## §B — bugs
 

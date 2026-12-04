@@ -81,6 +81,12 @@ export type AppTheme = 'system' | 'light' | 'dark'
 export const APP_THEMES: AppTheme[] = ['system', 'light', 'dark']
 export const isAppTheme = (v: unknown): v is AppTheme => APP_THEMES.includes(v as AppTheme)
 
+// Comportamento da janela (ui.json, fora do cofre: vale antes do desbloqueio).
+export interface WindowPrefs {
+  closeToTray: boolean // X esconde na bandeja; sessões seguem abertas
+  startMinimized: boolean // abre minimizado (ou só na bandeja, se closeToTray)
+}
+
 export type PrefsPatch = Partial<Omit<Prefs, 'terminal' | 'ssh'>> & { terminal?: Partial<TerminalPrefs>; ssh?: Partial<SshPrefs> }
 
 // Mescla um patch parcial (sub-objetos campo a campo) e sanitiza.

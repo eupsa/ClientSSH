@@ -21,13 +21,12 @@ Tudo o que o app faz, tela por tela. Para segurança e formatos de arquivo, veja
 
 ## Primeira abertura
 
-Na primeira vez aparece a tela de **boas-vindas**, em cinco passos:
+Na primeira vez aparecem as **boas-vindas**, uma tela por vez:
 
-1. **Boas-vindas**: o que o app faz.
-2. **Segurança**: como o cofre protege seus dados (senha mestra, chave de recuperação, auto-lock, verificação do servidor).
-3. **Senha mestra**: escolha a senha que abre o cofre. Mínimo de 8 caracteres; digite duas vezes.
-4. **Recuperação**: o app mostra a **chave de recuperação** (`XXXX-XXXX-XXXX-XXXX-XXXX-XXXX`). Copie e guarde num gerenciador de senhas ou no papel. Ela aparece só agora. Para continuar, marque que guardou.
-5. **Primeiros passos**: importar do `~/.ssh/config`, importar um backup `.clientssh`, criar a primeira conexão ou só explorar.
+1. **Apresentação** (quatro telas curtas): o que o app faz, o cofre cifrado e o aviso de não perder a senha. Na última, marque **Entendi** e clique em **Criar cofre**.
+2. **Senha mestra**: escolha a senha que abre o cofre. Mínimo de 8 caracteres; digite duas vezes.
+3. **Chave de recuperação** (`XXXX-XXXX-XXXX-XXXX-XXXX-XXXX`): copie e guarde num gerenciador de senhas ou no papel. Ela aparece só agora. Para continuar, marque que guardou.
+4. **Primeiros passos**: importar do `~/.ssh/config`, importar um backup `.clientssh`, criar a primeira conexão ou só explorar.
 
 Depois o app oferece um **tour guiado** de um minuto. Dá para pular e fazer depois pela paleta (`⌘K`) ou em **Configurações → Sobre**.
 
@@ -44,7 +43,7 @@ Errar a senha não apaga nem altera nada.
 
 ## Tela principal
 
-- **Barra lateral** (esquerda): busca, botões de nova conexão, novo grupo e importar `~/.ssh/config`; a lista de conexões e grupos; embaixo, **Exportar**, **Importar** e **Configurações**.
+- **Barra lateral** (esquerda): busca (`Esc` limpa), botões de nova conexão, novo grupo e importar `~/.ssh/config`; a lista de conexões e grupos (clique no grupo para abrir ou fechar); embaixo, **Exportar**, **Importar** e **Configurações**. O ícone do servidor fica **verde** quando há uma aba conectada a ele e **amarelo piscando** enquanto conecta; a conexão da aba em uso fica destacada.
 - **Abas** (topo): **Início**, uma aba por servidor aberto e a aba de Configurações quando aberta. Na direita da barra de abas, cada servidor alterna entre **Terminal** e **Arquivos**.
 - **Cadeado** (canto superior direito): tranca o cofre na hora. Terminais abertos continuam conectados.
 
@@ -83,7 +82,7 @@ Se um dia a chave do servidor **mudar**, a conexão é bloqueada com o alerta **
 Cada servidor abre numa **aba**, e dá para ter vários ao mesmo tempo.
 
 - **Buscar no terminal**: `⌘F` (Mac) ou `Ctrl+F`. `Enter` vai para o próximo, `Shift+Enter` para o anterior, `Esc` fecha.
-- **Copiar e colar** no Windows e Linux: `Ctrl+Shift+C` e `Ctrl+Shift+V` (o `Ctrl+C` continua mandando interrupção ao servidor). No Mac, `⌘C` e `⌘V`.
+- **Copiar e colar** no Windows e Linux: `Ctrl+Shift+C` copia; `Ctrl+V` ou `Ctrl+Shift+V` cola (o `Ctrl+C` continua mandando interrupção ao servidor). No Mac, `⌘C` e `⌘V`. **Clique direito**: com texto selecionado copia, sem seleção cola. Texto colado vai como está, sem caracteres estranhos: quebras de linha viram Enter e programas que pedem colagem protegida (bracketed paste) a recebem.
 - **Links** no terminal abrem no navegador ao clicar.
 - **Conexão caiu?** Aparece a mensagem com o motivo e o botão **Reconectar**.
 - Aparência (tema, fonte, tamanho, altura da linha, cursor) em **Configurações → Terminal**, valendo na hora para todos os terminais abertos.
@@ -147,6 +146,8 @@ Abra pelo ícone de engrenagem, pela paleta ou com `⌘,` / `Ctrl+,`. Tudo salva
 
 **Tema do app**: Claro, Escuro ou Sistema. O tema vale inclusive na tela de desbloqueio.
 
+**Janela**: **Fechar para a bandeja** faz o X esconder o app num ícone perto do relógio (no Mac, na barra de menus), com as sessões abertas; clique no ícone para voltar e use **Sair** no menu dele para fechar de vez. **Iniciar minimizado** abre o app minimizado na barra de tarefas, ou só na bandeja se a outra opção estiver ligada. As duas ficam em `ui.json` e valem antes do desbloqueio.
+
 ### Segurança
 
 | Opção | Valores |
@@ -207,7 +208,7 @@ No Windows e Linux, troque `⌘` por `Ctrl`.
 | `⌘K` (Win/Linux: `Ctrl+Shift+K`, ou `Ctrl+K` fora do terminal) | Qualquer lugar | Paleta de comandos |
 | `⌘,` | Qualquer lugar | Configurações |
 | `⌘F` | Terminal | Buscar no terminal |
-| `Ctrl+Shift+C` / `Ctrl+Shift+V` | Terminal (Win/Linux) | Copiar / colar |
+| `Ctrl+Shift+C` / `Ctrl+V` ou `Ctrl+Shift+V` | Terminal (Win/Linux) | Copiar / colar (clique direito também: copia a seleção ou cola) |
 | `⌘L` | Arquivos | Digitar ou colar caminho |
 | `Enter` | Arquivos | Abrir pasta |
 | `Backspace` | Arquivos | Pasta acima |
@@ -230,7 +231,7 @@ No Windows e Linux, troque `⌘` por `Ctrl`.
 | `vault.bin` | O cofre cifrado (conexões, senhas, chaves, servidores conhecidos, preferências) |
 | `vault.bin.<data>.old` | Cofre antigo guardado ao "começar do zero" |
 | `bio.bin` | Chave do Touch ID, cifrada pelo Keychain (só no Mac, se ligado) |
-| `ui.json` | Tema do app (não é segredo) |
+| `ui.json` | Tema do app, fechar para a bandeja e iniciar minimizado (não é segredo) |
 | `update.json` | Se o app procura atualizações sozinho |
 
 Para fazer backup, use **Exportar** em vez de copiar o `vault.bin`: o arquivo exportado tem senha própria e importa em qualquer sistema.

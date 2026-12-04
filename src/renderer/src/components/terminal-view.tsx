@@ -72,7 +72,20 @@ export function TerminalView({ tab, visible }: { tab: Tab; visible: boolean }): 
     t.onData((d) => session.current && window.api.ssh.write(session.current, d))
     t.onResize(({ cols, rows }) => session.current && window.api.ssh.resize(session.current, cols, rows))
 
-    // Copiar/colar no Win/Linux: Ctrl+Shift+C/V (Ctrl+C fica p/ o SIGINT). Busca: Cmd/Ctrl+F.
+    // t.paste normaliza \r\n e só usa bracketed paste se o servidor ligou (sem lixo tipo ^[[200~).
+    const paste = (): void => void navigator.clipboard.readText().then((txt) => txt && t.paste(txt))
+
+    // Clique direito (estilo PuTTY/Windows Terminal): com seleção copia, sem seleção cola.
+    host.current?.addEventListener('contextmenu', (e) => {
+      e.preventDefault()
+      if (t.hasSelection()) {
+        void navigator.clipboard.writeText(t.getSelection())
+        t.clearSelection()
+      } else paste()
+      t.focus()
+    })
+
+    // Copiar/colar no Win/Linux: Ctrl+Shift+C/V e Ctrl+V (Ctrl+C fica p/ o SIGINT). Busca: Cmd/Ctrl+F.
     t.attachCustomKeyEventHandler((e) => {
       if (e.type !== 'keydown') return true
       const mod = isMac ? e.metaKey : e.ctrlKey
@@ -84,8 +97,10 @@ export function TerminalView({ tab, visible }: { tab: Tab; visible: boolean }): 
         void navigator.clipboard.writeText(t.getSelection())
         return false
       }
-      if (!isMac && e.ctrlKey && e.shiftKey && e.code === 'KeyV') {
-        void navigator.clipboard.readText().then((txt) => t.paste(txt))
+      if (!isMac && e.ctrlKey && !e.altKey && e.code === 'KeyV') {
+        // preventDefault: sem ele o evento nativo de colar do textarea do xterm cola de novo
+        e.preventDefault()
+        paste()
         return false
       }
       return true

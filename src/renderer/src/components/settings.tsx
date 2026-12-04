@@ -22,8 +22,11 @@ import {
   Info,
   KeyRound,
   Loader2,
+  AppWindow,
   Lock,
+  Minimize2,
   MonitorCog,
+  PanelBottomClose,
   HeartPulse,
   Plug,
   Timer,
@@ -40,7 +43,6 @@ import {
   TextCursor,
   Type,
   UnfoldVertical,
-  WifiOff,
   Zap,
   type LucideIcon
 } from 'lucide-react'
@@ -52,7 +54,7 @@ import { Label } from '@/components/ui/label'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Slider } from '@/components/ui/slider'
 import { Switch } from '@/components/ui/switch'
-import { APP_THEMES, CONNECT_TIMEOUT_OPTIONS, KEEPALIVE_MAX_OPTIONS, KEEPALIVE_OPTIONS, type AppTheme, type SshPrefs } from '../../../shared/prefs'
+import { APP_THEMES, CONNECT_TIMEOUT_OPTIONS, KEEPALIVE_MAX_OPTIONS, KEEPALIVE_OPTIONS, type AppTheme, type SshPrefs, type WindowPrefs } from '../../../shared/prefs'
 import { AUTO_LOCK_OPTIONS, DEFAULT_PREFS, THEMES, FONTS, type CursorStyle } from '../../../shared/prefs'
 import { MIN_PASSWORD } from '../../../shared/vault'
 import { TERMINAL_FONTS, TERMINAL_THEMES } from '@/terminal-theme'
@@ -154,6 +156,7 @@ function AppearanceSection(): React.JSX.Element {
   const theme = useApp((s) => s.appTheme)
   const setTheme = useApp((s) => s.setAppTheme)
   return (
+    <>
     <Group icon={SunMoon} title="Tema do app" text="O tema do terminal é separado: escolha em Terminal.">
       <div role="radiogroup" aria-label="Tema do app" className="grid grid-cols-3 gap-3 p-4">
         {APP_THEMES.map((id) => {
@@ -179,6 +182,26 @@ function AppearanceSection(): React.JSX.Element {
           )
         })}
       </div>
+    </Group>
+    <WindowGroup />
+    </>
+  )
+}
+
+// Fica em ui.json (main), não no cofre: vale já na abertura do app.
+function WindowGroup(): React.JSX.Element {
+  const [w, setW] = useState<WindowPrefs | null>(null)
+  useEffect(() => void window.api.windowPrefs.get().then(setW), [])
+  const set = (p: Partial<WindowPrefs>): void => void window.api.windowPrefs.set(p).then(setW)
+  if (!w) return <></>
+  return (
+    <Group icon={AppWindow} title="Janela">
+      <Row icon={PanelBottomClose} label="Fechar para a bandeja" hint="O X esconde o app num ícone perto do relógio; as sessões continuam abertas. Para sair, use Sair no menu do ícone." htmlFor="s-tray">
+        <Switch id="s-tray" checked={w.closeToTray} onCheckedChange={(v) => set({ closeToTray: v })} />
+      </Row>
+      <Row icon={Minimize2} label="Iniciar minimizado" hint={w.closeToTray ? 'Abre só na bandeja, sem mostrar a janela.' : 'Abre minimizado na barra de tarefas.'} htmlFor="s-min">
+        <Switch id="s-min" checked={w.startMinimized} onCheckedChange={(v) => set({ startMinimized: v })} />
+      </Row>
     </Group>
   )
 }
@@ -701,12 +724,6 @@ function AboutSection(): React.JSX.Element {
             Começar tour
           </Button>
         </Row>
-      </Group>
-      <Group icon={WifiOff} title="100% local">
-        <p className="px-4 py-3 text-sm leading-relaxed text-muted-foreground">
-          Sem conta, sem nuvem, sem telemetria. O app só se conecta aos servidores SSH que você abre e, para procurar
-          atualizações, ao github.com (dá para desligar acima). Conexões, senhas e chaves ficam no cofre cifrado deste computador.
-        </p>
       </Group>
     </>
   )

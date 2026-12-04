@@ -19,6 +19,9 @@ extraResources:
   - LICENSE
   - NOTICE
   - THIRD_PARTY_LICENSES.md
+  # ícone da bandeja (fechar para a bandeja): o main lê de resourcesPath
+  - from: build/icon.png
+    to: icon.png
 npmRebuild: false
 nodeGypRebuild: false
 asar: true

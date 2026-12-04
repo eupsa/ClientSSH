@@ -217,3 +217,35 @@
   background: var(--primary);
   opacity: 0.9;
 }
+
+/* Ícones animados: mexem quando o botão que os contém recebe hover ou foco de teclado.
+   Só com movimento permitido no sistema (prefers-reduced-motion). */
+@keyframes icon-wiggle {
+  0%, 100% { transform: rotate(0); }
+  25% { transform: rotate(-12deg); }
+  75% { transform: rotate(12deg); }
+}
+@keyframes icon-up {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-2px); }
+}
+@keyframes icon-down {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(2px); }
+}
+@keyframes icon-pop {
+  0%, 100% { transform: scale(1); }
+  50% { transform: scale(1.18); }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .icon-rotate,
+  .icon-spin {
+    transition: transform 0.35s cubic-bezier(0.34, 1.56, 0.64, 1);
+  }
+  :is(button:hover, button:focus-visible) .icon-rotate { transform: rotate(90deg); }
+  :is(button:hover, button:focus-visible) .icon-spin { transform: rotate(120deg); }
+  :is(button:hover, button:focus-visible) .icon-wiggle { animation: icon-wiggle 0.4s ease-in-out; }
+  :is(button:hover, button:focus-visible) .icon-up { animation: icon-up 0.5s ease-in-out; }
+  :is(button:hover, button:focus-visible) .icon-down { animation: icon-down 0.5s ease-in-out; }
+  :is(button:hover, button:focus-visible) .icon-pop { animation: icon-pop 0.35s ease-out; }
+}

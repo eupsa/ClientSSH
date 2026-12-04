@@ -1,16 +1,21 @@
 import { useMemo, useState } from 'react'
+import { AnimatePresence, motion } from 'motion/react'
 import {
   ChevronRight,
   FileInput,
+  Folder,
+  FolderOpen,
   FolderPlus,
   HardDriveDownload,
   HardDriveUpload,
   Pencil,
   Plus,
   Search,
+  SearchX,
   Server,
   Settings,
   Trash2,
+  X,
   type LucideIcon
 } from 'lucide-react'
 import { cn } from 'cn'
@@ -28,6 +33,7 @@ import { Tip } from '@/components/ui/tooltip'
 import { MOD } from '@/keys'
 
 type Pending = { kind: 'conn'; item: ConnMeta } | { kind: 'group'; item: Group }
+type Live = 'ready' | 'connecting'
 
 export function Sidebar(): React.JSX.Element {
   const groups = useApp((s) => s.groups)
@@ -35,6 +41,8 @@ export function Sidebar(): React.JSX.Element {
   const edit = useApp((s) => s.edit)
   const refresh = useApp((s) => s.refresh)
   const connect = useSessions((s) => s.open)
+  const tabs = useSessions((s) => s.tabs)
+  const active = useSessions((s) => s.active)
   const [query, setQuery] = useState('')
   const [collapsed, setCollapsed] = useState<Set<string>>(new Set())
   const [groupDialog, setGroupDialog] = useState<Group | null | undefined>(undefined)
@@ -43,6 +51,17 @@ export function Sidebar(): React.JSX.Element {
   const openDialog = useApp((s) => s.openDialog)
   const closeDialog = (): void => openDialog(null)
   const openSettings = useSessions((s) => s.openSettings)
+
+  // Estado ao vivo por conexão: conectada se alguma aba dela está pronta, conectando se alguma está a caminho.
+  const live = useMemo(() => {
+    const m = new Map<string, Live>()
+    for (const t of tabs) {
+      if (t.status === 'ready') m.set(t.connId, 'ready')
+      else if ((t.status === 'connecting' || t.status === 'verifying') && !m.has(t.connId)) m.set(t.connId, 'connecting')
+    }
+    return m
+  }, [tabs])
+  const activeConn = tabs.find((t) => t.key === active)?.connId
 
   const q = query.trim().toLowerCase()
   const visible = useMemo(
@@ -76,47 +95,75 @@ export function Sidebar(): React.JSX.Element {
   }
 
   const root = byGroup(undefined)
+  const row = (c: ConnMeta): React.JSX.Element => (
+    <ConnRow
+      key={c.id}
+      conn={c}
+      live={live.get(c.id)}
+      current={c.id === activeConn}
+      onOpen={() => connect(c)}
+      onEdit={() => edit(c)}
+      onDelete={() => setPending({ kind: 'conn', item: c })}
+    />
+  )
 
   return (
-    <aside className="flex w-64 shrink-0 flex-col border-r border-border/60">
+    <aside className="flex w-68 shrink-0 flex-col border-r border-border/60">
       <div className="flex items-center gap-1 p-2">
         <div className="relative flex-1" data-tour="search">
           <Search className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground" strokeWidth={1.75} />
           <Input
             value={query}
             onChange={(e) => setQuery(e.target.value)}
+            onKeyDown={(e) => e.key === 'Escape' && setQuery('')}
             placeholder="Buscar"
-            className="h-8 pl-8"
+            className="h-8 pr-7 pl-8"
             spellCheck={false}
           />
+          {query && (
+            <Tip label="Limpar busca" kbd="Esc">
+              <button
+                type="button"
+                aria-label="Limpar busca"
+                onClick={() => setQuery('')}
+                className="absolute top-1/2 right-1.5 flex size-5 -translate-y-1/2 items-center justify-center text-muted-foreground transition-colors hover:text-foreground"
+              >
+                <X className="icon-rotate size-3.5" strokeWidth={1.75} />
+              </button>
+            </Tip>
+          )}
         </div>
         <IconButton label="Nova conexão" onClick={() => edit(null)}>
-          <Plus />
+          <Plus className="icon-rotate" />
         </IconButton>
         <IconButton label="Novo grupo" onClick={() => openDialog('new-group')}>
-          <FolderPlus />
+          <FolderPlus className="icon-pop" />
         </IconButton>
         <IconButton label="Importar ~/.ssh/config" onClick={() => openDialog('ssh-import')}>
-          <FileInput />
+          <FileInput className="icon-down" />
         </IconButton>
       </div>
 
-      <nav className="flex-1 overflow-y-auto px-2 pb-2" data-tour="connections">
-        {root.map((c) => (
-          <ConnRow key={c.id} conn={c} onOpen={() => connect(c)} onEdit={() => edit(c)} onDelete={() => setPending({ kind: 'conn', item: c })} />
-        ))}
+      <nav className="flex flex-1 flex-col gap-0.5 overflow-y-auto px-2 pb-2" data-tour="connections">
+        {root.map(row)}
 
         {groups.map((g) => {
           const items = byGroup(g.id)
           if (q && items.length === 0) return null
           const open = q !== '' || !collapsed.has(g.id)
+          const GroupIcon = open ? FolderOpen : Folder
           return (
-            <div key={g.id} className="mt-1">
-              <div className="group flex h-8 items-center rounded-md pr-1 hover:bg-accent/50">
-                <button onClick={() => toggle(g.id)} className="flex flex-1 items-center gap-1.5 truncate px-1.5 text-left text-xs font-medium tracking-wide text-muted-foreground uppercase">
-                  <ChevronRight className={cn('size-3.5 transition-transform', open && 'rotate-90')} strokeWidth={2} />
+            <div key={g.id} className="mt-1.5">
+              <div className="group flex h-8 items-center rounded-md pr-1 transition-colors hover:bg-accent/50">
+                <button
+                  onClick={() => toggle(g.id)}
+                  aria-expanded={open}
+                  className="flex min-w-0 flex-1 items-center gap-1.5 px-1.5 text-left text-[13px] font-medium"
+                >
+                  <ChevronRight className={cn('size-3.5 shrink-0 text-muted-foreground transition-transform duration-200', open && 'rotate-90')} strokeWidth={2} />
+                  <GroupIcon className="icon-pop size-4 shrink-0 text-muted-foreground" strokeWidth={1.75} />
                   <span className="truncate">{g.name}</span>
-                  <span className="font-normal opacity-60">{items.length}</span>
+                  <span className="text-xs font-normal text-muted-foreground tabular-nums">{items.length}</span>
                 </button>
                 <RowActions
                   onEdit={() => setGroupDialog(g)}
@@ -124,38 +171,69 @@ export function Sidebar(): React.JSX.Element {
                   what="grupo"
                 />
               </div>
-              {open &&
-                items.map((c) => (
-                  <ConnRow key={c.id} conn={c} indent onOpen={() => connect(c)} onEdit={() => edit(c)} onDelete={() => setPending({ kind: 'conn', item: c })} />
-                ))}
+              <AnimatePresence initial={false}>
+                {open && (
+                  <motion.div
+                    initial={{ height: 0, opacity: 0 }}
+                    animate={{ height: 'auto', opacity: 1 }}
+                    exit={{ height: 0, opacity: 0 }}
+                    transition={{ duration: 0.18, ease: 'easeOut' }}
+                    className="overflow-hidden"
+                  >
+                    {/* linha-guia: mostra o que pertence ao grupo */}
+                    <div className="ml-[13px] flex flex-col gap-0.5 border-l border-border/60 pt-0.5 pl-1.5">
+                      {items.map(row)}
+                      {items.length === 0 && <p className="px-2 py-1.5 text-xs text-muted-foreground">Grupo vazio.</p>}
+                    </div>
+                  </motion.div>
+                )}
+              </AnimatePresence>
             </div>
           )
         })}
 
         {connections.length > 0 && visible.length === 0 && (
-          <p className="px-2 py-6 text-center text-sm text-muted-foreground">Nada encontrado.</p>
+          <div className="flex flex-col items-center gap-2 px-2 py-8 text-center text-sm text-muted-foreground">
+            <SearchX className="size-6" strokeWidth={1.5} />
+            Nada encontrado.
+          </div>
         )}
         {connections.length === 0 && groups.length === 0 && (
-          <p className="px-2 py-6 text-center text-sm text-muted-foreground">Nenhuma conexão salva.</p>
+          <div className="flex flex-col items-center gap-3 px-2 py-8 text-center">
+            <Server className="size-7 text-muted-foreground" strokeWidth={1.5} />
+            <p className="text-sm text-muted-foreground">Nenhuma conexão salva.</p>
+            <div className="flex flex-col gap-1.5">
+              <Button size="sm" onClick={() => edit(null)}>
+                <Plus className="icon-rotate" strokeWidth={1.75} />
+                Nova conexão
+              </Button>
+              <Button size="sm" variant="ghost" className="text-muted-foreground" onClick={() => openDialog('ssh-import')}>
+                <FileInput className="icon-down" strokeWidth={1.75} />
+                Importar ~/.ssh/config
+              </Button>
+            </div>
+          </div>
         )}
       </nav>
 
       <footer className="flex items-center gap-1 border-t border-border/60 p-2" data-tour="portable">
         <FooterButton
           icon={HardDriveUpload}
+          anim="icon-up"
           label="Exportar"
           tip="Salvar tudo num arquivo .clientssh cifrado, para outro computador"
           onClick={() => openDialog('export')}
         />
         <FooterButton
           icon={HardDriveDownload}
+          anim="icon-down"
           label="Importar"
           tip="Trazer conexões de um arquivo .clientssh"
           onClick={() => openDialog('import')}
         />
         <Tip label="Configurações" kbd={MOD + ','} side="top">
           <Button variant="ghost" size="icon" className="size-7 text-muted-foreground" aria-label="Configurações" onClick={openSettings}>
-            <Settings strokeWidth={1.75} />
+            <Settings className="icon-spin" strokeWidth={1.75} />
           </Button>
         </Tip>
       </footer>
@@ -186,25 +264,40 @@ export function Sidebar(): React.JSX.Element {
   )
 }
 
+const LIVE_LABEL: Record<Live, string> = { ready: 'conectado', connecting: 'conectando' }
+
 function ConnRow({
   conn,
-  indent,
+  live,
+  current,
   onOpen,
   onEdit,
   onDelete
 }: {
   conn: ConnMeta
-  indent?: boolean
+  live?: Live
+  current: boolean
   onOpen: () => void
   onEdit: () => void
   onDelete: () => void
 }): React.JSX.Element {
   return (
-    <div className={cn('group flex items-center rounded-md pr-1 hover:bg-accent/50', indent && 'pl-4')}>
-      <button onClick={onOpen} aria-label={`Abrir terminal: ${conn.name}`} className="flex min-w-0 flex-1 items-center gap-2.5 px-2 py-1.5 text-left">
-        <Server className="size-4 shrink-0 text-muted-foreground" strokeWidth={1.75} />
+    <div className={cn('group flex items-center rounded-md pr-1 transition-colors hover:bg-accent/50', current && 'bg-accent/70 hover:bg-accent/70')}>
+      <button
+        onClick={onOpen}
+        aria-label={`Abrir terminal: ${conn.name}${live ? ` (${LIVE_LABEL[live]})` : ''}`}
+        className="flex min-w-0 flex-1 items-center gap-2.5 px-2 py-1.5 text-left"
+      >
+        {/* estado só na cor do traço (AGENTS.md: sem fundo atrás do ícone) */}
+        <Server
+          className={cn(
+            'icon-pop size-4 shrink-0',
+            live === 'ready' ? 'text-emerald-500' : live === 'connecting' ? 'animate-pulse text-amber-500' : 'text-muted-foreground'
+          )}
+          strokeWidth={1.75}
+        />
         <span className="flex min-w-0 flex-col">
-          <span className="truncate text-sm">{conn.name}</span>
+          <span className={cn('truncate text-sm', current && 'font-medium')}>{conn.name}</span>
           <span className="truncate font-mono text-[11px] text-muted-foreground">
             {conn.username}@{conn.host}
             {conn.port !== 22 && `:${conn.port}`}
@@ -220,10 +313,10 @@ function RowActions({ onEdit, onDelete, what }: { onEdit: () => void; onDelete: 
   return (
     <div className="flex opacity-0 transition-opacity group-focus-within:opacity-100 group-hover:opacity-100">
       <IconButton label={`Editar ${what}`} onClick={onEdit} small>
-        <Pencil />
+        <Pencil className="icon-wiggle" />
       </IconButton>
       <IconButton label={`Excluir ${what}`} onClick={onDelete} small className="hover:text-destructive">
-        <Trash2 />
+        <Trash2 className="icon-wiggle" />
       </IconButton>
     </div>
   )
@@ -264,11 +357,13 @@ function IconButton({
 
 function FooterButton({
   icon: Icon,
+  anim,
   label,
   tip,
   onClick
 }: {
   icon: LucideIcon
+  anim: string
   label: string
   tip: string
   onClick: () => void
@@ -280,7 +375,7 @@ function FooterButton({
         onClick={onClick}
         className="flex flex-1 items-center justify-center gap-1.5 rounded-md py-1.5 text-xs text-muted-foreground transition-colors hover:bg-accent/50 hover:text-foreground"
       >
-        <Icon className="size-3.5" strokeWidth={1.75} />
+        <Icon className={cn('size-3.5', anim)} strokeWidth={1.75} />
         {label}
       </button>
     </Tip>

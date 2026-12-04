@@ -53,7 +53,7 @@ Todo canal tem handler no main que valida a entrada. Respostas de operações us
 | Arquivos | `local:home`, `local:list`, `local:mkdir`, `local:rename`, `local:trash`, `sftp:home`, `sftp:list`, `sftp:mkdir`, `sftp:rename`, `sftp:rm`, `sftp:chmod`, `scp:home` |
 | Transferências | `transfer:enqueue`, `transfer:list`, `transfer:clear`; evento `transfer:update` |
 | Import/export | `io:export`, `io:pickImport`, `io:previewImport`, `io:applyImport`, `io:cancelImport`, `sshcfg:preview`, `sshcfg:import` |
-| Preferências | `prefs:get`, `prefs:set` (no cofre), `theme:get`, `theme:set` (em `ui.json`) |
+| Preferências | `prefs:get`, `prefs:set` (no cofre), `theme:get`, `theme:set`, `window:get`, `window:set` (em `ui.json`) |
 | Atualização | `update:get`, `update:check`, `update:setAuto`, `update:download`, `update:install`; evento `update:state` |
 | Outros | `app:info`, `shell:openExternal` (só `http`/`https`) |
 
