@@ -21,7 +21,7 @@ Tudo o que o app faz, tela por tela. Para segurança e formatos de arquivo, veja
 
 ## Primeira abertura
 
-Na primeira vez aparecem as **boas-vindas**, uma tela por vez:
+Na primeira vez aparecem as **boas-vindas**, uma tela por vez (`Enter` ou `→` avança, `←` volta):
 
 1. **Apresentação** (quatro telas curtas): o que o app faz, o cofre cifrado e o aviso de não perder a senha. Na última, marque **Entendi** e clique em **Criar cofre**.
 2. **Senha mestra**: escolha a senha que abre o cofre. Mínimo de 8 caracteres; digite duas vezes.

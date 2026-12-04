@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { AnimatePresence, motion } from 'motion/react'
 import {
   ArrowLeft,
@@ -58,6 +58,22 @@ export function Welcome(): React.JSX.Element {
 
   const slide = INTRO[current]
   const lastIntro = current === PASSWORD - 1
+  const canNext = !!slide && !(lastIntro && !understood)
+
+  // Enter / → avança e ← volta nas telas de apresentação (fora de campos de texto)
+  useEffect(() => {
+    if (!slide) return
+    const onKey = (e: KeyboardEvent): void => {
+      if (e.target instanceof HTMLInputElement || e.defaultPrevented) return
+      if (e.key === 'Enter' && e.target instanceof HTMLButtonElement) return // o botão focado já clica
+      if ((e.key === 'Enter' || e.key === 'ArrowRight') && canNext) go(current + 1)
+      else if (e.key === 'ArrowLeft' && current > 0) go(current - 1)
+      else return
+      e.preventDefault()
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  })
 
   return (
     <div className="flex min-h-0 flex-1 flex-col items-center overflow-y-auto px-6 py-10">
@@ -76,10 +92,10 @@ export function Welcome(): React.JSX.Element {
           <motion.section
             key={current}
             custom={dir}
-            initial={{ opacity: 0, x: dir * 24 }}
+            initial={{ opacity: 0, x: dir * 12 }}
             animate={{ opacity: 1, x: 0 }}
-            exit={{ opacity: 0, x: dir * -24 }}
-            transition={{ duration: 0.22, ease: 'easeOut' }}
+            exit={{ opacity: 0, x: dir * -12 }}
+            transition={{ duration: 0.1, ease: 'easeOut' }}
             className="flex flex-col gap-8"
           >
             {slide && (
@@ -95,7 +111,7 @@ export function Welcome(): React.JSX.Element {
                   back={current > 0 ? () => go(current - 1) : undefined}
                   next={() => go(current + 1)}
                   nextLabel={current === 0 ? 'Começar' : lastIntro ? 'Criar cofre' : 'Continuar'}
-                  nextDisabled={lastIntro && !understood}
+                  nextDisabled={!canNext}
                 />
               </>
             )}
