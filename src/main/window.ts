@@ -53,3 +53,20 @@ export function windowOptions(
     backgroundColor: SOLID_BG
   }
 }
+
+// Bandeja (V21). No Linux o ícone só aparece c/ suporte a AppIndicator (GNOME puro não tem): esconder a janela
+// deixaria o app sem caminho de volta, então lá o X minimiza e "iniciar minimizado" usa a barra de tarefas.
+const trayReliable = (platform: NodeJS.Platform): boolean => platform !== 'linux'
+
+export function closeAction(platform: NodeJS.Platform, closeToTray: boolean, quitting: boolean): 'close' | 'hide' | 'minimize' {
+  if (!closeToTray || quitting) return 'close'
+  return trayReliable(platform) ? 'hide' : 'minimize'
+}
+
+export function startAction(platform: NodeJS.Platform, startMinimized: boolean, closeToTray: boolean): 'show' | 'tray' | 'minimize' {
+  if (!startMinimized) return 'show'
+  return closeToTray && trayReliable(platform) ? 'tray' : 'minimize'
+}
+
+// Tamanho do ícone da bandeja em pontos (1x; o @2x vai junto): 16 no Windows/Mac, 22 no padrão AppIndicator.
+export const traySize = (platform: NodeJS.Platform): number => (platform === 'linux' ? 22 : 16)

@@ -2,14 +2,16 @@ import { join } from 'node:path'
 import { app, BrowserWindow, ipcMain, Menu, nativeImage, nativeTheme, Tray } from 'electron'
 import { applyChrome, loadUi, saveUi, type Ui } from './theme.ts'
 import { isAppTheme, type WindowPrefs } from '../shared/prefs.ts'
-import { windowOptions } from './window.ts'
+import { closeAction, startAction, traySize, windowOptions } from './window.ts'
 import { Vault } from './vault.ts'
 import { registerVaultIpc } from './ipc.ts'
 import { registerUpdater } from './updater.ts'
+import type { UpdateState } from '../shared/update.ts'
 
 let mainWindow: BrowserWindow | null = null
 let ui: Ui = { theme: 'system', closeToTray: false, startMinimized: false }
 let tray: Tray | null = null
+let update: UpdateState | null = null
 // Sair de verdade (menu da bandeja, ⌘Q, instalar atualização, logoff): o X deixa de só esconder.
 let quitting = false
 
@@ -34,18 +36,31 @@ function syncTray(): void {
     tray = null
     return
   }
-  if (tray) return
-  const file = app.isPackaged ? join(process.resourcesPath, 'icon.png') : join(app.getAppPath(), 'build/icon.png')
-  tray = new Tray(nativeImage.createFromPath(file).resize({ width: process.platform === 'darwin' ? 18 : 32 }))
-  tray.setToolTip('ClientSSH')
+  if (!tray) {
+    tray = new Tray(trayIcon())
+    tray.on('click', showWindow)
+  }
+  // Com o app escondido, o aviso de versão nova aparece aqui; instalar continua pedindo confirmação na janela (V19).
+  const news = update?.phase === 'ready' ? 'Atualização pronta para instalar' : update?.phase === 'available' ? 'Versão nova disponível' : null
+  tray.setToolTip(news ? `ClientSSH: ${news.toLowerCase()}` : 'ClientSSH')
   tray.setContextMenu(
     Menu.buildFromTemplate([
       { label: 'Abrir ClientSSH', click: showWindow },
+      ...(news ? [{ label: `${news}…`, click: showWindow }] : []),
       { type: 'separator' },
       { label: 'Sair', click: () => app.quit() }
     ])
   )
-  tray.on('click', showWindow)
+}
+
+// 1x e 2x do mesmo ícone: nítido em tela comum e de alta resolução.
+function trayIcon(): Electron.NativeImage {
+  const file = app.isPackaged ? join(process.resourcesPath, 'icon.png') : join(app.getAppPath(), 'build/icon.png')
+  const src = nativeImage.createFromPath(file)
+  const size = traySize(process.platform)
+  const img = nativeImage.createEmpty()
+  for (const scaleFactor of [1, 2]) img.addRepresentation({ scaleFactor, buffer: src.resize({ width: size * scaleFactor, quality: 'best' }).toPNG() })
+  return img
 }
 
 function createWindow(minimized = false): void {
@@ -53,19 +68,26 @@ function createWindow(minimized = false): void {
     windowOptions(process.platform, join(__dirname, '../preload/index.js'))
   ))
   win.on('closed', () => (mainWindow = null))
-  // X com a bandeja ligada: esconde; sessões SSH continuam abertas
+  // X com a bandeja ligada: esconde (ou minimiza, no Linux); sessões SSH continuam abertas
   win.on('close', (e) => {
-    if (!ui.closeToTray || quitting) return
+    const a = closeAction(process.platform, ui.closeToTray, quitting)
+    if (a === 'close') return
     e.preventDefault()
-    win.hide()
+    if (a === 'hide') win.hide()
+    else win.minimize()
   })
   win.on('session-end', () => (quitting = true)) // logoff/desligar no Windows
   applyChrome(win, nativeTheme.shouldUseDarkColors, process.platform)
 
-  // Iniciar minimizado: com bandeja fica só nela; sem, minimizado na barra de tarefas
+  // Iniciar minimizado: com bandeja fica só nela; sem, minimizado na barra de tarefas.
+  // showInactive antes: minimizar janela nunca mostrada não funciona em todo gerenciador de janelas.
   win.once('ready-to-show', () => {
-    if (!minimized) win.show()
-    else if (!ui.closeToTray) win.minimize()
+    const a = startAction(process.platform, minimized, ui.closeToTray)
+    if (a === 'show') win.show()
+    else if (a === 'minimize') {
+      win.showInactive()
+      win.minimize()
+    }
   })
   // V11: nunca abrir nem navegar para URL remota de dentro do app
   win.webContents.setWindowOpenHandler(() => ({ action: 'deny' }))
@@ -105,7 +127,14 @@ app.whenReady().then(async () => {
     return windowPrefs()
   })
   registerVaultIpc(new Vault(app.getPath('userData')), () => mainWindow)
-  await registerUpdater(() => mainWindow)
+  await registerUpdater(
+    () => mainWindow,
+    (s) => {
+      const changed = s.phase !== update?.phase
+      update = s
+      if (changed && tray) syncTray()
+    }
+  )
   syncTray()
   createWindow(ui.startMinimized)
   app.on('activate', showWindow)

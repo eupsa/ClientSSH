@@ -24,7 +24,8 @@ async function loadAutoCheck(dir: string): Promise<boolean> {
   }
 }
 
-export async function registerUpdater(getWin: () => BrowserWindow | null): Promise<void> {
+// onState: o main reflete o estado fora da janela (menu da bandeja, com o app escondido).
+export async function registerUpdater(getWin: () => BrowserWindow | null, onState?: (s: UpdateState) => void): Promise<void> {
   const dir = app.getPath('userData')
   const mode = updateMode(process.platform, process.env, app.isPackaged, existsSync(join(process.resourcesPath, 'package-type')))
   // AppImage: escolhe o atualizador pelo APPIMAGE, não pelo arquivo package-type (um build sujo pode deixar
@@ -34,6 +35,7 @@ export async function registerUpdater(getWin: () => BrowserWindow | null): Promi
   const set = (p: Partial<UpdateState>): void => {
     state = { ...state, ...p }
     getWin()?.webContents.send('update:state', state)
+    onState?.(state)
   }
 
   let inflight: Promise<void> | null = null

@@ -146,7 +146,7 @@ Abra pelo ícone de engrenagem, pela paleta ou com `⌘,` / `Ctrl+,`. Tudo salva
 
 **Tema do app**: Claro, Escuro ou Sistema. O tema vale inclusive na tela de desbloqueio.
 
-**Janela**: **Fechar para a bandeja** faz o X esconder o app num ícone perto do relógio (no Mac, na barra de menus), com as sessões abertas; clique no ícone para voltar e use **Sair** no menu dele para fechar de vez. **Iniciar minimizado** abre o app minimizado na barra de tarefas, ou só na bandeja se a outra opção estiver ligada. As duas ficam em `ui.json` e valem antes do desbloqueio.
+**Janela**: **Fechar para a bandeja** faz o X esconder o app num ícone perto do relógio (no Mac, na barra de menus), com as sessões abertas; clique no ícone para voltar e use **Sair** no menu dele para fechar de vez. **Iniciar minimizado** abre o app minimizado na barra de tarefas, ou só na bandeja se a outra opção estiver ligada. As duas ficam em `ui.json` e valem antes do desbloqueio. Com o app na bandeja, uma versão nova aparece no menu do ícone (**Atualização pronta para instalar…**), que abre a janela para confirmar. **No Linux** o ícone da bandeja só aparece em ambientes com suporte (KDE, ou GNOME com a extensão AppIndicator), então lá o X **minimiza** em vez de esconder, e iniciar minimizado usa a barra de tarefas: o app nunca fica sem caminho de volta.
 
 ### Segurança
 

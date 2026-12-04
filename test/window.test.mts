@@ -22,3 +22,18 @@ test('C10: material nativo por plataforma', () => {
   assert.equal(linux.backgroundMaterial, undefined)
   assert.equal(linux.backgroundColor, '#09090b')
 })
+
+test('V21: X e início minimizado por plataforma', async () => {
+  const { closeAction, startAction, traySize } = await import('../src/main/window.ts')
+  assert.equal(closeAction('win32', false, false), 'close')
+  assert.equal(closeAction('win32', true, false), 'hide')
+  assert.equal(closeAction('darwin', true, false), 'hide')
+  assert.equal(closeAction('win32', true, true), 'close') // sair de verdade
+  assert.equal(closeAction('linux', true, false), 'minimize') // sem bandeja garantida
+  assert.equal(startAction('win32', false, true), 'show')
+  assert.equal(startAction('win32', true, true), 'tray')
+  assert.equal(startAction('win32', true, false), 'minimize')
+  assert.equal(startAction('linux', true, true), 'minimize')
+  assert.equal(traySize('linux'), 22)
+  assert.equal(traySize('darwin'), 16)
+})

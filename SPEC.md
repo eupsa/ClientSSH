@@ -57,7 +57,7 @@ App desktop Electron, cliente SSH + SFTP/SCP 100% local. Salva conexões em cofr
 - V18 Keychain/safeStorage só é tocado quando user liga o Touch ID ou destrava c/ ele; abrir o app ou consultar status ⊥ acessa o Keychain.
 - V19 atualização: só do repo `eupsa/ClientSSH` por HTTPS, arquivo conferido pelo sha512 do latest*.yml, ⊥ downgrade, ⊥ pré-release. ⊥ reinicia sozinho: user confirma (aviso se há terminal aberto). Sem internet / sem release publicado ⊥ vira erro em checagem automática; listener de `error` sempre registrado; `downloadPromise` sempre c/ catch.
 - V20 uma instância só (`requestSingleInstanceLock`): 2ª abertura foca a janela existente. Evita 2 processos gravando o mesmo vault.bin e instalador travado por app aberto.
-- V21 c/ "fechar p/ bandeja" o X só esconde; sair (menu da bandeja, ⌘Q, instalar atualização, logoff) passa por `before-quit`/`session-end` e fecha de verdade. Bandeja só existe enquanto a opção está ligada (senão não haveria como sair).
+- V21 c/ "fechar p/ bandeja" o X só esconde (Linux: minimiza, bandeja não é garantida); sair (menu da bandeja, ⌘Q, instalar atualização, logoff) passa por `before-quit`/`session-end` e fecha de verdade. Bandeja só existe enquanto a opção está ligada (senão não haveria como sair). App escondido nunca fica sem caminho de volta: ícone da bandeja, 2ª abertura (V20) ou, no Linux, a barra de tarefas. Regras em `closeAction`/`startAction` (window.ts, testadas).
 
 ## §T — tasks
 
@@ -85,6 +85,7 @@ T21|x|desbloqueio Touch ID (safeStorage), opt-in em Configurações|I.bio,V1,V17
 T23|x|README, CLAUDE.md, licença Apache-2.0 + NOTICE (créditos Pedro Araujo), THIRD_PARTY_LICENSES.md, créditos em Config → Sobre|C1
 T22|x|atualização automática via GitHub releases + script de release + instância única|I.update,V11,V19,V20
 T15|x|tour guiado app inteiro: modal tela cheia pós-setup + driver.js tematizado, ícones sem bg|I.tour,V11,V12
+T27|x|bandeja por plataforma (ícone 1x/2x, Linux minimiza), atualização pronta no menu da bandeja, iniciar minimizado c/ showInactive; Ctrl+V cola opcional (prefs.terminal.ctrlVPaste); clique em conexão aberta foca a aba (Ctrl/⌘+clique abre outra); boas-vindas rápidas c/ teclado; ícones animados no app todo pelo nome do ícone lucide|I.ui,I.update,V19,V21
 T24|x|terminal: colar c/ Ctrl+V e clique direito (c/ seleção copia) via xterm paste; janela: fechar p/ bandeja + iniciar minimizado, opt-in em ui.json|I.ui,V21
 T25|x|sidebar: status ao vivo na cor do ícone (conectado/conectando), destaque da aba ativa, grupos c/ pasta + linha-guia + abrir/fechar animado, limpar busca (Esc), estado vazio c/ ações; ícones animados no hover (CSS, respeita reduzir movimento); sem textos de "100% local" na interface|I.ui,V12
 T26|x|boas-vindas: uma ideia por tela (ícone, título, 1 frase), progresso em barras sem rótulo, textos enxutos na senha/recuperação/primeiros passos|I.welcome

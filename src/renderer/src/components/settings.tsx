@@ -197,7 +197,7 @@ function WindowGroup(): React.JSX.Element {
   if (!w) return <></>
   return (
     <Group icon={AppWindow} title="Janela">
-      <Row icon={PanelBottomClose} label="Fechar para a bandeja" hint="O X esconde o app num ícone perto do relógio; as sessões continuam abertas. Para sair, use Sair no menu do ícone." htmlFor="s-tray">
+      <Row icon={PanelBottomClose} label="Fechar para a bandeja" hint={window.api.platform === 'linux' ? 'O X minimiza em vez de fechar; as sessões continuam abertas. O ícone na bandeja aparece se o seu ambiente suportar (KDE, ou GNOME com a extensão AppIndicator).' : 'O X esconde o app num ícone perto do relógio; as sessões continuam abertas. Para sair, use Sair no menu do ícone.'} htmlFor="s-tray">
         <Switch id="s-tray" checked={w.closeToTray} onCheckedChange={(v) => set({ closeToTray: v })} />
       </Row>
       <Row icon={Minimize2} label="Iniciar minimizado" hint={w.closeToTray ? 'Abre só na bandeja, sem mostrar a janela.' : 'Abre minimizado na barra de tarefas.'} htmlFor="s-min">
