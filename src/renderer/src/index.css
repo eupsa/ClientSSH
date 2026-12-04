@@ -218,8 +218,8 @@
   opacity: 0.9;
 }
 
-/* Ícones animados: mexem quando o botão que os contém recebe hover ou foco de teclado.
-   Só com movimento permitido no sistema (prefers-reduced-motion). */
+/* Ícones animados no app todo: o ícone (pelo nome que o lucide põe na classe) mexe quando o botão,
+   link ou item de menu que o contém recebe hover ou foco de teclado. Só com movimento permitido no sistema. */
 @keyframes icon-wiggle {
   0%, 100% { transform: rotate(0); }
   25% { transform: rotate(-12deg); }
@@ -233,19 +233,38 @@
   0%, 100% { transform: translateY(0); }
   50% { transform: translateY(2px); }
 }
+@keyframes icon-right {
+  0%, 100% { transform: translateX(0); }
+  50% { transform: translateX(2px); }
+}
+@keyframes icon-left {
+  0%, 100% { transform: translateX(0); }
+  50% { transform: translateX(-2px); }
+}
 @keyframes icon-pop {
   0%, 100% { transform: scale(1); }
   50% { transform: scale(1.18); }
 }
 @media (prefers-reduced-motion: no-preference) {
-  .icon-rotate,
-  .icon-spin {
-    transition: transform 0.35s cubic-bezier(0.34, 1.56, 0.64, 1);
+  :is(.lucide-plus, .lucide-x, .lucide-settings, .lucide-refresh-cw, .lucide-rotate-cw, .lucide-rotate-ccw) {
+    transition: transform 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
   }
-  :is(button:hover, button:focus-visible) .icon-rotate { transform: rotate(90deg); }
-  :is(button:hover, button:focus-visible) .icon-spin { transform: rotate(120deg); }
-  :is(button:hover, button:focus-visible) .icon-wiggle { animation: icon-wiggle 0.4s ease-in-out; }
-  :is(button:hover, button:focus-visible) .icon-up { animation: icon-up 0.5s ease-in-out; }
-  :is(button:hover, button:focus-visible) .icon-down { animation: icon-down 0.5s ease-in-out; }
-  :is(button:hover, button:focus-visible) .icon-pop { animation: icon-pop 0.35s ease-out; }
+  :is(button, a, [role='menuitem'], [role='option']):not(:disabled):is(:hover, :focus-visible) {
+    & :is(.lucide-plus, .lucide-x) { transform: rotate(90deg); }
+    & :is(.lucide-settings, .lucide-refresh-cw, .lucide-rotate-cw) { transform: rotate(120deg); }
+    & .lucide-rotate-ccw { transform: rotate(-120deg); }
+    & :is(.lucide-pencil, .lucide-trash-2, .lucide-key-round, .lucide-lock, .lucide-lock-keyhole-open, .lucide-bell) {
+      animation: icon-wiggle 0.4s ease-in-out;
+    }
+    & :is(.lucide-hard-drive-upload, .lucide-upload, .lucide-cloud-upload, .lucide-folder-up) { animation: icon-up 0.45s ease-in-out; }
+    & :is(.lucide-hard-drive-download, .lucide-download, .lucide-cloud-download, .lucide-file-input, .lucide-clipboard-paste) {
+      animation: icon-down 0.45s ease-in-out;
+    }
+    & :is(.lucide-arrow-right, .lucide-external-link) { animation: icon-right 0.45s ease-in-out; }
+    & .lucide-arrow-left { animation: icon-left 0.45s ease-in-out; }
+    & :is(.lucide-folder-plus, .lucide-server, .lucide-check, .lucide-copy, .lucide-compass, .lucide-folder, .lucide-folder-open,
+        .lucide-search, .lucide-fingerprint, .lucide-shield-plus, .lucide-plug, .lucide-unplug) {
+      animation: icon-pop 0.35s ease-out;
+    }
+  }
 }

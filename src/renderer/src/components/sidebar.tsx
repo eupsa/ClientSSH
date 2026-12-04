@@ -128,19 +128,19 @@ export function Sidebar(): React.JSX.Element {
                 onClick={() => setQuery('')}
                 className="absolute top-1/2 right-1.5 flex size-5 -translate-y-1/2 items-center justify-center text-muted-foreground transition-colors hover:text-foreground"
               >
-                <X className="icon-rotate size-3.5" strokeWidth={1.75} />
+                <X className="size-3.5" strokeWidth={1.75} />
               </button>
             </Tip>
           )}
         </div>
         <IconButton label="Nova conexão" onClick={() => edit(null)}>
-          <Plus className="icon-rotate" />
+          <Plus />
         </IconButton>
         <IconButton label="Novo grupo" onClick={() => openDialog('new-group')}>
-          <FolderPlus className="icon-pop" />
+          <FolderPlus />
         </IconButton>
         <IconButton label="Importar ~/.ssh/config" onClick={() => openDialog('ssh-import')}>
-          <FileInput className="icon-down" />
+          <FileInput />
         </IconButton>
       </div>
 
@@ -161,7 +161,7 @@ export function Sidebar(): React.JSX.Element {
                   className="flex min-w-0 flex-1 items-center gap-1.5 px-1.5 text-left text-[13px] font-medium"
                 >
                   <ChevronRight className={cn('size-3.5 shrink-0 text-muted-foreground transition-transform duration-200', open && 'rotate-90')} strokeWidth={2} />
-                  <GroupIcon className="icon-pop size-4 shrink-0 text-muted-foreground" strokeWidth={1.75} />
+                  <GroupIcon className="size-4 shrink-0 text-muted-foreground" strokeWidth={1.75} />
                   <span className="truncate">{g.name}</span>
                   <span className="text-xs font-normal text-muted-foreground tabular-nums">{items.length}</span>
                 </button>
@@ -204,11 +204,11 @@ export function Sidebar(): React.JSX.Element {
             <p className="text-sm text-muted-foreground">Nenhuma conexão salva.</p>
             <div className="flex flex-col gap-1.5">
               <Button size="sm" onClick={() => edit(null)}>
-                <Plus className="icon-rotate" strokeWidth={1.75} />
+                <Plus strokeWidth={1.75} />
                 Nova conexão
               </Button>
               <Button size="sm" variant="ghost" className="text-muted-foreground" onClick={() => openDialog('ssh-import')}>
-                <FileInput className="icon-down" strokeWidth={1.75} />
+                <FileInput strokeWidth={1.75} />
                 Importar ~/.ssh/config
               </Button>
             </div>
@@ -219,21 +219,19 @@ export function Sidebar(): React.JSX.Element {
       <footer className="flex items-center gap-1 border-t border-border/60 p-2" data-tour="portable">
         <FooterButton
           icon={HardDriveUpload}
-          anim="icon-up"
           label="Exportar"
           tip="Salvar tudo num arquivo .clientssh cifrado, para outro computador"
           onClick={() => openDialog('export')}
         />
         <FooterButton
           icon={HardDriveDownload}
-          anim="icon-down"
           label="Importar"
           tip="Trazer conexões de um arquivo .clientssh"
           onClick={() => openDialog('import')}
         />
         <Tip label="Configurações" kbd={MOD + ','} side="top">
           <Button variant="ghost" size="icon" className="size-7 text-muted-foreground" aria-label="Configurações" onClick={openSettings}>
-            <Settings className="icon-spin" strokeWidth={1.75} />
+            <Settings strokeWidth={1.75} />
           </Button>
         </Tip>
       </footer>
@@ -291,7 +289,7 @@ function ConnRow({
         {/* estado só na cor do traço (AGENTS.md: sem fundo atrás do ícone) */}
         <Server
           className={cn(
-            'icon-pop size-4 shrink-0',
+            'size-4 shrink-0',
             live === 'ready' ? 'text-emerald-500' : live === 'connecting' ? 'animate-pulse text-amber-500' : 'text-muted-foreground'
           )}
           strokeWidth={1.75}
@@ -313,10 +311,10 @@ function RowActions({ onEdit, onDelete, what }: { onEdit: () => void; onDelete: 
   return (
     <div className="flex opacity-0 transition-opacity group-focus-within:opacity-100 group-hover:opacity-100">
       <IconButton label={`Editar ${what}`} onClick={onEdit} small>
-        <Pencil className="icon-wiggle" />
+        <Pencil />
       </IconButton>
       <IconButton label={`Excluir ${what}`} onClick={onDelete} small className="hover:text-destructive">
-        <Trash2 className="icon-wiggle" />
+        <Trash2 />
       </IconButton>
     </div>
   )
@@ -357,13 +355,11 @@ function IconButton({
 
 function FooterButton({
   icon: Icon,
-  anim,
   label,
   tip,
   onClick
 }: {
   icon: LucideIcon
-  anim: string
   label: string
   tip: string
   onClick: () => void
@@ -375,7 +371,7 @@ function FooterButton({
         onClick={onClick}
         className="flex flex-1 items-center justify-center gap-1.5 rounded-md py-1.5 text-xs text-muted-foreground transition-colors hover:bg-accent/50 hover:text-foreground"
       >
-        <Icon className={cn('size-3.5', anim)} strokeWidth={1.75} />
+        <Icon className="size-3.5" strokeWidth={1.75} />
         {label}
       </button>
     </Tip>

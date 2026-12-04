@@ -177,7 +177,7 @@ function Choice({ Icon, title, onClick }: { Icon: typeof Plus; title: string; on
       onClick={onClick}
       className="group flex items-center gap-3 rounded-lg border border-border/60 px-4 py-3 text-left text-sm font-medium transition-colors hover:border-foreground/40"
     >
-      <Icon className="icon-pop size-5 shrink-0 text-muted-foreground group-hover:text-foreground" strokeWidth={1.5} />
+      <Icon className="size-5 shrink-0 text-muted-foreground group-hover:text-foreground" strokeWidth={1.5} />
       <span className="flex-1">{title}</span>
       <ArrowRight className="size-4 text-muted-foreground opacity-0 transition-opacity group-hover:opacity-100" strokeWidth={1.5} />
     </button>
