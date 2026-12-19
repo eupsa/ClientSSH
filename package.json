@@ -69,5 +69,14 @@
     "vite": "^8.4.1",
     "zustand": "^5.1.0"
   },
-  "author": "Pedro Araujo"
+  "overrides": {
+    "semver@7": "^7.8.6",
+    "tar": "^8.1.10",
+    "minimatch@9": "^11.0.18",
+    "minimatch@10": "^11.0.18"
+  },
+  "author": "Pedro Araujo",
+  "allowScripts": {
+    "electron-winstaller@5.4.0": true
+  }
 }

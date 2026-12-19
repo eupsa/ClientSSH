@@ -86,7 +86,7 @@ _Gerado por `npm run licenses`._
 | [asn1](https://github.com/joyent/node-asn1) | 0.2.6 | MIT |
 | bcrypt-pbkdf | 1.0.2 | BSD-3-Clause |
 | [buildcheck](http://github.com/mscdex/buildcheck) | 0.0.7 | MIT |
-| [builder-util-runtime](https://github.com/electron-userland/electron-builder) | 9.7.0 | MIT |
+| [builder-util-runtime](https://github.com/electron-userland/electron-builder) | 9.7.1 | MIT |
 | [class-variance-authority](https://github.com/joe-bell/cva) | 0.7.1 | Apache-2.0 |
 | clsx | 2.1.1 | MIT |
 | [cmdk](https://github.com/pacocoursey/cmdk) | 1.1.1 | MIT |
@@ -96,7 +96,7 @@ _Gerado por `npm run licenses`._
 | [detect-node-es](https://github.com/thekashey/detect-node) | 1.1.0 | MIT |
 | [driver.js](https://github.com/nilbuild/driver.js) | 1.14.0 | MIT |
 | [electron](https://github.com/electron/electron) | 45.6.0 | MIT |
-| [electron-updater](https://github.com/electron-userland/electron-builder) | 6.8.11 | MIT |
+| [electron-updater](https://github.com/electron-userland/electron-builder) | 6.8.12 | MIT |
 | [framer-motion](https://github.com/motiondivision/motion/) | 14.14.0 | MIT |
 | [fs-extra](https://github.com/jprichardson/node-fs-extra) | 10.1.0 | MIT |
 | get-nonce | 1.0.1 | MIT |
@@ -120,7 +120,7 @@ _Gerado por `npm run licenses`._
 | [react-resizable-panels](https://github.com/bvaughn/react-resizable-panels) | 4.27.0 | MIT |
 | [react-style-singleton](https://github.com/theKashey/react-style-singleton) | 2.2.3 | MIT |
 | [safer-buffer](https://github.com/ChALkeR/safer-buffer) | 2.1.2 | MIT |
-| sax | 1.6.1 | BlueOak-1.0.0 |
+| sax | 1.8.1 | BlueOak-1.0.0 |
 | [scheduler](https://github.com/react/react) | 0.28.0 | MIT |
 | [semver](https://github.com/npm/node-semver) | 7.8.6 | ISC |
 | [sonner](https://github.com/emilkowalski/sonner) | 2.0.8 | MIT |
@@ -2825,7 +2825,7 @@ FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS
 IN THE SOFTWARE.
 ```
 
-## builder-util-runtime 9.7.0
+## builder-util-runtime 9.7.1
 
 Licença: MIT
 
@@ -3258,7 +3258,7 @@ OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION
 WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 ```
 
-## electron-updater 6.8.11
+## electron-updater 6.8.12
 
 Licença: MIT
 
@@ -3970,7 +3970,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-## sax 1.6.1
+## sax 1.8.1
 
 Licença: BlueOak-1.0.0
 
