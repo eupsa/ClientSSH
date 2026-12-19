@@ -1,3 +1,4 @@
+T32|x|endurecimento (guia de system design): CSP sem rede, IPC confere remetente, fuses, controle de fluxo do terminal, reconexão automática, addon unicode11, libs atualizadas|C5,V2,V23,V24,V25,V26
 # SPEC — ClientSSH
 
 ## §G — goal
@@ -10,7 +11,7 @@ App desktop Electron, cliente SSH + SFTP/SCP 100% local. Salva conexões em cofr
 - C2 plataformas: macOS (x64 + arm64), Windows, Linux. Build: `.dmg`, `.exe` (NSIS) + portable, AppImage + `.deb`. Nome do artefato mac/win ⊥ versão (ex.: `ClientSSH.dmg`, `ClientSSH-Setup.exe`, `ClientSSH-Portable.exe`). Instalador c/ arte própria no visual do app: fundo do DMG, imagens do NSIS, textos pt-BR. mac = DMG universal (x64+arm64 num arquivo só), assinatura ad-hoc, sem notarização. Linux: `ClientSSH-<arch>.AppImage/.deb`. mac também gera `ClientSSH.zip` (exigido p/ `latest-mac.yml`). Publica em releases do GitHub `eupsa/ClientSSH` via `npm run release` (I.update); `dist:*` ⊥ publica. Módulos nativos opcionais do ssh2 fora do pacote (fallback JS).
 - C3 stack: Electron + electron-vite + React + TypeScript + Vite. Libs ! última versão estável compatível (ver AGENTS.md).
 - C4 UI: Tailwind CSS v4, shadcn/ui (Radix), Motion, lucide-react, Geist Sans + Geist Mono (TTF do `@clientssh/ui`), sonner, cmdk, react-resizable-panels, TanStack Table + Virtual, Zustand.
-- C5 terminal: `@xterm/xterm` + addons `webgl`, `fit`, `search`, `web-links`. Tema "clientssh" = `xtermTheme` do `@clientssh/ui`.
+- C5 terminal: `@xterm/xterm` + addons `webgl`, `fit`, `search`, `web-links`, `unicode11` (largura de emoji/CJK). Tema "clientssh" = `xtermTheme` do `@clientssh/ui`.
 - C6 back (main process): `ssh2` p/ SSH, SFTP, SCP. Cripto só `node:crypto`. ⊥ módulo nativo de cripto (build cross-platform).
 - C7 idioma UI: só pt-BR. Sem i18n.
 - C8 protocolos: SSH terminal, SFTP, SCP. ⊥ FTP/FTPS.
@@ -39,7 +40,7 @@ App desktop Electron, cliente SSH + SFTP/SCP 100% local. Salva conexões em cofr
 ## §V — invariants
 
 - V1 segredos (senha, chave privada, passphrase, chave do cofre) só vivem no main process. Renderer envia segredo p/ salvar, ⊥ lê de volta (só flag `hasPassword`/`hasKey`).
-- V2 `contextIsolation: true`, `nodeIntegration: false`, `sandbox: true` no renderer. CSP estrita, ⊥ `unsafe-eval`, ⊥ carregar URL remota.
+- V2 `contextIsolation: true`, `nodeIntegration: false`, `sandbox: true` no renderer. CSP estrita, ⊥ `unsafe-eval`, ⊥ carregar URL remota; `connect-src`, `object-src`, `base-uri`, `form-action` = `'none'` (só o `npm run dev` libera `ws://localhost` p/ o HMR).
 - V3 vault.bin e .clientssh sempre AES-256-GCM c/ IV aleatório novo a cada escrita. ⊥ reusar IV c/ mesma chave.
 - V4 senha mestra e senha de exportação ⊥ gravadas em disco/log. Só chave derivada em memória enquanto desbloqueado.
 - V5 auto-lock: após inatividade (padrão 15 min, configurável, 0 = off) zera chave da memória e volta p/ tela de desbloqueio. Sessões SSH abertas continuam.
@@ -60,6 +61,10 @@ App desktop Electron, cliente SSH + SFTP/SCP 100% local. Salva conexões em cofr
 - V20 uma instância só (`requestSingleInstanceLock`): 2ª abertura foca a janela existente. Evita 2 processos gravando o mesmo vault.bin e instalador travado por app aberto.
 - V21 c/ "fechar p/ bandeja" o X só esconde (Linux: minimiza, bandeja não é garantida); sair (menu da bandeja, ⌘Q, instalar atualização, logoff) passa por `before-quit`/`session-end` e fecha de verdade. Bandeja só existe enquanto a opção está ligada (senão não haveria como sair). App escondido nunca fica sem caminho de volta: ícone da bandeja, 2ª abertura (V20) ou, no Linux, a barra de tarefas. Regras em `closeAction`/`startAction` (window.ts, testadas).
 - V22 histórico do autocomplete ⊥ grava segredo: linha só entra se apareceu na tela (eco) antes do Enter, fora de tela alternativa, e passa por `looksSecret` no renderer e de novo no main (`ac:add`). Linha que começa com espaço ⊥ grava. Histórico e snippets ficam só no cofre; excluir conexão leva os dela.
+- V23 todo handler de IPC confere o remetente (`senderFrame.url` = página do renderer: `file://…/renderer/index.html` ou o servidor do Vite no dev). Outra página: `handle` rejeita, `on` descarta. `guardIpc()` em index.ts envolve o `ipcMain` antes de qualquer registro; regra pura em `sender.ts` (testada).
+- V24 fuses no app empacotado (`electronFuses` no electron-builder.yml): ⊥ `RunAsNode`, ⊥ `NODE_OPTIONS`, ⊥ `--inspect`; só carrega `app.asar`, com integridade conferida (mac e Windows).
+- V25 controle de fluxo do terminal: main conta bytes mandados em `ssh:data`; renderer manda `ssh:ack` a cada 64 KiB que o xterm processou (callback do `write`). > 512 KiB sem ack → `pause()` no stream; ≤ 128 KiB → `resume()` (`flow.ts`, testado).
+- V26 reconexão automática só p/ queda de rede (`retryable`: reset, timeout/keepalive, recusa, sem rota, DNS) numa aba que já esteve conectada. ⊥ auth, chave do servidor recusada, chave ilegível, `exit` do shell. Espera 1, 2, 4, 8, 16, 30 s (±20%), máx. 10 tentativas; rede voltando (`online`) tenta já. Barra no topo diz a tentativa, c/ Cancelar e Reconectar agora; entrada bloqueada enquanto isso.
 
 ## §T — tasks
 

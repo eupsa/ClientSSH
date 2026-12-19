@@ -27,6 +27,14 @@ extraResources:
 npmRebuild: false
 nodeGypRebuild: false
 asar: true
+# V24: fuses do Electron. Sem ELECTRON_RUN_AS_NODE, NODE_OPTIONS nem --inspect no app instalado;
+# só carrega o app.asar, conferido pelo hash embutido (mac e Windows).
+electronFuses:
+  runAsNode: false
+  enableNodeOptionsEnvironmentVariable: false
+  enableNodeCliInspectArguments: false
+  enableEmbeddedAsarIntegrityValidation: true
+  onlyLoadAppFromAsar: true
 # Atualização automática pelos releases do GitHub (SPEC I.update). Gera latest*.yml e app-update.yml.
 # draft: o release só aparece para os apps depois que TODOS os arquivos subiram (scripts/release.sh publica no fim).
 # Token só por env (GH_TOKEN), nunca aqui: app-update.yml vai dentro do app.

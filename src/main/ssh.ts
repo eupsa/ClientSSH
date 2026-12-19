@@ -4,6 +4,7 @@ import type { SshPrefs } from '../shared/prefs'
 import type { Connection } from './vault.ts'
 import { checkHostKey, fingerprint, hostId, keyType } from './hostkey.ts'
 import type { HostKeyPrompt, SessionStatus } from '../shared/ssh'
+import { Flow } from './flow.ts'
 
 // Prefs → ssh2. keepalive 0 desliga; sem resposta a keepaliveMax pings seguidos → cai.
 export function timing(p: SshPrefs): Pick<ConnectConfig, 'readyTimeout' | 'keepaliveInterval' | 'keepaliveCountMax'> {
@@ -17,7 +18,7 @@ export interface SshDeps {
   saveHostKey: (id: string, fp: string) => Promise<void>
   askHostKey: (p: HostKeyPrompt) => Promise<boolean>
   onData: (sessionId: string, data: Uint8Array) => void
-  onStatus: (sessionId: string, status: SessionStatus, message?: string) => void
+  onStatus: (sessionId: string, status: SessionStatus, message?: string, retry?: boolean) => void
 }
 
 interface Session {
@@ -27,6 +28,7 @@ interface Session {
   rejected?: boolean
   ready?: boolean
   sftp?: Promise<SFTPWrapper>
+  flow?: Flow
 }
 
 const MAX_DIM = 1000
@@ -49,6 +51,13 @@ export function errorText(e: unknown): string {
   return 'Falha na conexão SSH.'
 }
 
+// V26: só queda/falha de rede reconecta sozinha. Auth, chave ilegível e host key nunca.
+export function retryable(e: unknown): boolean {
+  const err = e as { level?: string; code?: string }
+  if (err?.level === 'client-timeout') return true // inclui keepalive sem resposta
+  return ['ECONNRESET', 'ETIMEDOUT', 'ECONNREFUSED', 'ECONNABORTED', 'EPIPE', 'EHOSTUNREACH', 'ENETUNREACH', 'ENOTFOUND', 'EAI_AGAIN'].includes(err?.code ?? '')
+}
+
 export class SshManager {
   private sessions = new Map<string, Session>()
   private deps: SshDeps
@@ -64,8 +73,8 @@ export class SshManager {
     const client = new Client()
     const s: Session = { client, closed: false }
     this.sessions.set(id, s)
-    const status = (st: SessionStatus, msg?: string): void => {
-      if (!s.closed) this.deps.onStatus(id, st, msg)
+    const status = (st: SessionStatus, msg?: string, retry?: boolean): void => {
+      if (!s.closed) this.deps.onStatus(id, st, msg, retry)
     }
 
     const hid = hostId(c.host, c.port)
@@ -115,8 +124,16 @@ export class SshManager {
           s.stream = stream
           s.ready = true
           status('ready')
-          stream.on('data', (d: Buffer) => this.deps.onData(id, d))
-          stream.stderr.on('data', (d: Buffer) => this.deps.onData(id, d))
+          const flow = (s.flow = new Flow(
+            () => (stream.pause(), stream.stderr.pause()),
+            () => (stream.resume(), stream.stderr.resume())
+          ))
+          const out = (d: Buffer): void => {
+            flow.sent(d.length)
+            this.deps.onData(id, d)
+          }
+          stream.on('data', out)
+          stream.stderr.on('data', out)
           stream.on('close', () => {
             status('closed', 'Sessão encerrada.')
             this.close(id)
@@ -124,11 +141,12 @@ export class SshManager {
         })
       })
       .on('error', (e) => {
-        status('error', s.rejected ? errorText({ code: 'host-key-rejected' }) : errorText(e))
+        status('error', s.rejected ? errorText({ code: 'host-key-rejected' }) : errorText(e), !s.rejected && retryable(e))
         this.close(id)
       })
       .on('close', () => {
-        status('closed', 'Conexão encerrada.')
+        // socket caiu com o shell aberto (o exit do shell fecha o stream antes e já encerrou a sessão)
+        status('closed', 'Conexão encerrada.', s.ready === true)
         this.close(id)
       })
 
@@ -163,6 +181,11 @@ export class SshManager {
 
   write(id: string, data: string): void {
     this.sessions.get(id)?.stream?.write(data)
+  }
+
+  // V25: renderer confirmou que o xterm processou n bytes
+  ack(id: string, n: number): void {
+    this.sessions.get(id)?.flow?.acked(n)
   }
 
   resize(id: string, cols: number, rows: number): void {

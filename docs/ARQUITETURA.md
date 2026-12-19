@@ -43,13 +43,15 @@ Segredos (senhas, chaves, passphrases, chave do cofre) **nunca** atravessam para
 
 ## IPC
 
-Todo canal tem handler no main que valida a entrada. Respostas de operações usam `Result<T>` (`{ ok: true, value } | { ok: false, error: ErrorCode }`).
+Terminal com controle de fluxo (`flow.ts`): o renderer manda `ssh:ack` a cada 64 KiB que o xterm processou; com mais de 512 KiB sem ack o main pausa o stream SSH e retoma abaixo de 128 KiB. Saída enorme (`cat` de arquivo grande) não trava a interface.
+
+Todo canal tem handler no main que valida a entrada e confere o remetente (`guardIpc` em `index.ts` + `sender.ts`: só a página do renderer). Respostas de operações usam `Result<T>` (`{ ok: true, value } | { ok: false, error: ErrorCode }`).
 
 | Grupo | Canais |
 |---|---|
 | Cofre | `vault:status`, `vault:create`, `vault:unlock`, `vault:unlockBio`, `vault:lock`, `vault:changePassword`, `vault:newRecovery`, `vault:recover`, `vault:reset`, `vault:setBio`, `vault:activity`; evento `vault:locked` |
 | Conexões | `conn:list`, `conn:save`, `conn:delete`, `conn:saveGroup`, `conn:deleteGroup`, `conn:pickKey` |
-| SSH | `ssh:open`, `ssh:write`, `ssh:resize`, `ssh:close`, `ssh:hostkeyAnswer`; eventos `ssh:data`, `ssh:status`, `ssh:hostkey` |
+| SSH | `ssh:open`, `ssh:write`, `ssh:ack`, `ssh:resize`, `ssh:close`, `ssh:hostkeyAnswer`; eventos `ssh:data`, `ssh:status` (com `retry` em queda de rede), `ssh:hostkey` |
 | Arquivos | `local:home`, `local:list`, `local:mkdir`, `local:rename`, `local:trash`, `sftp:home`, `sftp:list`, `sftp:mkdir`, `sftp:rename`, `sftp:rm`, `sftp:chmod`, `scp:home` |
 | Transferências | `transfer:enqueue`, `transfer:list`, `transfer:clear`; evento `transfer:update` |
 | Import/export | `io:export`, `io:pickImport`, `io:previewImport`, `io:applyImport`, `io:cancelImport`, `sshcfg:preview`, `sshcfg:import` |

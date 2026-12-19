@@ -14,3 +14,7 @@ test('V2: CSP presente e sem unsafe-eval', () => {
 test('V11: CSP não libera origem remota', () => {
   assert.doesNotMatch(csp, /https?:|wss?:|\*/)
 })
+
+test('V2: CSP bloqueia rede, plugins e troca de base/formulário', () => {
+  for (const d of ["connect-src 'none'", "object-src 'none'", "base-uri 'none'", "form-action 'none'"]) assert.ok(csp.includes(d), d)
+})

@@ -4,11 +4,13 @@ import { FitAddon } from '@xterm/addon-fit'
 import { SearchAddon } from '@xterm/addon-search'
 import { WebLinksAddon } from '@xterm/addon-web-links'
 import { WebglAddon } from '@xterm/addon-webgl'
+import { Unicode11Addon } from '@xterm/addon-unicode11'
+import { ACK_EVERY, RECONNECT_MAX, reconnectDelay } from '../../../shared/ssh'
 import '@xterm/xterm/css/xterm.css'
 import { ArrowDown, ArrowUp, RotateCw, ShieldCheck, X } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
-import { Typing } from '@/components/ui/brand'
+import { Spinner, Typing } from '@/components/ui/brand'
 import { errorMessage } from '@/errors'
 import { registerInserter, registerWriter, useSessions, type Tab } from '@/sessions'
 import { TerminalAutocomplete } from '@/terminal-autocomplete'
@@ -34,11 +36,21 @@ export function TerminalView({ tab, visible }: { tab: Tab; visible: boolean }): 
   const connect = useCallback(async () => {
     const t = term.current
     if (!t) return
-    patch(tab.key, { status: 'connecting', message: undefined, sessionId: undefined })
+    patch(tab.key, { status: 'connecting', message: undefined, sessionId: undefined, retry: undefined })
     const r = await window.api.ssh.open(tab.connId, t.cols, t.rows)
     if (!r.ok) return patch(tab.key, { status: 'error', message: errorMessage(r.error) })
     session.current = r.value
-    registerWriter(r.value, (d) => t.write(d))
+    // V25: ack depois que o xterm processou; sem ack o main pausa o stream
+    const sid = r.value
+    let written = 0
+    registerWriter(sid, (d) =>
+      t.write(d, () => {
+        written += d.length
+        if (written < ACK_EVERY) return
+        window.api.ssh.ack(sid, written)
+        written = 0
+      })
+    )
     patch(tab.key, { sessionId: r.value })
   }, [tab.key, tab.connId, patch])
 
@@ -46,6 +58,40 @@ export function TerminalView({ tab, visible }: { tab: Tab; visible: boolean }): 
   useEffect(() => {
     if (tab.status === 'ready' && tab.sessionId) void auto.current?.ready(tab.sessionId)
   }, [tab.status, tab.sessionId])
+
+  // V26: reconexão automática. Só depois de queda de rede numa aba que já esteve conectada; auth,
+  // chave recusada e exit do shell não reconectam. Entrada fica bloqueada (sessão morta ignora escrita).
+  const wasReady = useRef(false)
+  const [retry, setRetry] = useState<{ attempt: number; at: number } | null>(null)
+  useEffect(() => {
+    if (tab.status === 'ready') {
+      wasReady.current = true
+      return setRetry(null)
+    }
+    if (tab.status !== 'closed' && tab.status !== 'error') return
+    if (!tab.retry || !wasReady.current) return setRetry(null)
+    setRetry((r) => {
+      const attempt = (r?.attempt ?? -1) + 1
+      return attempt >= RECONNECT_MAX ? null : { attempt, at: Date.now() + reconnectDelay(attempt) }
+    })
+  }, [tab.status, tab.retry])
+  useEffect(() => {
+    if (!retry) return
+    const go = (): void => {
+      const st = useSessions.getState().tabs.find((t) => t.key === tab.key)?.status
+      if (st === 'closed' || st === 'error') void connect()
+    }
+    const timer = setTimeout(go, Math.max(0, retry.at - Date.now()))
+    window.addEventListener('online', go) // rede voltou: tenta já
+    return () => {
+      clearTimeout(timer)
+      window.removeEventListener('online', go)
+    }
+  }, [retry, connect, tab.key])
+  const stopRetry = (): void => {
+    wasReady.current = false
+    setRetry(null)
+  }
 
   // Reconectar pedido pela visão Arquivos.
   useEffect(() => {
@@ -73,6 +119,9 @@ export function TerminalView({ tab, visible }: { tab: Tab; visible: boolean }): 
     t.loadAddon(f)
     t.loadAddon(s)
     t.loadAddon(new WebLinksAddon((_e, uri) => window.api.openExternal(uri)))
+    // largura correta de emoji e CJK (precisa do allowProposedApi acima)
+    t.loadAddon(new Unicode11Addon())
+    t.unicode.activeVersion = '11'
     term.current = t
     fit.current = f
     search.current = s
@@ -232,7 +281,25 @@ export function TerminalView({ tab, visible }: { tab: Tab; visible: boolean }): 
         </div>
       )}
 
-      {dead && (
+      {dead && retry && (
+        <div className="absolute inset-x-0 top-0 flex items-center justify-between gap-3 border-b border-border/60 bg-background/90 px-4 py-2 backdrop-blur">
+          <span role="status" className="flex items-center gap-2 font-mono text-xs text-state-reconnecting">
+            <Spinner label="Reconectando" />
+            conexão perdida · reconectando (tentativa {retry.attempt + 1} de {RECONNECT_MAX})…
+          </span>
+          <div className="flex items-center gap-2">
+            <Button size="sm" variant="ghost" onClick={stopRetry}>
+              Cancelar
+            </Button>
+            <Button size="sm" variant="outline" onClick={() => void connect()}>
+              <RotateCw strokeWidth={1.75} />
+              Reconectar agora
+            </Button>
+          </div>
+        </div>
+      )}
+
+      {dead && !retry && (
         <div className="absolute inset-x-0 bottom-0 flex items-center justify-between gap-3 border-t border-border/60 bg-background/90 px-4 py-2.5 backdrop-blur">
           <span className={tab.status === 'error' ? 'text-sm text-destructive' : 'text-sm text-muted-foreground'}>
             {tab.message ?? 'Conexão encerrada.'}

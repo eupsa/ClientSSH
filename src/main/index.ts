@@ -1,5 +1,6 @@
 import { join } from 'node:path'
-import { app, BrowserWindow, ipcMain, Menu, nativeImage, nativeTheme, Tray } from 'electron'
+import { pathToFileURL } from 'node:url'
+import { app, BrowserWindow, ipcMain, Menu, nativeImage, nativeTheme, Tray, type IpcMainEvent, type IpcMainInvokeEvent } from 'electron'
 import { applyChrome, loadUi, saveUi, type Ui } from './theme.ts'
 import { isAppTheme, type WindowPrefs } from '../shared/prefs.ts'
 import { closeAction, startAction, traySize, windowOptions } from './window.ts'
@@ -8,6 +9,30 @@ import { registerVaultIpc } from './ipc.ts'
 import { registerUpdater } from './updater.ts'
 import { SPLASH_FADE_MS, SPLASH_MAX_MS, splashHold } from './splash-timing.ts'
 import type { UpdateState } from '../shared/update.ts'
+import { trustedSender } from './sender.ts'
+
+const RENDERER_URL =
+  !app.isPackaged && process.env['ELECTRON_RENDERER_URL']
+    ? process.env['ELECTRON_RENDERER_URL']
+    : pathToFileURL(join(__dirname, '../renderer/index.html')).href
+
+// V23: todo handler de IPC confere quem mandou. Envolve o ipcMain uma vez, antes de qualquer registro,
+// então handler novo (ipc.ts, updater.ts…) já nasce protegido. Mensagem de outra página é descartada.
+function guardIpc(): void {
+  const ok = (e: IpcMainEvent | IpcMainInvokeEvent): boolean => trustedSender(e.senderFrame?.url, RENDERER_URL)
+  const handle = ipcMain.handle.bind(ipcMain)
+  const on = ipcMain.on.bind(ipcMain)
+  ipcMain.handle = (ch, fn) =>
+    handle(ch, (e, ...a) => {
+      if (!ok(e)) throw new Error('forbidden')
+      return fn(e, ...a)
+    })
+  ipcMain.on = ((ch: string, fn: (e: IpcMainEvent, ...a: unknown[]) => void) =>
+    on(ch, (e, ...a) => {
+      if (ok(e)) fn(e, ...a)
+    })) as typeof ipcMain.on
+}
+guardIpc()
 
 let mainWindow: BrowserWindow | null = null
 let ui: Ui = { theme: 'system', closeToTray: false, startMinimized: false }
@@ -152,11 +177,7 @@ function createWindow(minimized = false): void {
   win.webContents.setWindowOpenHandler(() => ({ action: 'deny' }))
   win.webContents.on('will-navigate', (e) => e.preventDefault())
 
-  if (!app.isPackaged && process.env['ELECTRON_RENDERER_URL']) {
-    win.loadURL(process.env['ELECTRON_RENDERER_URL'])
-  } else {
-    win.loadFile(join(__dirname, '../renderer/index.html'))
-  }
+  win.loadURL(RENDERER_URL)
 }
 
 const windowPrefs = (): WindowPrefs => ({ closeToTray: ui.closeToTray, startMinimized: ui.startMinimized })

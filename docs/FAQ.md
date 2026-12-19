@@ -48,7 +48,7 @@ Destranque com a senha. Se o app avisar, ligue o Touch ID de novo em **Configura
 | Conexão recusada pelo servidor. | Porta errada ou o SSH não está rodando no servidor |
 | Tempo esgotado ao conectar. | Servidor fora do ar, firewall ou rede lenta. Aumente **Tempo para conectar** em Configurações → Conexão |
 | Host inacessível. | Sem rota até o servidor (VPN desligada, rede diferente) |
-| Conexão encerrada pelo servidor. | O servidor derrubou a sessão. Clique em **Reconectar** |
+| Conexão encerrada pelo servidor. | O servidor derrubou a sessão ou a rede caiu. Se a aba estava conectada, o app tenta reconectar sozinho (até 10 vezes); senão clique em **Reconectar** |
 | Chave do servidor não confirmada. Conexão cancelada. | Você recusou o fingerprint do servidor |
 | A chave é protegida por passphrase. Edite a conexão e informe a passphrase. | Preencha **Passphrase da chave** na conexão |
 | Passphrase incorreta. Edite a conexão e confira a passphrase da chave. | Corrija a passphrase |

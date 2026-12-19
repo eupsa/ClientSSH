@@ -44,6 +44,7 @@ const api = {
     open: (connId: string, cols: number, rows: number): Promise<Result<string>> =>
       ipcRenderer.invoke('ssh:open', connId, cols, rows),
     write: (id: string, data: string): void => ipcRenderer.send('ssh:write', id, data),
+    ack: (id: string, bytes: number): void => ipcRenderer.send('ssh:ack', id, bytes),
     resize: (id: string, cols: number, rows: number): void =>
       ipcRenderer.send('ssh:resize', id, cols, rows),
     close: (id: string): void => ipcRenderer.send('ssh:close', id),

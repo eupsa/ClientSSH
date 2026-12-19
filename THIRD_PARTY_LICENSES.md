@@ -7,71 +7,68 @@ _Gerado por `npm run licenses`._
 
 | Pacote | Versão | Licença |
 |---|---|---|
-| [@floating-ui/core](https://github.com/floating-ui/floating-ui) | 1.8.0 | MIT |
-| [@floating-ui/dom](https://github.com/floating-ui/floating-ui) | 1.8.0 | MIT |
-| [@floating-ui/react-dom](https://github.com/floating-ui/floating-ui) | 2.1.9 | MIT |
-| [@floating-ui/utils](https://github.com/floating-ui/floating-ui) | 0.2.12 | MIT |
+| [@floating-ui/core](https://github.com/floating-ui/floating-ui) | 1.8.1 | MIT |
+| [@floating-ui/dom](https://github.com/floating-ui/floating-ui) | 1.8.1 | MIT |
+| [@floating-ui/react-dom](https://github.com/floating-ui/floating-ui) | 2.1.10 | MIT |
+| [@floating-ui/utils](https://github.com/floating-ui/floating-ui) | 0.2.13 | MIT |
 | [@fontsource-variable/jetbrains-mono](https://github.com/fontsource/font-files) | 5.3.0 | OFL-1.1 |
-| [@radix-ui/number](https://github.com/radix-ui/primitives) | 1.1.3 | MIT |
-| [@radix-ui/primitive](https://github.com/radix-ui/primitives) | 1.2.0 | MIT |
-| [@radix-ui/react-accessible-icon](https://github.com/radix-ui/primitives) | 1.2.0 | MIT |
-| [@radix-ui/react-accordion](https://github.com/radix-ui/primitives) | 1.3.1 | MIT |
-| [@radix-ui/react-alert-dialog](https://github.com/radix-ui/primitives) | 1.2.1 | MIT |
-| [@radix-ui/react-arrow](https://github.com/radix-ui/primitives) | 1.1.17 | MIT |
-| [@radix-ui/react-aspect-ratio](https://github.com/radix-ui/primitives) | 1.2.0 | MIT |
-| [@radix-ui/react-avatar](https://github.com/radix-ui/primitives) | 1.3.1 | MIT |
-| [@radix-ui/react-checkbox](https://github.com/radix-ui/primitives) | 1.4.1 | MIT |
-| [@radix-ui/react-collapsible](https://github.com/radix-ui/primitives) | 1.2.1 | MIT |
-| [@radix-ui/react-collection](https://github.com/radix-ui/primitives) | 1.2.0 | MIT |
-| [@radix-ui/react-compose-refs](https://github.com/radix-ui/primitives) | 1.1.5 | MIT |
-| [@radix-ui/react-context](https://github.com/radix-ui/primitives) | 1.3.0 | MIT |
-| [@radix-ui/react-context-menu](https://github.com/radix-ui/primitives) | 2.4.1 | MIT |
-| [@radix-ui/react-dialog](https://github.com/radix-ui/primitives) | 1.3.1 | MIT |
-| [@radix-ui/react-direction](https://github.com/radix-ui/primitives) | 1.2.0 | MIT |
-| [@radix-ui/react-dismissable-layer](https://github.com/radix-ui/primitives) | 1.2.1 | MIT |
-| [@radix-ui/react-dropdown-menu](https://github.com/radix-ui/primitives) | 2.2.1 | MIT |
-| [@radix-ui/react-focus-guards](https://github.com/radix-ui/primitives) | 1.2.0 | MIT |
-| [@radix-ui/react-focus-scope](https://github.com/radix-ui/primitives) | 1.3.1 | MIT |
-| [@radix-ui/react-form](https://github.com/radix-ui/primitives) | 0.3.0 | MIT |
-| [@radix-ui/react-hover-card](https://github.com/radix-ui/primitives) | 1.2.1 | MIT |
-| [@radix-ui/react-id](https://github.com/radix-ui/primitives) | 1.1.4 | MIT |
-| [@radix-ui/react-label](https://github.com/radix-ui/primitives) | 2.1.17 | MIT |
-| [@radix-ui/react-menu](https://github.com/radix-ui/primitives) | 2.2.1 | MIT |
-| [@radix-ui/react-menubar](https://github.com/radix-ui/primitives) | 1.2.1 | MIT |
-| [@radix-ui/react-navigation-menu](https://github.com/radix-ui/primitives) | 1.4.1 | MIT |
-| [@radix-ui/react-one-time-password-field](https://github.com/radix-ui/primitives) | 0.2.1 | MIT |
-| [@radix-ui/react-password-toggle-field](https://github.com/radix-ui/primitives) | 0.2.1 | MIT |
-| [@radix-ui/react-popover](https://github.com/radix-ui/primitives) | 1.3.1 | MIT |
-| [@radix-ui/react-popper](https://github.com/radix-ui/primitives) | 1.4.0 | MIT |
-| [@radix-ui/react-portal](https://github.com/radix-ui/primitives) | 1.2.0 | MIT |
-| [@radix-ui/react-presence](https://github.com/radix-ui/primitives) | 1.1.11 | MIT |
-| [@radix-ui/react-primitive](https://github.com/radix-ui/primitives) | 2.2.0 | MIT |
-| [@radix-ui/react-progress](https://github.com/radix-ui/primitives) | 1.2.1 | MIT |
-| [@radix-ui/react-radio-group](https://github.com/radix-ui/primitives) | 1.5.1 | MIT |
-| [@radix-ui/react-roving-focus](https://github.com/radix-ui/primitives) | 1.2.1 | MIT |
-| [@radix-ui/react-scroll-area](https://github.com/radix-ui/primitives) | 1.4.0 | MIT |
-| [@radix-ui/react-select](https://github.com/radix-ui/primitives) | 2.4.1 | MIT |
-| [@radix-ui/react-separator](https://github.com/radix-ui/primitives) | 1.2.0 | MIT |
-| [@radix-ui/react-slider](https://github.com/radix-ui/primitives) | 1.6.1 | MIT |
-| [@radix-ui/react-slot](https://github.com/radix-ui/primitives) | 1.5.0 | MIT |
-| [@radix-ui/react-switch](https://github.com/radix-ui/primitives) | 1.4.1 | MIT |
-| [@radix-ui/react-tabs](https://github.com/radix-ui/primitives) | 1.2.1 | MIT |
-| [@radix-ui/react-toast](https://github.com/radix-ui/primitives) | 1.3.1 | MIT |
-| [@radix-ui/react-toggle](https://github.com/radix-ui/primitives) | 1.2.1 | MIT |
-| [@radix-ui/react-toggle-group](https://github.com/radix-ui/primitives) | 1.2.1 | MIT |
-| [@radix-ui/react-toolbar](https://github.com/radix-ui/primitives) | 1.2.1 | MIT |
-| [@radix-ui/react-tooltip](https://github.com/radix-ui/primitives) | 1.4.1 | MIT |
-| [@radix-ui/react-use-callback-ref](https://github.com/radix-ui/primitives) | 1.1.5 | MIT |
-| [@radix-ui/react-use-controllable-state](https://github.com/radix-ui/primitives) | 1.3.0 | MIT |
-| [@radix-ui/react-use-effect-event](https://github.com/radix-ui/primitives) | 0.0.5 | MIT |
-| [@radix-ui/react-use-escape-keydown](https://github.com/radix-ui/primitives) | 1.1.6 | MIT |
-| [@radix-ui/react-use-is-hydrated](https://github.com/radix-ui/primitives) | 0.1.3 | MIT |
-| [@radix-ui/react-use-layout-effect](https://github.com/radix-ui/primitives) | 1.1.4 | MIT |
-| [@radix-ui/react-use-previous](https://github.com/radix-ui/primitives) | 1.1.4 | MIT |
-| [@radix-ui/react-use-rect](https://github.com/radix-ui/primitives) | 1.1.4 | MIT |
-| [@radix-ui/react-use-size](https://github.com/radix-ui/primitives) | 1.1.5 | MIT |
-| [@radix-ui/react-visually-hidden](https://github.com/radix-ui/primitives) | 1.2.13 | MIT |
-| [@radix-ui/rect](https://github.com/radix-ui/primitives) | 1.1.3 | MIT |
+| [@radix-ui/react-accessible-icon](https://github.com/radix-ui/primitives) | 1.2.5 | MIT |
+| [@radix-ui/react-accordion](https://github.com/radix-ui/primitives) | 1.3.6 | MIT |
+| [@radix-ui/react-alert-dialog](https://github.com/radix-ui/primitives) | 1.2.6 | MIT |
+| [@radix-ui/react-arrow](https://github.com/radix-ui/primitives) | 1.1.21 | MIT |
+| [@radix-ui/react-aspect-ratio](https://github.com/radix-ui/primitives) | 1.2.4 | MIT |
+| [@radix-ui/react-avatar](https://github.com/radix-ui/primitives) | 1.3.5 | MIT |
+| [@radix-ui/react-checkbox](https://github.com/radix-ui/primitives) | 1.4.6 | MIT |
+| [@radix-ui/react-collapsible](https://github.com/radix-ui/primitives) | 1.2.6 | MIT |
+| [@radix-ui/react-collection](https://github.com/radix-ui/primitives) | 1.2.4 | MIT |
+| [@radix-ui/react-compose-refs](https://github.com/radix-ui/primitives) | 1.1.7 | MIT |
+| [@radix-ui/react-context](https://github.com/radix-ui/primitives) | 1.3.2 | MIT |
+| [@radix-ui/react-context-menu](https://github.com/radix-ui/primitives) | 2.5.1 | MIT |
+| [@radix-ui/react-dialog](https://github.com/radix-ui/primitives) | 1.3.6 | MIT |
+| [@radix-ui/react-direction](https://github.com/radix-ui/primitives) | 1.2.2 | MIT |
+| [@radix-ui/react-dismissable-layer](https://github.com/radix-ui/primitives) | 1.2.5 | MIT |
+| [@radix-ui/react-dropdown-menu](https://github.com/radix-ui/primitives) | 2.3.1 | MIT |
+| [@radix-ui/react-focus-guards](https://github.com/radix-ui/primitives) | 1.2.2 | MIT |
+| [@radix-ui/react-focus-scope](https://github.com/radix-ui/primitives) | 1.3.5 | MIT |
+| [@radix-ui/react-form](https://github.com/radix-ui/primitives) | 0.3.5 | MIT |
+| [@radix-ui/react-hover-card](https://github.com/radix-ui/primitives) | 1.3.1 | MIT |
+| [@radix-ui/react-id](https://github.com/radix-ui/primitives) | 1.1.7 | MIT |
+| [@radix-ui/react-label](https://github.com/radix-ui/primitives) | 2.1.21 | MIT |
+| [@radix-ui/react-menu](https://github.com/radix-ui/primitives) | 2.3.1 | MIT |
+| [@radix-ui/react-menubar](https://github.com/radix-ui/primitives) | 1.3.1 | MIT |
+| [@radix-ui/react-navigation-menu](https://github.com/radix-ui/primitives) | 1.4.6 | MIT |
+| [@radix-ui/react-one-time-password-field](https://github.com/radix-ui/primitives) | 0.2.6 | MIT |
+| [@radix-ui/react-password-toggle-field](https://github.com/radix-ui/primitives) | 0.2.6 | MIT |
+| [@radix-ui/react-popover](https://github.com/radix-ui/primitives) | 1.4.1 | MIT |
+| [@radix-ui/react-popper](https://github.com/radix-ui/primitives) | 1.5.1 | MIT |
+| [@radix-ui/react-portal](https://github.com/radix-ui/primitives) | 1.3.1 | MIT |
+| [@radix-ui/react-presence](https://github.com/radix-ui/primitives) | 1.1.15 | MIT |
+| [@radix-ui/react-primitive](https://github.com/radix-ui/primitives) | 2.2.4 | MIT |
+| [@radix-ui/react-progress](https://github.com/radix-ui/primitives) | 1.2.5 | MIT |
+| [@radix-ui/react-radio-group](https://github.com/radix-ui/primitives) | 1.5.6 | MIT |
+| [@radix-ui/react-roving-focus](https://github.com/radix-ui/primitives) | 1.2.6 | MIT |
+| [@radix-ui/react-scroll-area](https://github.com/radix-ui/primitives) | 1.4.5 | MIT |
+| [@radix-ui/react-select](https://github.com/radix-ui/primitives) | 2.5.1 | MIT |
+| [@radix-ui/react-separator](https://github.com/radix-ui/primitives) | 1.2.4 | MIT |
+| [@radix-ui/react-slider](https://github.com/radix-ui/primitives) | 1.7.1 | MIT |
+| [@radix-ui/react-slot](https://github.com/radix-ui/primitives) | 1.5.4 | MIT |
+| [@radix-ui/react-switch](https://github.com/radix-ui/primitives) | 1.4.6 | MIT |
+| [@radix-ui/react-tabs](https://github.com/radix-ui/primitives) | 1.2.6 | MIT |
+| [@radix-ui/react-toast](https://github.com/radix-ui/primitives) | 1.3.6 | MIT |
+| [@radix-ui/react-toggle](https://github.com/radix-ui/primitives) | 1.2.5 | MIT |
+| [@radix-ui/react-toggle-group](https://github.com/radix-ui/primitives) | 1.2.6 | MIT |
+| [@radix-ui/react-toolbar](https://github.com/radix-ui/primitives) | 1.2.6 | MIT |
+| [@radix-ui/react-tooltip](https://github.com/radix-ui/primitives) | 1.5.1 | MIT |
+| [@radix-ui/react-use-callback-ref](https://github.com/radix-ui/primitives) | 1.1.7 | MIT |
+| [@radix-ui/react-use-controllable-state](https://github.com/radix-ui/primitives) | 1.3.4 | MIT |
+| [@radix-ui/react-use-effect-event](https://github.com/radix-ui/primitives) | 0.0.7 | MIT |
+| [@radix-ui/react-use-escape-keydown](https://github.com/radix-ui/primitives) | 1.1.8 | MIT |
+| [@radix-ui/react-use-is-hydrated](https://github.com/radix-ui/primitives) | 0.1.5 | MIT |
+| [@radix-ui/react-use-layout-effect](https://github.com/radix-ui/primitives) | 1.1.6 | MIT |
+| [@radix-ui/react-use-previous](https://github.com/radix-ui/primitives) | 1.1.6 | MIT |
+| [@radix-ui/react-use-size](https://github.com/radix-ui/primitives) | 1.1.8 | MIT |
+| [@radix-ui/react-visually-hidden](https://github.com/radix-ui/primitives) | 1.2.17 | MIT |
+| [@radix-ui/utils](https://github.com/radix-ui/primitives) | 0.0.6 | MIT |
 | [@tanstack/react-virtual](https://github.com/TanStack/virtual) | 3.14.31 | MIT |
 | [@tanstack/virtual-core](https://github.com/TanStack/virtual) | 3.19.16 | MIT |
 | [@xterm/addon-fit](https://github.com/xtermjs/xterm.js/tree/master/addons/addon-fit) | 0.11.0 | MIT |
@@ -80,7 +77,6 @@ _Gerado por `npm run licenses`._
 | [@xterm/addon-webgl](https://github.com/xtermjs/xterm.js/tree/master/addons/addon-webgl) | 0.19.0 | MIT |
 | [@xterm/xterm](https://github.com/xtermjs/xterm.js) | 6.0.0 | MIT |
 | argparse | 2.0.1 | Python-2.0 |
-| [aria-hidden](https://github.com/theKashey/aria-hidden) | 1.2.6 | MIT |
 | [asn1](https://github.com/joyent/node-asn1) | 0.2.6 | MIT |
 | bcrypt-pbkdf | 1.0.2 | BSD-3-Clause |
 | [buildcheck](http://github.com/mscdex/buildcheck) | 0.0.7 | MIT |
@@ -93,7 +89,7 @@ _Gerado por `npm run licenses`._
 | debug | 4.4.3 | MIT |
 | [detect-node-es](https://github.com/thekashey/detect-node) | 1.1.0 | MIT |
 | [driver.js](https://github.com/nilbuild/driver.js) | 1.14.0 | MIT |
-| [electron](https://github.com/electron/electron) | 45.6.0 | MIT |
+| [electron](https://github.com/electron/electron) | 45.8.2 | MIT |
 | [electron-updater](https://github.com/electron-userland/electron-builder) | 6.8.12 | MIT |
 | [framer-motion](https://github.com/motiondivision/motion/) | 14.14.0 | MIT |
 | [fs-extra](https://github.com/jprichardson/node-fs-extra) | 10.1.0 | MIT |
@@ -104,13 +100,13 @@ _Gerado por `npm run licenses`._
 | lazy-val | 1.0.5 | MIT |
 | lodash.escaperegexp | 4.1.2 | MIT |
 | lodash.isequal | 4.5.0 | MIT |
-| [lucide-react](https://github.com/lucide-icons/lucide) | 1.86.0 | ISC |
+| [lucide-react](https://github.com/lucide-icons/lucide) | 1.94.0 | ISC |
 | [motion](https://github.com/motiondivision/motion) | 14.14.0 | MIT |
 | [motion-dom](https://github.com/motiondivision/motion) | 14.14.0 | MIT |
 | [motion-utils](https://github.com/motiondivision/motion) | 14.7.0 | MIT |
 | ms | 2.1.3 | MIT |
 | nan | 2.30.0 | MIT |
-| [radix-ui](https://github.com/radix-ui/primitives) | 1.8.1 | MIT |
+| [radix-ui](https://github.com/radix-ui/primitives) | 1.9.1 | MIT |
 | [react](https://github.com/react/react) | 19.3.1 | MIT |
 | [react-dom](https://github.com/react/react) | 19.3.1 | MIT |
 | [react-remove-scroll](https://github.com/theKashey/react-remove-scroll) | 2.7.2 | MIT |
@@ -133,7 +129,7 @@ _Gerado por `npm run licenses`._
 | [use-sidecar](https://github.com/theKashey/use-sidecar) | 1.1.3 | MIT |
 | [zustand](https://github.com/pmndrs/zustand) | 5.1.0 | MIT |
 
-## @floating-ui/core 1.8.0
+## @floating-ui/core 1.8.1
 
 Licença: MIT
 
@@ -160,7 +156,7 @@ IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN
 CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 ```
 
-## @floating-ui/dom 1.8.0
+## @floating-ui/dom 1.8.1
 
 Licença: MIT
 
@@ -187,7 +183,7 @@ IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN
 CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 ```
 
-## @floating-ui/react-dom 2.1.9
+## @floating-ui/react-dom 2.1.10
 
 Licença: MIT
 
@@ -214,7 +210,7 @@ IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN
 CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 ```
 
-## @floating-ui/utils 0.2.12
+## @floating-ui/utils 0.2.13
 
 Licença: MIT
 
@@ -341,7 +337,7 @@ FROM, OUT OF THE USE OR INABILITY TO USE THE FONT SOFTWARE OR FROM
 OTHER DEALINGS IN THE FONT SOFTWARE.
 ```
 
-## @radix-ui/number 1.1.3
+## @radix-ui/react-accessible-icon 1.2.5
 
 Licença: MIT
 
@@ -369,7 +365,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-## @radix-ui/primitive 1.2.0
+## @radix-ui/react-accordion 1.3.6
 
 Licença: MIT
 
@@ -397,7 +393,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-## @radix-ui/react-accessible-icon 1.2.0
+## @radix-ui/react-alert-dialog 1.2.6
 
 Licença: MIT
 
@@ -425,7 +421,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-## @radix-ui/react-accordion 1.3.1
+## @radix-ui/react-arrow 1.1.21
 
 Licença: MIT
 
@@ -453,7 +449,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-## @radix-ui/react-alert-dialog 1.2.1
+## @radix-ui/react-aspect-ratio 1.2.4
 
 Licença: MIT
 
@@ -481,7 +477,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-## @radix-ui/react-arrow 1.1.17
+## @radix-ui/react-avatar 1.3.5
 
 Licença: MIT
 
@@ -509,7 +505,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-## @radix-ui/react-aspect-ratio 1.2.0
+## @radix-ui/react-checkbox 1.4.6
 
 Licença: MIT
 
@@ -537,7 +533,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-## @radix-ui/react-avatar 1.3.1
+## @radix-ui/react-collapsible 1.2.6
 
 Licença: MIT
 
@@ -565,7 +561,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-## @radix-ui/react-checkbox 1.4.1
+## @radix-ui/react-collection 1.2.4
 
 Licença: MIT
 
@@ -593,7 +589,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-## @radix-ui/react-collapsible 1.2.1
+## @radix-ui/react-compose-refs 1.1.7
 
 Licença: MIT
 
@@ -621,7 +617,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-## @radix-ui/react-collection 1.2.0
+## @radix-ui/react-context 1.3.2
 
 Licença: MIT
 
@@ -649,7 +645,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-## @radix-ui/react-compose-refs 1.1.5
+## @radix-ui/react-context-menu 2.5.1
 
 Licença: MIT
 
@@ -677,7 +673,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-## @radix-ui/react-context 1.3.0
+## @radix-ui/react-dialog 1.3.6
 
 Licença: MIT
 
@@ -705,7 +701,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-## @radix-ui/react-context-menu 2.4.1
+## @radix-ui/react-direction 1.2.2
 
 Licença: MIT
 
@@ -733,7 +729,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-## @radix-ui/react-dialog 1.3.1
+## @radix-ui/react-dismissable-layer 1.2.5
 
 Licença: MIT
 
@@ -761,7 +757,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-## @radix-ui/react-direction 1.2.0
+## @radix-ui/react-dropdown-menu 2.3.1
 
 Licença: MIT
 
@@ -789,7 +785,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-## @radix-ui/react-dismissable-layer 1.2.1
+## @radix-ui/react-focus-guards 1.2.2
 
 Licença: MIT
 
@@ -817,7 +813,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-## @radix-ui/react-dropdown-menu 2.2.1
+## @radix-ui/react-focus-scope 1.3.5
 
 Licença: MIT
 
@@ -845,7 +841,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-## @radix-ui/react-focus-guards 1.2.0
+## @radix-ui/react-form 0.3.5
 
 Licença: MIT
 
@@ -873,7 +869,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-## @radix-ui/react-focus-scope 1.3.1
+## @radix-ui/react-hover-card 1.3.1
 
 Licença: MIT
 
@@ -901,7 +897,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-## @radix-ui/react-form 0.3.0
+## @radix-ui/react-id 1.1.7
 
 Licença: MIT
 
@@ -929,7 +925,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-## @radix-ui/react-hover-card 1.2.1
+## @radix-ui/react-label 2.1.21
 
 Licença: MIT
 
@@ -957,7 +953,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-## @radix-ui/react-id 1.1.4
+## @radix-ui/react-menu 2.3.1
 
 Licença: MIT
 
@@ -985,7 +981,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-## @radix-ui/react-label 2.1.17
+## @radix-ui/react-menubar 1.3.1
 
 Licença: MIT
 
@@ -1013,7 +1009,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-## @radix-ui/react-menu 2.2.1
+## @radix-ui/react-navigation-menu 1.4.6
 
 Licença: MIT
 
@@ -1041,7 +1037,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-## @radix-ui/react-menubar 1.2.1
+## @radix-ui/react-one-time-password-field 0.2.6
 
 Licença: MIT
 
@@ -1069,7 +1065,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-## @radix-ui/react-navigation-menu 1.4.1
+## @radix-ui/react-password-toggle-field 0.2.6
 
 Licença: MIT
 
@@ -1097,7 +1093,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-## @radix-ui/react-one-time-password-field 0.2.1
+## @radix-ui/react-popover 1.4.1
 
 Licença: MIT
 
@@ -1125,7 +1121,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-## @radix-ui/react-password-toggle-field 0.2.1
+## @radix-ui/react-popper 1.5.1
 
 Licença: MIT
 
@@ -1153,7 +1149,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-## @radix-ui/react-popover 1.3.1
+## @radix-ui/react-portal 1.3.1
 
 Licença: MIT
 
@@ -1181,7 +1177,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-## @radix-ui/react-popper 1.4.0
+## @radix-ui/react-presence 1.1.15
 
 Licença: MIT
 
@@ -1209,7 +1205,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-## @radix-ui/react-portal 1.2.0
+## @radix-ui/react-primitive 2.2.4
 
 Licença: MIT
 
@@ -1237,7 +1233,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-## @radix-ui/react-presence 1.1.11
+## @radix-ui/react-progress 1.2.5
 
 Licença: MIT
 
@@ -1265,7 +1261,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-## @radix-ui/react-primitive 2.2.0
+## @radix-ui/react-radio-group 1.5.6
 
 Licença: MIT
 
@@ -1293,7 +1289,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-## @radix-ui/react-progress 1.2.1
+## @radix-ui/react-roving-focus 1.2.6
 
 Licença: MIT
 
@@ -1321,7 +1317,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-## @radix-ui/react-radio-group 1.5.1
+## @radix-ui/react-scroll-area 1.4.5
 
 Licença: MIT
 
@@ -1349,7 +1345,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-## @radix-ui/react-roving-focus 1.2.1
+## @radix-ui/react-select 2.5.1
 
 Licença: MIT
 
@@ -1377,7 +1373,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-## @radix-ui/react-scroll-area 1.4.0
+## @radix-ui/react-separator 1.2.4
 
 Licença: MIT
 
@@ -1405,7 +1401,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-## @radix-ui/react-select 2.4.1
+## @radix-ui/react-slider 1.7.1
 
 Licença: MIT
 
@@ -1433,7 +1429,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-## @radix-ui/react-separator 1.2.0
+## @radix-ui/react-slot 1.5.4
 
 Licença: MIT
 
@@ -1461,7 +1457,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-## @radix-ui/react-slider 1.6.1
+## @radix-ui/react-switch 1.4.6
 
 Licença: MIT
 
@@ -1489,7 +1485,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-## @radix-ui/react-slot 1.5.0
+## @radix-ui/react-tabs 1.2.6
 
 Licença: MIT
 
@@ -1517,7 +1513,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-## @radix-ui/react-switch 1.4.1
+## @radix-ui/react-toast 1.3.6
 
 Licença: MIT
 
@@ -1545,7 +1541,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-## @radix-ui/react-tabs 1.2.1
+## @radix-ui/react-toggle 1.2.5
 
 Licença: MIT
 
@@ -1573,7 +1569,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-## @radix-ui/react-toast 1.3.1
+## @radix-ui/react-toggle-group 1.2.6
 
 Licença: MIT
 
@@ -1601,7 +1597,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-## @radix-ui/react-toggle 1.2.1
+## @radix-ui/react-toolbar 1.2.6
 
 Licença: MIT
 
@@ -1629,7 +1625,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-## @radix-ui/react-toggle-group 1.2.1
+## @radix-ui/react-tooltip 1.5.1
 
 Licença: MIT
 
@@ -1657,7 +1653,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-## @radix-ui/react-toolbar 1.2.1
+## @radix-ui/react-use-callback-ref 1.1.7
 
 Licença: MIT
 
@@ -1685,7 +1681,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-## @radix-ui/react-tooltip 1.4.1
+## @radix-ui/react-use-controllable-state 1.3.4
 
 Licença: MIT
 
@@ -1713,7 +1709,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-## @radix-ui/react-use-callback-ref 1.1.5
+## @radix-ui/react-use-effect-event 0.0.7
 
 Licença: MIT
 
@@ -1741,7 +1737,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-## @radix-ui/react-use-controllable-state 1.3.0
+## @radix-ui/react-use-escape-keydown 1.1.8
 
 Licença: MIT
 
@@ -1769,7 +1765,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-## @radix-ui/react-use-effect-event 0.0.5
+## @radix-ui/react-use-is-hydrated 0.1.5
 
 Licença: MIT
 
@@ -1797,7 +1793,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-## @radix-ui/react-use-escape-keydown 1.1.6
+## @radix-ui/react-use-layout-effect 1.1.6
 
 Licença: MIT
 
@@ -1825,7 +1821,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-## @radix-ui/react-use-is-hydrated 0.1.3
+## @radix-ui/react-use-previous 1.1.6
 
 Licença: MIT
 
@@ -1853,7 +1849,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-## @radix-ui/react-use-layout-effect 1.1.4
+## @radix-ui/react-use-size 1.1.8
 
 Licença: MIT
 
@@ -1881,7 +1877,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-## @radix-ui/react-use-previous 1.1.4
+## @radix-ui/react-visually-hidden 1.2.17
 
 Licença: MIT
 
@@ -1909,91 +1905,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-## @radix-ui/react-use-rect 1.1.4
-
-Licença: MIT
-
-```text
-MIT License
-
-Copyright (c) 2022 WorkOS
-
-Permission is hereby granted, free of charge, to any person obtaining a copy
-of this software and associated documentation files (the "Software"), to deal
-in the Software without restriction, including without limitation the rights
-to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
-copies of the Software, and to permit persons to whom the Software is
-furnished to do so, subject to the following conditions:
-
-The above copyright notice and this permission notice shall be included in all
-copies or substantial portions of the Software.
-
-THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
-IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
-FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
-AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
-LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
-OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
-SOFTWARE.
-```
-
-## @radix-ui/react-use-size 1.1.5
-
-Licença: MIT
-
-```text
-MIT License
-
-Copyright (c) 2022 WorkOS
-
-Permission is hereby granted, free of charge, to any person obtaining a copy
-of this software and associated documentation files (the "Software"), to deal
-in the Software without restriction, including without limitation the rights
-to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
-copies of the Software, and to permit persons to whom the Software is
-furnished to do so, subject to the following conditions:
-
-The above copyright notice and this permission notice shall be included in all
-copies or substantial portions of the Software.
-
-THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
-IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
-FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
-AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
-LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
-OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
-SOFTWARE.
-```
-
-## @radix-ui/react-visually-hidden 1.2.13
-
-Licença: MIT
-
-```text
-MIT License
-
-Copyright (c) 2022 WorkOS
-
-Permission is hereby granted, free of charge, to any person obtaining a copy
-of this software and associated documentation files (the "Software"), to deal
-in the Software without restriction, including without limitation the rights
-to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
-copies of the Software, and to permit persons to whom the Software is
-furnished to do so, subject to the following conditions:
-
-The above copyright notice and this permission notice shall be included in all
-copies or substantial portions of the Software.
-
-THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
-IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
-FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
-AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
-LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
-OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
-SOFTWARE.
-```
-
-## @radix-ui/rect 1.1.3
+## @radix-ui/utils 0.0.6
 
 Licença: MIT
 
@@ -2468,34 +2380,6 @@ FOR ANY SPECIAL, INDIRECT OR CONSEQUENTIAL DAMAGES OR ANY DAMAGES
 WHATSOEVER RESULTING FROM LOSS OF USE, DATA OR PROFITS, WHETHER IN AN
 ACTION OF CONTRACT, NEGLIGENCE OR OTHER TORTIOUS ACTION, ARISING OUT
 OF OR IN CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.
-```
-
-## aria-hidden 1.2.6
-
-Licença: MIT
-
-```text
-MIT License
-
-Copyright (c) 2017 Anton Korzunov
-
-Permission is hereby granted, free of charge, to any person obtaining a copy
-of this software and associated documentation files (the "Software"), to deal
-in the Software without restriction, including without limitation the rights
-to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
-copies of the Software, and to permit persons to whom the Software is
-furnished to do so, subject to the following conditions:
-
-The above copyright notice and this permission notice shall be included in all
-copies or substantial portions of the Software.
-
-THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
-IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
-FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
-AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
-LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
-OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
-SOFTWARE.
 ```
 
 ## asn1 0.2.6
@@ -3028,7 +2912,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 THE SOFTWARE.
 ```
 
-## electron 45.6.0
+## electron 45.8.2
 
 Licença: MIT
 
@@ -3388,7 +3272,7 @@ licenses; we recommend you read them, as their terms may differ from the
 terms above.
 ```
 
-## lucide-react 1.86.0
+## lucide-react 1.94.0
 
 Licença: ISC
 
@@ -3566,7 +3450,7 @@ The above copyright notice and this permission notice shall be included in all c
 THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 ```
 
-## radix-ui 1.8.1
+## radix-ui 1.9.1
 
 Licença: MIT
 

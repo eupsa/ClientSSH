@@ -178,3 +178,21 @@ test('chave privada c/ passphrase conecta; senha errada → erro de autenticaç�
     srv.close()
   }
 })
+
+test('V26: só queda de rede reconecta sozinha', async () => {
+  const { retryable } = await import('../src/main/ssh.ts')
+  for (const code of ['ECONNRESET', 'ETIMEDOUT', 'ECONNREFUSED', 'EHOSTUNREACH', 'ENOTFOUND']) assert.equal(retryable({ code }), true, code)
+  assert.equal(retryable({ level: 'client-timeout' }), true)
+  assert.equal(retryable({ level: 'client-authentication' }), false)
+  assert.equal(retryable({ code: 'host-key-rejected' }), false)
+  assert.equal(retryable(new Error('Cannot parse privateKey')), false)
+  assert.equal(retryable(undefined), false)
+})
+
+test('V26: espera dobra até 30 s, com ±20%', async () => {
+  const { reconnectDelay, RECONNECT_MAX } = await import('../src/shared/ssh.ts')
+  assert.deepEqual([0, 1, 2, 3, 4, 5, 9].map((a) => reconnectDelay(a, 0.5)), [1000, 2000, 4000, 8000, 16000, 30000, 30000])
+  assert.equal(reconnectDelay(0, 0), 800)
+  assert.equal(reconnectDelay(9, 1), 36000)
+  assert.equal(RECONNECT_MAX, 10)
+})

@@ -9,6 +9,8 @@ export interface Tab {
   sessionId?: string
   status: SessionStatus
   message?: string
+  // V26: última queda foi de rede (StatusEvent.retry)
+  retry?: boolean
   view: 'terminal' | 'files'
   // FilesView só monta depois do 1º uso e fica montado (mantém pastas abertas)
   filesOpened?: boolean
@@ -81,7 +83,7 @@ export function wireSessionEvents(): () => void {
     const s = useSessions.getState()
     const tab = s.bySession(e.sessionId)
     if (!tab) return
-    s.patch(tab.key, { status: e.status, message: e.message })
+    s.patch(tab.key, { status: e.status, message: e.message, retry: e.retry })
     if (e.status === 'closed' || e.status === 'error') {
       writers.delete(e.sessionId)
       pending.delete(e.sessionId)

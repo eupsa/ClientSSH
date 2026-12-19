@@ -96,8 +96,9 @@ plaintext = JSON { schemaVersion, exportedAt, data }
 ## Isolamento da interface
 
 - O renderer roda com `contextIsolation: true`, `nodeIntegration: false` e `sandbox: true`.
-- CSP estrita, sem `unsafe-eval`, sem carregar nenhuma URL remota. Navegação e janelas novas são bloqueadas.
-- A interface só fala com o main por uma API tipada (`window.api`), nunca com `ipcRenderer` cru.
+- CSP estrita, sem `unsafe-eval`, sem carregar nenhuma URL remota. `connect-src 'none'`: a interface não abre conexão de rede nenhuma (nem `fetch`, nem websocket). Navegação e janelas novas são bloqueadas.
+- A interface só fala com o main por uma API tipada (`window.api`), nunca com `ipcRenderer` cru. Todo handler confere que a mensagem veio da página do próprio app; outra página é recusada.
+- No app instalado, os fuses do Electron desligam `ELECTRON_RUN_AS_NODE`, `NODE_OPTIONS` e `--inspect`, e o app só carrega o próprio `app.asar`, conferido por hash. Ninguém usa o ClientSSH como um Node genérico nem injeta código por variável de ambiente.
 - Caminhos de arquivo (locais e remotos) vindos da interface são validados no main. Nada de input do usuário vai para um shell.
 - Links clicados no terminal abrem no navegador do sistema, e só `http` e `https`.
 

@@ -18,6 +18,15 @@ export default defineConfig({
         { find: '@', replacement: resolve('src/renderer/src') }
       ]
     },
-    plugins: [react(), tailwindcss()]
+    plugins: [
+      react(),
+      tailwindcss(),
+      // Só no `npm run dev`: o HMR do Vite precisa de websocket local. O build mantém connect-src 'none' (V2).
+      {
+        name: 'csp-dev-hmr',
+        apply: 'serve',
+        transformIndexHtml: (html) => html.replace("connect-src 'none'", 'connect-src ws://localhost:*')
+      }
+    ]
   }
 })

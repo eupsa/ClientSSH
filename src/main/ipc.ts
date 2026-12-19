@@ -283,7 +283,7 @@ export function registerVaultIpc(vault: Vault, getWindow: () => BrowserWindow | 
         send('ssh:hostkey', p)
       }),
     onData: (id, data) => send('ssh:data', id, data),
-    onStatus: (id, status, message) => {
+    onStatus: (id, status, message, retry) => {
       // sessão morreu esperando resposta: libera o verify pendente
       if (status === 'closed' || status === 'error') {
         hostKeyAnswers.get(id)?.(false)
@@ -291,7 +291,7 @@ export function registerVaultIpc(vault: Vault, getWindow: () => BrowserWindow | 
         transfers.failSession(id)
         commandCache.delete(id)
       }
-      send('ssh:status', { sessionId: id, status, message })
+      send('ssh:status', { sessionId: id, status, message, retry })
     }
   })
   const isId = (v: unknown): v is string => typeof v === 'string' && v.length <= 64
@@ -399,6 +399,9 @@ export function registerVaultIpc(vault: Vault, getWindow: () => BrowserWindow | 
   )
   ipcMain.on('ssh:write', (_e, id: unknown, data: unknown) => {
     if (isId(id) && typeof data === 'string' && data.length <= 1024 * 1024) ssh.write(id, data)
+  })
+  ipcMain.on('ssh:ack', (_e, id: unknown, n: unknown) => {
+    if (isId(id) && typeof n === 'number' && Number.isFinite(n) && n > 0) ssh.ack(id, n)
   })
   ipcMain.on('ssh:resize', (_e, id: unknown, cols: unknown, rows: unknown) => {
     if (isId(id) && typeof cols === 'number' && typeof rows === 'number') ssh.resize(id, cols, rows)
