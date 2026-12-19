@@ -1,17 +1,18 @@
 <div align="center">
 
-<img src="build/icon.png" width="112" alt="Ícone do ClientSSH">
-
-# ClientSSH
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="./.github/assets/readme-header-dark-1280x320.png">
+  <img alt="ClientSSH" src="./.github/assets/readme-header-light-1280x320.png" width="100%">
+</picture>
 
 **Cliente SSH, SFTP e SCP para o seu computador, com cofre cifrado.**
 
 Guarde seus servidores num cofre cifrado, abra vários terminais em abas e mova arquivos arrastando, tudo numa janela só.
 
-[![Último release](https://img.shields.io/github/v/release/eupsa/ClientSSH?label=vers%C3%A3o&color=18181b)](https://github.com/eupsa/ClientSSH/releases/latest)
-[![Licença Apache-2.0](https://img.shields.io/badge/licen%C3%A7a-Apache--2.0-18181b)](LICENSE)
-![macOS | Windows | Linux](https://img.shields.io/badge/macOS%20%7C%20Windows%20%7C%20Linux-18181b)
-[![Downloads](https://img.shields.io/github/downloads/eupsa/ClientSSH/total?label=downloads&color=18181b)](https://github.com/eupsa/ClientSSH/releases)
+[![Último release](https://img.shields.io/github/v/release/eupsa/ClientSSH?label=vers%C3%A3o&color=0a0a0a)](https://github.com/eupsa/ClientSSH/releases/latest)
+[![Licença Apache-2.0](https://img.shields.io/badge/licen%C3%A7a-Apache--2.0-0a0a0a)](LICENSE)
+![macOS | Windows | Linux](https://img.shields.io/badge/macOS%20%7C%20Windows%20%7C%20Linux-0a0a0a)
+[![Downloads](https://img.shields.io/github/downloads/eupsa/ClientSSH/total?label=downloads&color=0a0a0a)](https://github.com/eupsa/ClientSSH/releases)
 
 [Baixar](#baixar) · [Recursos](#recursos) · [Documentação](#documentação) · [Segurança](#segurança) · [Desenvolvimento](#desenvolvimento) · [Licença e créditos](#licença-e-créditos)
 

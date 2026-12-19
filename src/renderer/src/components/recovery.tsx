@@ -1,7 +1,8 @@
 import { useState } from 'react'
-import { ArrowLeft, Check, ChevronRight, Copy, KeyRound, LifeBuoy, Loader2, RotateCcw, Trash2, TriangleAlert } from 'lucide-react'
+import { ArrowLeft, Check, ChevronRight, Copy, KeyRound, LifeBuoy, RotateCcw, Trash2, TriangleAlert } from 'lucide-react'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
+import { Spinner } from '@/components/ui/brand'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
@@ -166,7 +167,7 @@ function Recover({ back, done }: { back: () => void; done: () => void }): React.
           <ArrowLeft strokeWidth={1.75} /> Voltar
         </Button>
         <Button type="submit" disabled={busy || !code || !pw}>
-          {busy ? <Loader2 className="animate-spin" /> : <Check strokeWidth={1.75} />}
+          {busy ? <Spinner /> : <Check strokeWidth={1.75} />}
           Redefinir senha
         </Button>
       </DialogFooter>
@@ -221,7 +222,7 @@ function Reset({ back, done }: { back: () => void; done: () => void }): React.JS
           <ArrowLeft strokeWidth={1.75} /> Voltar
         </Button>
         <Button type="submit" variant="destructive" disabled={!ok || busy}>
-          {busy ? <Loader2 className="animate-spin" /> : <Trash2 strokeWidth={1.75} />}
+          {busy ? <Spinner /> : <Trash2 strokeWidth={1.75} />}
           Apagar e começar do zero
         </Button>
       </DialogFooter>

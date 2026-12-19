@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
-import { Fingerprint, LifeBuoy, Loader2, LockKeyhole, LockKeyholeOpen, ShieldPlus } from 'lucide-react'
+import { Fingerprint, LifeBuoy, LockKeyholeOpen, ShieldPlus } from 'lucide-react'
+import { BrandSymbol, Spinner } from '@/components/ui/brand'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
@@ -60,7 +61,7 @@ export function UnlockScreen({ mode }: { mode: 'setup' | 'locked' }): React.JSX.
     <div className="flex flex-1 items-center justify-center p-6">
       <form onSubmit={submit} className="flex w-full max-w-sm flex-col gap-5">
         <div className="flex flex-col items-center gap-3 text-center">
-          <LockKeyhole className="size-9 text-muted-foreground" strokeWidth={1.5} />
+          <BrandSymbol size={48} blink />
           <h1 className="text-xl font-semibold tracking-tight">
             {setup ? 'Criar cofre' : 'Desbloquear cofre'}
           </h1>
@@ -104,7 +105,7 @@ export function UnlockScreen({ mode }: { mode: 'setup' | 'locked' }): React.JSX.
 
         <Button type="submit" disabled={busy || !password}>
           {busy ? (
-            <Loader2 className="animate-spin" />
+            <Spinner />
           ) : setup ? (
             <ShieldPlus strokeWidth={1.75} />
           ) : (

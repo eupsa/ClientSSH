@@ -383,7 +383,7 @@ function ConnRow({
         <Server
           className={cn(
             'size-4 shrink-0',
-            live === 'ready' ? 'text-emerald-500' : live === 'connecting' ? 'animate-pulse text-amber-500' : 'text-muted-foreground'
+            live === 'ready' ? 'text-state-connected' : live === 'connecting' ? 'animate-pulse text-state-reconnecting' : 'text-muted-foreground'
           )}
           strokeWidth={1.75}
         />

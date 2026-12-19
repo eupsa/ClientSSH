@@ -1,9 +1,10 @@
 import { useEffect, useState } from 'react'
-import { Check, FileInput, KeyRound, Loader2, LockKeyhole, TriangleAlert } from 'lucide-react'
+import { Check, FileInput, KeyRound, LockKeyhole, TriangleAlert } from 'lucide-react'
 import { cn } from 'cn'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
 import { Checkbox } from '@/components/ui/checkbox'
+import { Skeleton, Spinner } from '@/components/ui/brand'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import type { SshImportHost, SshImportPreview } from '../../../shared/vault'
 import { call, useApp } from '@/store'
@@ -81,9 +82,7 @@ export function SshImportDialog({
         {missing ? (
           <p className="py-6 text-center text-sm text-muted-foreground">Arquivo ~/.ssh/config não encontrado.</p>
         ) : !data ? (
-          <div className="flex justify-center py-8 text-muted-foreground">
-            <Loader2 className="size-4 animate-spin" />
-          </div>
+          <Skeleton rows={4} label="Lendo ~/.ssh/config" className="px-1 py-4" />
         ) : hosts.length === 0 ? (
           <p className="py-6 text-center text-sm text-muted-foreground">Nenhum host sem curinga no arquivo.</p>
         ) : (
@@ -146,7 +145,7 @@ export function SshImportDialog({
             Cancelar
           </Button>
           <Button onClick={() => void submit()} disabled={!picked.size || busy || !data}>
-            {busy ? <Loader2 className="animate-spin" /> : <FileInput strokeWidth={1.75} />}
+            {busy ? <Spinner /> : <FileInput strokeWidth={1.75} />}
             Importar{picked.size ? ` ${picked.size}` : ''}
           </Button>
         </DialogFooter>

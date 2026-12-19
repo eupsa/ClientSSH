@@ -1,8 +1,8 @@
 import type { ITheme } from '@xterm/xterm'
 import type { TerminalFontId, TerminalThemeId } from '../../shared/prefs'
 
-// Temas do terminal. "clientssh" segue os tokens zinc da UI (index.css).
-export const TERMINAL_BG = '#0c0c0f'
+// Temas do terminal. "clientssh" segue os tokens da marca (index.css).
+export const TERMINAL_BG = '#0a0a0a'
 
 export interface ThemeDef {
   label: string

@@ -8,7 +8,6 @@ import {
   FolderPlus,
   KeyRound,
   Link2,
-  Loader2,
   Pencil,
   RotateCw,
   Laptop,
@@ -26,6 +25,7 @@ import { ConfirmDialog } from './confirm-dialog'
 import { PromptDialog, validName, type PromptSpec } from './prompt-dialog'
 import { Tip } from '@/components/ui/tooltip'
 import { Input } from '@/components/ui/input'
+import { Spinner } from '@/components/ui/brand'
 import { IS_MAC } from '@/keys'
 import { resolvePathInput } from '@/path-input'
 
@@ -380,7 +380,7 @@ export function FilePane({ api, title, header, sendLabel, sendRight, active, onF
           ))}
         </nav>
         )}
-        {loading && <Loader2 className="size-3.5 animate-spin text-muted-foreground" />}
+        {loading && <Spinner delay className="size-3.5 text-muted-foreground" />}
         <Bare label="Digitar caminho" kbd={IS_MAC ? '⌘L' : 'Ctrl+L'} onClick={() => path && setEditing(path)}><TextCursorInput /></Bare>
         <Bare label="Atualizar" onClick={() => path && void load(path, true)}><RotateCw /></Bare>
         <Bare label="Nova pasta" onClick={newFolder}><FolderPlus /></Bare>

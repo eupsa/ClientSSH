@@ -1,7 +1,8 @@
-import { Lock, Terminal } from 'lucide-react'
+import { Lock } from 'lucide-react'
 import { cn } from 'cn'
 import { useApp } from '@/store'
 import { Tip } from '@/components/ui/tooltip'
+import { BrandSymbol, Wordmark } from '@/components/ui/brand'
 
 const isMac = window.api.platform === 'darwin'
 
@@ -15,8 +16,8 @@ export function Titlebar(): React.JSX.Element {
         isMac ? 'pl-20 pr-3' : 'pl-3 pr-36'
       )}
     >
-      <Terminal className="size-4 text-muted-foreground" strokeWidth={1.75} />
-      <span className="font-medium tracking-tight">ClientSSH</span>
+      <BrandSymbol size={16} />
+      <Wordmark />
       {phase === 'unlocked' && (
         <Tip label="Trancar cofre">
           <button

@@ -4,11 +4,11 @@ import { useSessions, type Tab } from '@/sessions'
 import { Tip } from '@/components/ui/tooltip'
 
 const DOT: Record<Tab['status'], string> = {
-  connecting: 'bg-yellow-400 animate-pulse',
-  verifying: 'bg-yellow-400 animate-pulse',
-  ready: 'bg-emerald-400',
-  closed: 'bg-zinc-500',
-  error: 'bg-red-400'
+  connecting: 'bg-state-reconnecting animate-pulse',
+  verifying: 'bg-state-reconnecting animate-pulse',
+  ready: 'bg-state-connected',
+  closed: 'bg-muted-foreground',
+  error: 'bg-state-error'
 }
 
 export function TabBar(): React.JSX.Element {

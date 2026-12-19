@@ -6,6 +6,7 @@ import { closeAction, startAction, traySize, windowOptions } from './window.ts'
 import { Vault } from './vault.ts'
 import { registerVaultIpc } from './ipc.ts'
 import { registerUpdater } from './updater.ts'
+import { SPLASH_FADE_MS, SPLASH_MAX_MS, splashHold } from './splash-timing.ts'
 import type { UpdateState } from '../shared/update.ts'
 
 let mainWindow: BrowserWindow | null = null
@@ -14,6 +15,9 @@ let tray: Tray | null = null
 let update: UpdateState | null = null
 // Sair de verdade (menu da bandeja, ⌘Q, instalar atualização, logoff): o X deixa de só esconder.
 let quitting = false
+let splash: BrowserWindow | null = null
+let splashStatus = 'iniciando'
+let splashAt = 0
 
 // Uma instância só: duas gravando o mesmo vault.bin corrompem o cofre, e o instalador da atualização
 // precisa fechar o app inteiro. A segunda chamada só traz a janela existente para a frente.
@@ -53,14 +57,60 @@ function syncTray(): void {
   )
 }
 
-// 1x e 2x do mesmo ícone: nítido em tela comum e de alta resolução.
+// Arquivos de build/ que vão em extraResources (bandeja, splash).
+const resource = (...p: string[]): string =>
+  app.isPackaged ? join(process.resourcesPath, ...p) : join(app.getAppPath(), 'build', ...p)
+
+// Mac: template (o sistema pinta). Windows: traço claro na barra escura e vice-versa. Linux: 1x e 2x redimensionados.
 function trayIcon(): Electron.NativeImage {
-  const file = app.isPackaged ? join(process.resourcesPath, 'icon.png') : join(app.getAppPath(), 'build/icon.png')
-  const src = nativeImage.createFromPath(file)
+  if (process.platform === 'darwin') {
+    const img = nativeImage.createFromPath(resource('tray', 'trayTemplate.png'))
+    img.setTemplateImage(true)
+    return img
+  }
+  if (process.platform === 'win32') {
+    const dark = nativeTheme.shouldUseDarkColorsForSystemIntegratedUI
+    return nativeImage.createFromPath(resource('tray', dark ? 'tray-win-light.png' : 'tray-win-dark.png'))
+  }
+  const src = nativeImage.createFromPath(resource('tray', 'tray-win-light@2x.png'))
   const size = traySize(process.platform)
   const img = nativeImage.createEmpty()
   for (const scaleFactor of [1, 2]) img.addRepresentation({ scaleFactor, buffer: src.resize({ width: size * scaleFactor, quality: 'best' }).toPNG() })
   return img
+}
+
+// Splash: só quando a janela vai aparecer (nunca ao iniciar minimizado). Sem rede, CSP própria, sem navegação.
+function createSplash(): void {
+  const s = (splash = new BrowserWindow({
+    width: 520,
+    height: 320,
+    frame: false,
+    resizable: false,
+    show: false,
+    center: true,
+    roundedCorners: true,
+    skipTaskbar: true,
+    backgroundColor: '#0A0A0A',
+    webPreferences: { preload: resource('splash', 'splash-preload.js'), contextIsolation: true, nodeIntegration: false, sandbox: true }
+  }))
+  splashAt = Date.now()
+  s.on('closed', () => (splash = null))
+  s.webContents.setWindowOpenHandler(() => ({ action: 'deny' }))
+  s.webContents.on('will-navigate', (e) => e.preventDefault())
+  // mensagens antes do carregamento se perdem: reenvia o último status ao terminar
+  s.webContents.on('did-finish-load', () => {
+    s.webContents.send('splash:status', splashStatus)
+    s.webContents.send('splash:version', app.getVersion())
+  })
+  s.once('ready-to-show', () => s.show())
+  s.loadFile(resource('splash', 'splash.html'))
+  // Teto: fecha a splash, mas só com a janela principal criada (senão window-all-closed encerraria o app).
+  setTimeout(() => mainWindow && splash?.destroy(), SPLASH_MAX_MS)
+}
+
+function setSplashStatus(t: string): void {
+  splashStatus = t
+  splash?.webContents.send('splash:status', t)
 }
 
 function createWindow(minimized = false): void {
@@ -83,8 +133,17 @@ function createWindow(minimized = false): void {
   // showInactive antes: minimizar janela nunca mostrada não funciona em todo gerenciador de janelas.
   win.once('ready-to-show', () => {
     const a = startAction(process.platform, minimized, ui.closeToTray)
-    if (a === 'show') win.show()
-    else if (a === 'minimize') {
+    if (a === 'show') {
+      if (!splash) return win.show()
+      // mínimo de 400ms p/ a splash não piscar, depois fade de 150ms e troca
+      setTimeout(() => {
+        splash?.webContents.send('splash:close')
+        setTimeout(() => {
+          win.show()
+          splash?.destroy()
+        }, SPLASH_FADE_MS)
+      }, splashHold(Date.now() - splashAt))
+    } else if (a === 'minimize') {
       win.showInactive()
       win.minimize()
     }
@@ -108,7 +167,11 @@ app.whenReady().then(async () => {
   const dir = app.getPath('userData')
   ui = await loadUi(dir)
   nativeTheme.themeSource = ui.theme
-  nativeTheme.on('updated', () => mainWindow && applyChrome(mainWindow, nativeTheme.shouldUseDarkColors, process.platform))
+  if (startAction(process.platform, ui.startMinimized, ui.closeToTray) === 'show') createSplash()
+  nativeTheme.on('updated', () => {
+    if (mainWindow) applyChrome(mainWindow, nativeTheme.shouldUseDarkColors, process.platform)
+    if (process.platform === 'win32') tray?.setImage(trayIcon()) // barra de tarefas trocou de claro/escuro
+  })
   ipcMain.handle('theme:get', () => nativeTheme.themeSource)
   ipcMain.handle('theme:set', async (_e, t: unknown) => {
     if (!isAppTheme(t)) return false
@@ -126,6 +189,7 @@ app.whenReady().then(async () => {
     syncTray()
     return windowPrefs()
   })
+  setSplashStatus('carregando chaves')
   registerVaultIpc(new Vault(app.getPath('userData')), () => mainWindow)
   await registerUpdater(
     () => mainWindow,
@@ -136,6 +200,7 @@ app.whenReady().then(async () => {
     }
   )
   syncTray()
+  setSplashStatus('pronto')
   createWindow(ui.startMinimized)
   app.on('activate', showWindow)
 })

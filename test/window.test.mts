@@ -20,7 +20,7 @@ test('C10: material nativo por plataforma', () => {
   const linux = windowOptions('linux', '')
   assert.equal(linux.vibrancy, undefined)
   assert.equal(linux.backgroundMaterial, undefined)
-  assert.equal(linux.backgroundColor, '#09090b')
+  assert.equal(linux.backgroundColor, '#0A0A0A')
 })
 
 test('V21: X e início minimizado por plataforma', async () => {

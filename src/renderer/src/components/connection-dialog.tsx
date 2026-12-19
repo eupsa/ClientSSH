@@ -10,7 +10,6 @@ import {
   Globe,
   Hash,
   KeyRound,
-  Loader2,
   LockKeyhole,
   Pencil,
   RefreshCw,
@@ -22,6 +21,7 @@ import {
 import { cn } from 'cn'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
+import { Spinner } from '@/components/ui/brand'
 import {
   Dialog,
   DialogContent,
@@ -294,7 +294,7 @@ export function ConnectionDialog(): React.JSX.Element {
               Cancelar
             </Button>
             <Button type="submit" disabled={busy || !name.trim() || !host.trim() || !username.trim() || !port}>
-              {busy ? <Loader2 className="animate-spin" /> : <Check strokeWidth={1.75} />}
+              {busy ? <Spinner /> : <Check strokeWidth={1.75} />}
               {busy ? 'Salvando…' : 'Salvar'}
             </Button>
           </DialogFooter>

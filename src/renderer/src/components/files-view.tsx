@@ -12,7 +12,6 @@ import {
   Info,
   Laptop,
   ListX,
-  Loader2,
   Server
 } from 'lucide-react'
 import { Group, Panel, Separator } from 'react-resizable-panels'
@@ -26,6 +25,7 @@ import { ConfirmDialog } from './confirm-dialog'
 import { DRAG_MIME, FilePane, type DragPayload, type PaneApi, type Side } from './file-pane'
 import { Input } from './ui/input'
 import { Button } from './ui/button'
+import { AsciiProgress, Spinner } from './ui/brand'
 import { Select, SelectContent, SelectGroup, SelectItem, SelectLabel, SelectSeparator, SelectTrigger, SelectValue } from './ui/select'
 import { Tip } from './ui/tooltip'
 
@@ -225,7 +225,7 @@ export function FilesView({ sessionId, title }: { sessionId: string; title: stri
             />
           ) : (
             <div className="flex h-full items-center justify-center text-muted-foreground">
-              <Loader2 className="size-4 animate-spin" />
+              <Spinner delay />
             </div>
           )}
         </Panel>
@@ -295,7 +295,7 @@ function LeftPicker({ value, exclude, onChange }: { value: Endpoint; exclude: st
         <SelectTrigger size="sm" aria-label="Painel da esquerda" className="mr-1 h-7 max-w-48 gap-1.5 border-none bg-transparent px-1.5 text-[11px] font-medium tracking-wide uppercase shadow-none dark:bg-transparent">
           {waiting ? (
             <span className="flex items-center gap-1.5 truncate">
-              <Loader2 className="size-3.5 animate-spin" />
+              <Spinner className="size-3.5" />
               Conectando {waiting.name}…
             </span>
           ) : (
@@ -322,7 +322,7 @@ function LeftPicker({ value, exclude, onChange }: { value: Endpoint; exclude: st
               <SelectLabel>Servidores abertos</SelectLabel>
               {live.map((t) => (
                 <SelectItem key={t.key} value={`s:${t.sessionId}`}>
-                  <Server className="size-3.5 text-emerald-500" strokeWidth={1.75} />
+                  <Server className="size-3.5 text-state-connected" strokeWidth={1.75} />
                   {t.title}
                 </SelectItem>
               ))}
@@ -461,7 +461,7 @@ function TransferPanel({ sessions }: { sessions: string[] }): React.JSX.Element 
     <section aria-label="Transferências" className="flex max-h-44 shrink-0 flex-col border-t border-border/60">
       <header className="flex h-8 shrink-0 items-center justify-between px-3 text-xs text-muted-foreground">
         <span className="flex items-center gap-2">
-          {active ? <Loader2 className="size-3.5 animate-spin" /> : <ArrowDownUp className="size-3.5" strokeWidth={1.75} />}
+          {active ? <Spinner className="size-3.5" /> : <ArrowDownUp className="size-3.5" strokeWidth={1.75} />}
           {active ? `${active} em andamento` : 'Transferências'}
         </span>
         <button className="flex items-center gap-1.5 hover:text-foreground" onClick={() => void clear()}>
@@ -494,12 +494,11 @@ function TransferPanel({ sessions }: { sessions: string[] }): React.JSX.Element 
               <Tip label={t.from} mono side="top">
                 <span className="w-48 shrink-0 truncate">{t.name}</span>
               </Tip>
-              <div className="h-1 flex-1 overflow-hidden rounded-full bg-muted">
-                <div
-                  className={cn('h-full rounded-full transition-[width]', t.status === 'error' ? 'bg-destructive' : 'bg-foreground/80')}
-                  style={{ width: `${pct}%` }}
-                />
-              </div>
+              <AsciiProgress
+                value={pct}
+                label={`${t.name}: ${Math.round(pct)}%`}
+                className={cn('min-w-0 flex-1 overflow-hidden text-[11px]', t.status === 'error' && 'text-destructive')}
+              />
               <span className="w-40 shrink-0 truncate text-right font-mono text-[11px] text-muted-foreground">
                 {t.status === 'error'
                   ? t.error

@@ -9,7 +9,6 @@ import {
   HardDriveDownload,
   HardDriveUpload,
   KeyRound,
-  Loader2,
   LockKeyhole,
   LockKeyholeOpen,
   Replace,
@@ -20,6 +19,7 @@ import {
 import { cn } from 'cn'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
+import { Spinner } from '@/components/ui/brand'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
@@ -129,7 +129,7 @@ export function ExportDialog({ open, onClose }: { open: boolean; onClose: () => 
               Cancelar
             </Button>
             <Button type="submit" disabled={busy || !pw || !count}>
-              {busy ? <Loader2 className="animate-spin" /> : <HardDriveUpload strokeWidth={1.75} />}
+              {busy ? <Spinner /> : <HardDriveUpload strokeWidth={1.75} />}
               {busy ? 'Cifrando…' : 'Exportar'}
             </Button>
           </DialogFooter>
@@ -301,12 +301,12 @@ export function ImportDialog({ open, onClose }: { open: boolean; onClose: () => 
             </Button>
             {summary ? (
               <Button type="submit" disabled={busy}>
-                {busy ? <Loader2 className="animate-spin" /> : <HardDriveDownload strokeWidth={1.75} />}
+                {busy ? <Spinner /> : <HardDriveDownload strokeWidth={1.75} />}
                 Importar
               </Button>
             ) : (
               <Button type="submit" disabled={busy || !file || !pw}>
-                {busy ? <Loader2 className="animate-spin" /> : <LockKeyholeOpen strokeWidth={1.75} />}
+                {busy ? <Spinner /> : <LockKeyholeOpen strokeWidth={1.75} />}
                 {busy ? 'Abrindo…' : 'Abrir arquivo'}
               </Button>
             )}

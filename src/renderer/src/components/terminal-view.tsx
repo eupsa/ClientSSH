@@ -5,9 +5,10 @@ import { SearchAddon } from '@xterm/addon-search'
 import { WebLinksAddon } from '@xterm/addon-web-links'
 import { WebglAddon } from '@xterm/addon-webgl'
 import '@xterm/xterm/css/xterm.css'
-import { ArrowDown, ArrowUp, Loader2, RotateCw, ShieldCheck, X } from 'lucide-react'
+import { ArrowDown, ArrowUp, RotateCw, ShieldCheck, X } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
+import { Typing } from '@/components/ui/brand'
 import { errorMessage } from '@/errors'
 import { registerInserter, registerWriter, useSessions, type Tab } from '@/sessions'
 import { TerminalAutocomplete } from '@/terminal-autocomplete'
@@ -220,14 +221,14 @@ export function TerminalView({ tab, visible }: { tab: Tab; visible: boolean }): 
 
       {(tab.status === 'connecting' || tab.status === 'verifying') && (
         <div className="pointer-events-none absolute inset-0 flex items-center justify-center">
-          <span className="flex items-center gap-2 text-sm text-muted-foreground">
-            {tab.status === 'verifying' ? (
+          {tab.status === 'verifying' ? (
+            <span className="flex items-center gap-2 text-sm text-muted-foreground">
               <ShieldCheck className="size-4" strokeWidth={1.75} />
-            ) : (
-              <Loader2 className="size-4 animate-spin" strokeWidth={1.75} />
-            )}
-            {tab.status === 'verifying' ? 'Verificando chave do servidor…' : 'Conectando…'}
-          </span>
+              Verificando chave do servidor…
+            </span>
+          ) : (
+            <Typing text={`conectando a ${tab.title}…`} className="text-sm text-muted-foreground" />
+          )}
         </div>
       )}
 

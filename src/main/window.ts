@@ -1,7 +1,7 @@
 import type { BrowserWindowConstructorOptions } from 'electron'
 
 export const TITLEBAR_HEIGHT = 40
-const SOLID_BG = '#09090b'
+const SOLID_BG = '#0A0A0A'
 
 // Opções da janela por plataforma (SPEC §C10, §V2). Função pura p/ ser testável sem Electron.
 export function windowOptions(
@@ -35,7 +35,7 @@ export function windowOptions(
     }
   }
 
-  const overlay = { height: TITLEBAR_HEIGHT, symbolColor: '#fafafa' }
+  const overlay = { height: TITLEBAR_HEIGHT, symbolColor: '#FAFAFA' }
   if (platform === 'win32') {
     return {
       ...base,

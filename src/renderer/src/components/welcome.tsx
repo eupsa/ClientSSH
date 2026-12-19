@@ -15,6 +15,7 @@ import {
   SquareTerminal
 } from 'lucide-react'
 import { cn } from 'cn'
+import { BrandSymbol } from '@/components/ui/brand'
 import { Button } from '@/components/ui/button'
 import { Checkbox } from '@/components/ui/checkbox'
 import { useApp } from '@/store'
@@ -100,7 +101,11 @@ export function Welcome(): React.JSX.Element {
           >
             {slide && (
               <>
-                <Heading icon={<slide.Icon className="size-12 text-muted-foreground" strokeWidth={1.25} />} title={slide.title} text={slide.text} />
+                <Heading
+                  icon={current === 0 ? <BrandSymbol size={56} /> : <slide.Icon className="size-12 text-muted-foreground" strokeWidth={1.25} />}
+                  title={slide.title}
+                  text={slide.text}
+                />
                 {lastIntro && (
                   <label className="flex cursor-pointer items-center justify-center gap-3 text-sm">
                     <Checkbox checked={understood} onCheckedChange={(v) => setUnderstood(v === true)} />

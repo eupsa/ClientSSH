@@ -7,8 +7,16 @@ Leia `SPEC.md` antes de qualquer mudança. Ele é a fonte de verdade do escopo (
 - Ícones sempre **sem background**: nada de círculo, quadrado, "chip" ou fundo colorido atrás do ícone.
 - Use `lucide-react` direto, com `currentColor` herdando a cor do texto. Destaque de estado vem da cor do traço ou da opacidade, nunca de um fundo.
 - Botões só de ícone (`variant="ghost"`) podem ter hover sutil no botão inteiro, mas o ícone em repouso fica sem fundo.
-- **Use bastante ícone**: todo botão de ação com texto leva ícone antes do texto (Salvar = `Check`, Excluir = `Trash2`, Baixar = `Download`…; "Cancelar" fica só texto). Também levam ícone: títulos de diálogo, rótulos de campo, cabeçalhos de painel/seção, estados vazios, avisos e status. Carregando = `Loader2` girando no lugar do ícone.
+- **Use bastante ícone**: todo botão de ação com texto leva ícone antes do texto (Salvar = `Check`, Excluir = `Trash2`, Baixar = `Download`…; "Cancelar" fica só texto). Também levam ícone: títulos de diálogo, rótulos de campo, cabeçalhos de painel/seção, estados vazios, avisos e status. Carregando = `<Spinner />` (braille, `components/ui/brand.tsx`) no lugar do ícone; nunca `Loader2`.
 - Mesmo ícone para a mesma ideia no app todo (ex.: servidor = `Server`, computador = `Laptop`, chave = `KeyRound`/`FileKey`, importar `~/.ssh/config` = `FileInput`). Traço `strokeWidth={1.75}`.
+
+## Marca
+
+- Componentes em `components/ui/brand.tsx`: `BrandSymbol` (`>_`; abaixo de 24px usa a variante pixel), `Wordmark`, e os loaders `Spinner`, `Typing`, `CursorLoader`, `Handshake`, `AsciiProgress`, `Skeleton`. Não redesenhe o logo à mão.
+- Logo só na cor do texto (`currentColor` do foreground): sem cor, gradiente, sombra ou fundo.
+- Cores de estado (`text-/bg-state-connected`, `-reconnecting`, `-error`) só para estado de conexão.
+- Loader de área só aparece depois de 300ms (`<Spinner delay />`, `Skeleton`, classe `cssh-delay`); spinner dentro de botão aparece na hora.
+- Movimento: `ease-brand` (200ms); com `prefers-reduced-motion` os loaders ficam estáticos.
 
 ## Componentes
 

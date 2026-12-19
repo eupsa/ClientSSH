@@ -28,49 +28,66 @@
   --color-border: var(--border);
   --color-input: var(--input);
   --color-ring: var(--ring);
+  --color-state-connected: var(--cssh-state-connected);
+  --color-state-reconnecting: var(--cssh-state-reconnecting);
+  --color-state-error: var(--cssh-state-error);
+  --ease-brand: var(--cssh-ease);
 }
 
 :root {
   --radius: 0.625rem;
-  --background: oklch(1 0 0);
-  --foreground: oklch(0.141 0.005 285.823);
-  --card: oklch(1 0 0);
-  --card-foreground: oklch(0.141 0.005 285.823);
-  --popover: oklch(1 0 0);
-  --popover-foreground: oklch(0.141 0.005 285.823);
-  --primary: oklch(0.21 0.006 285.885);
-  --primary-foreground: oklch(0.985 0 0);
-  --secondary: oklch(0.967 0.001 286.375);
-  --secondary-foreground: oklch(0.21 0.006 285.885);
-  --muted: oklch(0.967 0.001 286.375);
-  --muted-foreground: oklch(0.552 0.016 285.938);
-  --accent: oklch(0.967 0.001 286.375);
-  --accent-foreground: oklch(0.21 0.006 285.885);
+  /* paleta da marca (pacote de marca v1.0) */
+  --cssh-terminal-black: #0a0a0a;
+  --cssh-screen-white: #fafafa;
+  --cssh-buffer-gray: #8a8a8a;
+  --cssh-session-graphite: #262626;
+  --cssh-line-gray: #e4e4e4;
+  /* cores de estado: só para estado de conexão */
+  --cssh-state-connected: #22c55e;
+  --cssh-state-reconnecting: #f59e0b;
+  --cssh-state-error: #ef4444;
+  --cssh-blink: 530ms;
+  --cssh-ease: cubic-bezier(0.2, 0, 0, 1);
+
+  --background: #fafafa;
+  --foreground: #0a0a0a;
+  --card: #ffffff;
+  --card-foreground: #0a0a0a;
+  --popover: #ffffff;
+  --popover-foreground: #0a0a0a;
+  --primary: #171717;
+  --primary-foreground: #fafafa;
+  --secondary: #f0f0f0;
+  --secondary-foreground: #0a0a0a;
+  --muted: #f0f0f0;
+  --muted-foreground: #6b6b6b;
+  --accent: #f0f0f0;
+  --accent-foreground: #0a0a0a;
   --destructive: oklch(0.577 0.245 27.325);
-  --border: oklch(0.92 0.004 286.32);
-  --input: oklch(0.92 0.004 286.32);
-  --ring: oklch(0.705 0.015 286.067);
+  --border: #e4e4e4;
+  --input: #e4e4e4;
+  --ring: #8a8a8a;
 }
 
 .dark {
-  --background: oklch(0.141 0.005 285.823);
-  --foreground: oklch(0.985 0 0);
-  --card: oklch(0.21 0.006 285.885);
-  --card-foreground: oklch(0.985 0 0);
-  --popover: oklch(0.21 0.006 285.885);
-  --popover-foreground: oklch(0.985 0 0);
-  --primary: oklch(0.92 0.004 286.32);
-  --primary-foreground: oklch(0.21 0.006 285.885);
-  --secondary: oklch(0.274 0.006 286.033);
-  --secondary-foreground: oklch(0.985 0 0);
-  --muted: oklch(0.274 0.006 286.033);
-  --muted-foreground: oklch(0.705 0.015 286.067);
-  --accent: oklch(0.274 0.006 286.033);
-  --accent-foreground: oklch(0.985 0 0);
+  --background: #0a0a0a;
+  --foreground: #fafafa;
+  --card: #171717;
+  --card-foreground: #fafafa;
+  --popover: #171717;
+  --popover-foreground: #fafafa;
+  --primary: #e4e4e4;
+  --primary-foreground: #171717;
+  --secondary: #262626;
+  --secondary-foreground: #fafafa;
+  --muted: #262626;
+  --muted-foreground: #8a8a8a;
+  --accent: #262626;
+  --accent-foreground: #fafafa;
   --destructive: oklch(0.704 0.191 22.216);
-  --border: oklch(1 0 0 / 10%);
-  --input: oklch(1 0 0 / 15%);
-  --ring: oklch(0.552 0.016 285.938);
+  --border: #262626;
+  --input: #2e2e2e;
+  --ring: #6b6b6b;
 }
 
 @layer base {
@@ -118,6 +135,29 @@
 
 @utility app-no-drag {
   -webkit-app-region: no-drag;
+}
+
+/* Marca: cursor piscando (530ms aceso/apagado) e atraso de 300ms para loaders de área. */
+.cssh-cursor {
+  animation: cssh-blink calc(var(--cssh-blink) * 2) steps(1) infinite;
+}
+@keyframes cssh-blink {
+  50% {
+    opacity: 0;
+  }
+}
+.cssh-delay {
+  animation: cssh-in 0s 300ms both;
+}
+@keyframes cssh-in {
+  from {
+    visibility: hidden;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .cssh-cursor {
+    animation: none;
+  }
 }
 
 /* Barra de rolagem do app (AGENTS.md: sem componente nativo). Fina, some sem hover. */

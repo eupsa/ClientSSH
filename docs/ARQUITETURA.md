@@ -91,6 +91,8 @@ Para testar o app de ponta a ponta sem tocar no seu cofre, rode o Electron com `
 
 Configuração em `electron-builder.yml`. Os nomes dos artefatos não têm versão, então os links `releases/latest/download/<arquivo>` funcionam sempre. Os módulos nativos opcionais do `ssh2` ficam fora do pacote (ele usa o fallback em JS). `LICENSE`, `NOTICE` e `THIRD_PARTY_LICENSES.md` vão dentro do app.
 
+Marca (v1.0): `build/icon.icns` (mac), `build/icon.ico` (Windows), `build/icons/*.png` (Linux). `build/tray/` e `build/splash/` vão em `extraResources` (`tray/`, `splash/`); em dev o main lê de `build/`. A splash é uma janela sandboxed com CSP `default-src 'none'`, sem rede, que mostra o símbolo e o status ("iniciando → carregando chaves → pronto") por no máximo 1,2s (`splash-timing.ts`) e não abre ao iniciar minimizado. No renderer, símbolo, wordmark e loadings ficam em `components/ui/brand.tsx`.
+
 `npm run release` (`scripts/release.sh`):
 
 1. recusa se faltar a seção da versão no `CHANGELOG.md`, se houver mudanças sem commit, se a `main` não estiver no GitHub ou se a versão já foi publicada;

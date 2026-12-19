@@ -1,0 +1,11 @@
+/* Geist Mono (SIL OFL 1.1, ver OFL.txt) */
+@font-face { font-family: 'Geist Mono'; src: url(GeistMono-Regular.woff2) format('woff2'); }
+html, body { margin: 0; height: 100%; background: #0A0A0A; color: #FAFAFA; overflow: hidden; -webkit-app-region: drag; user-select: none; }
+body { display: grid; place-items: center; font: 12px 'Geist Mono', ui-monospace, monospace; }
+svg { width: 96px; height: 96px; }
+/* cursor: 530ms aceso / 530ms apagado, corte seco */
+.cur { animation: blink 1.06s steps(1) infinite; }
+@keyframes blink { 50% { opacity: 0; } }
+footer { position: fixed; left: 20px; right: 20px; bottom: 16px; display: flex; justify-content: space-between; color: #8A8A8A; }
+body.out { opacity: 0; transition: opacity .15s cubic-bezier(.2, 0, 0, 1); }
+@media (prefers-reduced-motion: reduce) { .cur { animation: none; } body.out { transition: none; } }

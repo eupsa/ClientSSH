@@ -15,7 +15,7 @@ App desktop Electron, cliente SSH + SFTP/SCP 100% local. Salva conexões em cofr
 - C7 idioma UI: só pt-BR. Sem i18n.
 - C8 protocolos: SSH terminal, SFTP, SCP. ⊥ FTP/FTPS.
 - C9 auth SSH: senha + chave privada (OpenSSH/PEM: ed25519, RSA, ECDSA) c/ passphrase opcional. ⊥ agent, ⊥ keyboard-interactive/2FA, ⊥ jump host na v1.
-- C10 janela: macOS `vibrancy: 'under-window'` + `titleBarStyle: 'hiddenInset'`; Win11 `backgroundMaterial: 'mica'`; Linux fundo sólido. Tema escuro padrão.
+- C10 janela: macOS `vibrancy: 'under-window'` + `titleBarStyle: 'hiddenInset'`; Win11 `backgroundMaterial: 'mica'`; Linux fundo sólido. Tema escuro padrão. Marca v1.0 (preto e branco, símbolo `>_`): fundo #0A0A0A/#FAFAFA, bordas #262626/#E4E4E4, texto secundário #8A8A8A; verde/âmbar/vermelho só p/ estado de conexão. Splash 520×320 #0A0A0A (máx 1,2s, ⊥ ao iniciar minimizado) em `build/splash/`.
 - C11 fora da v1: port forwarding, sync na nuvem, FTP, multi-idioma.
 
 ## §I — interfaces
@@ -93,6 +93,7 @@ T26|x|boas-vindas: uma ideia por tela (ícone, título, 1 frase), progresso em b
 T27|x|bandeja por plataforma (ícone 1x/2x, Linux minimiza), atualização pronta no menu da bandeja, iniciar minimizado c/ showInactive; Ctrl+V cola opcional (prefs.terminal.ctrlVPaste); clique em conexão aberta foca a aba (Ctrl/⌘+clique abre outra); boas-vindas rápidas c/ teclado; ícones animados no app todo pelo nome do ícone lucide|I.ui,I.update,V19,V21
 T29|x|arquivos servidor→servidor: painel esquerdo escolhe este computador, servidor aberto ou conexão salva (abre aba em 2º plano); transfer `copy` SFTP→SFTP em fluxo, sem disco local nem credencial cruzada; painel volta p/ o computador se a sessão cair|I.ui,I.ipc,V1,V10
 T28|x|autocomplete no terminal: texto fantasma + →/Ctrl+→, histórico por servidor no cofre c/ filtro de segredos, comandos do servidor, snippets (sidebar + paleta), caminhos absolutos/~ via SFTP, opções geral e por conexão|I.autocomplete,V1,V10,V11
+T30|x|identidade v1.0: ícones icns/ico/png (Linux `build/icons`), bandeja por plataforma (mac template, Win claro/escuro conforme a barra), splash, tokens de cor, símbolo/wordmark e loadings da marca (`ui/brand.tsx`: Spinner braille no lugar do Loader2, Typing ao conectar, progresso ASCII nas transferências, skeleton), header do README|C10,V11,V21
 
 ## §B — bugs
 

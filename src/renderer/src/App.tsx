@@ -1,5 +1,6 @@
 import { useEffect } from 'react'
-import { Loader2, Plus, RotateCw, Server, Unplug } from 'lucide-react'
+import { Plus, RotateCw, Unplug } from 'lucide-react'
+import { BrandSymbol, Typing } from '@/components/ui/brand'
 import { Toaster } from 'sonner'
 import { Button } from '@/components/ui/button'
 import { TooltipProvider } from '@/components/ui/tooltip'
@@ -120,10 +121,7 @@ function FilesOffline({ tab }: { tab: Tab }): React.JSX.Element {
   return (
     <div className="m-auto flex flex-col items-center gap-3 text-sm text-muted-foreground">
       {busy ? (
-        <span className="flex items-center gap-2">
-          <Loader2 className="size-4 animate-spin" strokeWidth={1.75} />
-          Conectando…
-        </span>
+        <Typing text={`conectando a ${tab.title}…`} />
       ) : (
         <>
           <span className="flex items-center gap-2">
@@ -145,7 +143,7 @@ function Home(): React.JSX.Element {
   const edit = useApp((s) => s.edit)
   return (
     <main className="flex flex-1 flex-col items-center justify-center gap-4 p-6 text-center">
-      <Server className="size-10 text-muted-foreground" strokeWidth={1.25} />
+      <BrandSymbol size={48} />
       <div className="flex flex-col gap-1">
         <h1 className="text-xl font-semibold tracking-tight">
           {count ? `${count} ${count === 1 ? 'conexão salva' : 'conexões salvas'}` : 'Nenhuma conexão ainda'}

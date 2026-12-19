@@ -19,9 +19,11 @@ extraResources:
   - LICENSE
   - NOTICE
   - THIRD_PARTY_LICENSES.md
-  # ícone da bandeja (fechar para a bandeja): o main lê de resourcesPath
-  - from: build/icon.png
-    to: icon.png
+  # bandeja e splash: o main lê de resourcesPath (resource() em src/main/index.ts)
+  - from: build/tray
+    to: tray
+  - from: build/splash
+    to: splash
 npmRebuild: false
 nodeGypRebuild: false
 asar: true
@@ -43,6 +45,7 @@ mac:
     - target: zip
       arch: universal
   artifactName: ClientSSH.${ext}
+  icon: build/icon.icns
   # sem conta Apple Developer: assinatura ad-hoc, sem notarização (hardened runtime exige notarizar)
   identity: '-'
   hardenedRuntime: false
@@ -63,6 +66,7 @@ dmg:
       path: /Applications
 
 win:
+  icon: build/icon.ico
   target:
     - target: nsis
       arch: x64
@@ -92,6 +96,7 @@ linux:
     - target: deb
       arch: [x64, arm64]
   category: Development
+  icon: build/icons
   artifactName: ClientSSH-${arch}.${ext}
   maintainer: ClientSSH
   synopsis: Cliente SSH, SFTP e SCP local

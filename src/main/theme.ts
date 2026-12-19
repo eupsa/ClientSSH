@@ -29,7 +29,7 @@ export async function saveUi(dir: string, ui: Ui): Promise<void> {
 
 // Cores nativas que o CSS não alcança: botões da barra (win/linux) e fundo sólido (linux).
 export function chromeColors(dark: boolean): { bg: string; symbol: string } {
-  return dark ? { bg: '#09090b', symbol: '#fafafa' } : { bg: '#ffffff', symbol: '#18181b' }
+  return dark ? { bg: '#0A0A0A', symbol: '#FAFAFA' } : { bg: '#FAFAFA', symbol: '#0A0A0A' }
 }
 
 export function applyChrome(win: BrowserWindow, dark: boolean, platform: NodeJS.Platform): void {

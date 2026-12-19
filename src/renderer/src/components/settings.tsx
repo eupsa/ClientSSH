@@ -26,7 +26,6 @@ import {
   HardDriveUpload,
   Info,
   KeyRound,
-  Loader2,
   AppWindow,
   Lock,
   Minimize2,
@@ -54,6 +53,7 @@ import {
 import { cn } from 'cn'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
+import { BrandSymbol, Spinner, Wordmark } from '@/components/ui/brand'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
@@ -374,7 +374,7 @@ function RecoveryGroup({ has }: { has: boolean }): React.JSX.Element {
                   Cancelar
                 </Button>
                 <Button type="submit" disabled={busy || !pw}>
-                  {busy ? <Loader2 className="animate-spin" /> : <KeyRound strokeWidth={1.75} />}
+                  {busy ? <Spinner /> : <KeyRound strokeWidth={1.75} />}
                   Gerar
                 </Button>
               </DialogFooter>
@@ -434,7 +434,7 @@ function ChangePassword(): React.JSX.Element {
         )}
         <div className="flex justify-end">
           <Button type="submit" size="sm" disabled={busy || !cur || !next || !next2}>
-            {busy ? <Loader2 className="animate-spin" /> : <Check strokeWidth={1.75} />}
+            {busy ? <Spinner /> : <Check strokeWidth={1.75} />}
             {busy ? 'Cifrando…' : 'Trocar senha'}
           </Button>
         </div>
@@ -724,10 +724,10 @@ function UpdatesGroup(): React.JSX.Element | null {
             Baixar
           </Button>
         ) : s.phase === 'downloading' ? (
-          <Loader2 className="size-4 animate-spin text-muted-foreground" strokeWidth={1.75} />
+          <Spinner className="text-muted-foreground" />
         ) : (
           <Button variant="outline" size="sm" disabled={s.mode === 'off' || s.phase === 'checking'} onClick={() => void window.api.update.check()}>
-            {s.phase === 'checking' ? <Loader2 className="animate-spin" /> : <RefreshCw strokeWidth={1.75} />}
+            {s.phase === 'checking' ? <Spinner /> : <RefreshCw strokeWidth={1.75} />}
             Procurar agora
           </Button>
         )}
@@ -747,6 +747,10 @@ function AboutSection(): React.JSX.Element {
   useEffect(() => void window.api.appInfo().then(setInfo), [])
   return (
     <>
+      <div className="flex items-center gap-3">
+        <BrandSymbol size={40} />
+        <Wordmark className="text-2xl" />
+      </div>
       <Group icon={Info} title="ClientSSH" text="Cliente SSH, SFTP e SCP para o seu computador.">
         {(
           [
