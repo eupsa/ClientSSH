@@ -6,6 +6,41 @@ O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e 
 
 <!-- Nova versão: adicione uma seção "## [X.Y.Z] - AAAA-MM-DD" acima das anteriores. O npm run release publica o texto dela. -->
 
+## [1.2.0] - 2026-12-18
+
+Identidade visual nova, terminal que reconecta sozinho e o app mais protegido.
+
+### Baixar
+
+| Sistema | Arquivo |
+|---|---|
+| macOS (Intel e Apple Silicon) | `ClientSSH.dmg` |
+| Windows 10/11 | `ClientSSH-Setup.exe` (instalador) ou `ClientSSH-Portable.exe` (sem instalar) |
+| Linux x64 | `ClientSSH-x86_64.AppImage` ou `ClientSSH-amd64.deb` |
+| Linux ARM64 | `ClientSSH-arm64.AppImage` ou `ClientSSH-arm64.deb` |
+
+Quem já tem a 1.1.0 instalada pelo instalador do Windows, AppImage ou `.deb` recebe esta versão sozinho. No Mac e no Windows portátil, o app avisa e abre o download.
+
+### Novidades
+
+- **Identidade visual nova**: ícone e símbolo `>_`, tela de abertura, ícone da bandeja próprio para cada sistema e cores da marca na janela e na interface toda. Preto e branco; verde, âmbar e vermelho só indicam o estado da conexão.
+- **Esperas que dizem o que está acontecendo**: "conectando a prod-01…" com texto sendo digitado, progresso das transferências em barra de texto e listas carregando com esqueleto. Nada pisca em operações rápidas.
+- **Reconexão automática**: se a rede cair (Wi-Fi, VPN, servidor reiniciando), o terminal tenta voltar sozinho, com espera crescente de 1 a 30 segundos, até 10 vezes, e tenta na hora em que a rede volta. Uma barra no topo mostra a tentativa, com **Reconectar agora** e **Cancelar**. O que já estava na tela continua lá. Senha errada, chave do servidor recusada ou `exit` no shell não reconectam.
+- **Saída enorme não trava mais o app**: um `cat` de um arquivo gigante agora deixa a interface fluida. O app pede ao servidor para esperar enquanto o terminal desenha.
+- **Emoji e caracteres chineses e japoneses** com a largura certa no terminal.
+
+### Segurança
+
+- A interface não consegue abrir nenhuma conexão de rede: só o processo principal fala com os servidores SSH e com o GitHub, para atualizações.
+- Toda mensagem da interface para o processo principal é conferida: só a página do próprio app é atendida.
+- No app instalado, o ClientSSH não pode ser usado como um Node.js genérico nem receber código por variável de ambiente ou por depurador, e só carrega os próprios arquivos, conferidos por hash.
+
+### Mudanças
+
+- Fontes Geist e Geist Mono embutidas no app, com uma escala única de cores, espaços e cantos.
+- Tema "ClientSSH" do terminal mais neutro, sem o tom azulado.
+- Electron 45.8.2 e bibliotecas da interface atualizadas.
+
 ## [1.1.0] - 2026-12-04
 
 Autocompletar no terminal, cópia direta entre servidores e o app na bandeja.
@@ -92,5 +127,6 @@ Confira a integridade dos arquivos com o `SHA256SUMS.txt`.
 
 Código aberto sob a [Apache License 2.0](https://github.com/eupsa/ClientSSH/blob/main/LICENSE). Criado por **Pedro Araujo**.
 
+[1.2.0]: https://github.com/eupsa/ClientSSH/releases/tag/v1.2.0
 [1.1.0]: https://github.com/eupsa/ClientSSH/releases/tag/v1.1.0
 [1.0.0]: https://github.com/eupsa/ClientSSH/releases/tag/v1.0.0
