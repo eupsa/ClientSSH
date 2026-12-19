@@ -1,9 +1,20 @@
 {
   "extends": "@electron-toolkit/tsconfig/tsconfig.web.json",
-  "include": ["src/renderer/src/**/*", "src/preload/*.d.ts", "src/shared/**/*"],
+  "include": [
+    "src/renderer/src/**/*",
+    "src/preload/*.d.ts",
+    "src/shared/**/*",
+    "packages/ui/src/web/**/*",
+    "packages/ui/src/core/**/*",
+    "packages/ui/src/tokens/**/*"
+  ],
   "compilerOptions": {
     "composite": true,
     "jsx": "react-jsx",
-    "paths": { "@/*": ["./src/renderer/src/*"] }
+    "paths": {
+      "@/*": ["./src/renderer/src/*"],
+      "@clientssh/ui": ["./packages/ui/src/web/index.tsx"],
+      "@clientssh/ui/tokens": ["./packages/ui/src/tokens/index.ts"]
+    }
   }
 }

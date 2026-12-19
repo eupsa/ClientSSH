@@ -1,8 +1,7 @@
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
-import '@fontsource-variable/geist'
-import '@fontsource-variable/geist-mono'
 import '@fontsource-variable/jetbrains-mono'
+import '@clientssh/ui/styles.css' // tokens, fontes Geist e classes do design system
 import './index.css'
 import App from './App'
 import { trackActivity } from './activity'

@@ -8,6 +8,7 @@ const subs = new Set<() => void>()
 
 export function applyTheme(): void {
   document.documentElement.classList.toggle('dark', mq.matches)
+  document.documentElement.dataset.csshTheme = mq.matches ? 'dark' : 'light' // tokens do @clientssh/ui
   subs.forEach((f) => f())
 }
 

@@ -1,0 +1,54 @@
+{
+  "name": "@clientssh/ui",
+  "version": "0.1.0",
+  "description": "Design system do ClientSSH: tokens, hooks e componentes com a mesma API para Electron (React DOM) e React Native.",
+  "license": "UNLICENSED",
+  "private": true,
+  "type": "module",
+  "sideEffects": ["*.css"],
+  "main": "./dist/web/index.js",
+  "types": "./dist/web/index.d.ts",
+  "react-native": "./src/native/index.tsx",
+  "exports": {
+    ".": {
+      "react-native": "./src/native/index.tsx",
+      "types": "./dist/web/index.d.ts",
+      "import": "./dist/web/index.js"
+    },
+    "./native": {
+      "types": "./dist/native/index.d.ts",
+      "default": "./src/native/index.tsx"
+    },
+    "./tokens": {
+      "types": "./dist/tokens/index.d.ts",
+      "import": "./dist/tokens/index.js"
+    },
+    "./styles.css": "./dist/styles.css",
+    "./fonts/*": "./fonts/*",
+    "./package.json": "./package.json"
+  },
+  "files": ["dist", "src", "fonts", "GUIA-UI-UX.md", "LIBS.md"],
+  "scripts": {
+    "build": "tsup && tsc -p tsconfig.native.json && node scripts/copy-css.mjs",
+    "typecheck": "tsc --noEmit -p tsconfig.json && tsc --noEmit -p tsconfig.native.json",
+    "dev": "tsup --watch"
+  },
+  "peerDependencies": {
+    "react": ">=19",
+    "react-dom": ">=19",
+    "react-native": ">=0.79"
+  },
+  "peerDependenciesMeta": {
+    "react-dom": { "optional": true },
+    "react-native": { "optional": true }
+  },
+  "devDependencies": {
+    "@types/react": "^19",
+    "@types/react-dom": "^19",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "react-native": "^0.89.1",
+    "tsup": "^8.5.0",
+    "typescript": "^5.9.0"
+  }
+}

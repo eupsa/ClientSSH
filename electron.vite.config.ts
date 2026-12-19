@@ -3,12 +3,20 @@ import { defineConfig } from 'electron-vite'
 import react from '@vitejs/plugin-react'
 import tailwindcss from '@tailwindcss/vite'
 
+// @clientssh/ui vive em packages/ui e entra pelo código-fonte (sem build do pacote).
+const ui = resolve('packages/ui/src')
+
 export default defineConfig({
   main: {},
   preload: {},
   renderer: {
     resolve: {
-      alias: { '@': resolve('src/renderer/src') }
+      alias: [
+        { find: /^@clientssh\/ui\/tokens$/, replacement: `${ui}/tokens/index.ts` },
+        { find: /^@clientssh\/ui\/styles\.css$/, replacement: `${ui}/web/styles.css` },
+        { find: /^@clientssh\/ui$/, replacement: `${ui}/web/index.tsx` },
+        { find: '@', replacement: resolve('src/renderer/src') }
+      ]
     },
     plugins: [react(), tailwindcss()]
   }

@@ -12,7 +12,8 @@ Leia `SPEC.md` antes de qualquer mudança. Ele é a fonte de verdade do escopo (
 
 ## Marca
 
-- Componentes em `components/ui/brand.tsx`: `BrandSymbol` (`>_`; abaixo de 24px usa a variante pixel), `Wordmark`, e os loaders `Spinner`, `Typing`, `CursorLoader`, `Handshake`, `AsciiProgress`, `Skeleton`. Não redesenhe o logo à mão.
+- Design system: `@clientssh/ui` (`packages/ui`). Cor, raio, fonte e movimento vêm dos tokens dele (`--cssh-*` no CSS, `@clientssh/ui/tokens` no TS); não crie cor solta. Muda o visual base? Mude no pacote.
+- Componentes em `components/ui/brand.tsx` (encaixe do pacote no app): `BrandSymbol` (`>_`; abaixo de 24px usa a variante pixel), `Wordmark`, e os loaders `Spinner`, `Typing`, `AsciiProgress`, `Skeleton`; `Handshake`, `CursorLoader`, `Braille` etc. vêm direto de `@clientssh/ui`. Não redesenhe o logo à mão.
 - Logo só na cor do texto (`currentColor` do foreground): sem cor, gradiente, sombra ou fundo.
 - Cores de estado (`text-/bg-state-connected`, `-reconnecting`, `-error`) só para estado de conexão.
 - Loader de área só aparece depois de 300ms (`<Spinner delay />`, `Skeleton`, classe `cssh-delay`); spinner dentro de botão aparece na hora.

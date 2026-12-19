@@ -4,12 +4,12 @@
 @custom-variant dark (&:is(.dark *));
 
 @theme inline {
-  --font-sans: 'Geist Variable', ui-sans-serif, system-ui, sans-serif;
-  --font-mono: 'Geist Mono Variable', ui-monospace, monospace;
-  --radius-sm: calc(var(--radius) - 4px);
-  --radius-md: calc(var(--radius) - 2px);
-  --radius-lg: var(--radius);
-  --radius-xl: calc(var(--radius) + 4px);
+  --font-sans: var(--cssh-font-sans);
+  --font-mono: var(--cssh-font-mono);
+  --radius-sm: var(--cssh-r-sm);
+  --radius-md: var(--cssh-r-md);
+  --radius-lg: var(--cssh-r-lg);
+  --radius-xl: calc(var(--cssh-r-lg) + 4px);
   --color-background: var(--background);
   --color-foreground: var(--foreground);
   --color-card: var(--card);
@@ -28,66 +28,37 @@
   --color-border: var(--border);
   --color-input: var(--input);
   --color-ring: var(--ring);
-  --color-state-connected: var(--cssh-state-connected);
-  --color-state-reconnecting: var(--cssh-state-reconnecting);
-  --color-state-error: var(--cssh-state-error);
+  --color-state-connected: var(--cssh-connected);
+  --color-state-reconnecting: var(--cssh-reconnecting);
+  --color-state-error: var(--cssh-error);
   --ease-brand: var(--cssh-ease);
 }
 
+/* Cores vêm do @clientssh/ui (styles.css, trocadas por data-cssh-theme); aqui só o mapeamento p/ shadcn. */
 :root {
-  --radius: 0.625rem;
-  /* paleta da marca (pacote de marca v1.0) */
-  --cssh-terminal-black: #0a0a0a;
-  --cssh-screen-white: #fafafa;
-  --cssh-buffer-gray: #8a8a8a;
-  --cssh-session-graphite: #262626;
-  --cssh-line-gray: #e4e4e4;
-  /* cores de estado: só para estado de conexão */
-  --cssh-state-connected: #22c55e;
-  --cssh-state-reconnecting: #f59e0b;
-  --cssh-state-error: #ef4444;
-  --cssh-blink: 530ms;
-  --cssh-ease: cubic-bezier(0.2, 0, 0, 1);
-
-  --background: #fafafa;
-  --foreground: #0a0a0a;
-  --card: #ffffff;
-  --card-foreground: #0a0a0a;
-  --popover: #ffffff;
-  --popover-foreground: #0a0a0a;
-  --primary: #171717;
-  --primary-foreground: #fafafa;
-  --secondary: #f0f0f0;
-  --secondary-foreground: #0a0a0a;
-  --muted: #f0f0f0;
-  --muted-foreground: #6b6b6b;
-  --accent: #f0f0f0;
-  --accent-foreground: #0a0a0a;
-  --destructive: oklch(0.577 0.245 27.325);
-  --border: #e4e4e4;
-  --input: #e4e4e4;
-  --ring: #8a8a8a;
+  --background: var(--cssh-bg);
+  --foreground: var(--cssh-text);
+  --card: var(--cssh-surface);
+  --card-foreground: var(--cssh-text);
+  --popover: var(--cssh-elevated);
+  --popover-foreground: var(--cssh-text);
+  --primary: var(--cssh-inverse-bg);
+  --primary-foreground: var(--cssh-inverse-text);
+  --secondary: var(--cssh-hover);
+  --secondary-foreground: var(--cssh-text);
+  --muted: var(--cssh-hover);
+  --muted-foreground: var(--cssh-text-muted);
+  --accent: var(--cssh-hover);
+  --accent-foreground: var(--cssh-text);
+  --destructive: var(--cssh-error);
+  --border: var(--cssh-border);
+  --input: var(--cssh-border-strong);
+  --ring: var(--cssh-text-subtle);
+  --cssh-hover: #f2f2f2; /* palette.gray100 */
 }
 
 .dark {
-  --background: #0a0a0a;
-  --foreground: #fafafa;
-  --card: #171717;
-  --card-foreground: #fafafa;
-  --popover: #171717;
-  --popover-foreground: #fafafa;
-  --primary: #e4e4e4;
-  --primary-foreground: #171717;
-  --secondary: #262626;
-  --secondary-foreground: #fafafa;
-  --muted: #262626;
-  --muted-foreground: #8a8a8a;
-  --accent: #262626;
-  --accent-foreground: #fafafa;
-  --destructive: oklch(0.704 0.191 22.216);
-  --border: #262626;
-  --input: #2e2e2e;
-  --ring: #6b6b6b;
+  --cssh-hover: var(--cssh-border); /* palette.gray800 */
 }
 
 @layer base {
@@ -135,29 +106,6 @@
 
 @utility app-no-drag {
   -webkit-app-region: no-drag;
-}
-
-/* Marca: cursor piscando (530ms aceso/apagado) e atraso de 300ms para loaders de área. */
-.cssh-cursor {
-  animation: cssh-blink calc(var(--cssh-blink) * 2) steps(1) infinite;
-}
-@keyframes cssh-blink {
-  50% {
-    opacity: 0;
-  }
-}
-.cssh-delay {
-  animation: cssh-in 0s 300ms both;
-}
-@keyframes cssh-in {
-  from {
-    visibility: hidden;
-  }
-}
-@media (prefers-reduced-motion: reduce) {
-  .cssh-cursor {
-    animation: none;
-  }
 }
 
 /* Barra de rolagem do app (AGENTS.md: sem componente nativo). Fina, some sem hover. */

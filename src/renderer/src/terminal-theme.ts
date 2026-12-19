@@ -1,8 +1,9 @@
 import type { ITheme } from '@xterm/xterm'
 import type { TerminalFontId, TerminalThemeId } from '../../shared/prefs'
+import { xtermTheme } from '@clientssh/ui/tokens'
 
-// Temas do terminal. "clientssh" segue os tokens da marca (index.css).
-export const TERMINAL_BG = '#0a0a0a'
+// Temas do terminal. "clientssh" é o xtermTheme do @clientssh/ui.
+export const TERMINAL_BG = xtermTheme.background
 
 export interface ThemeDef {
   label: string
@@ -11,33 +12,7 @@ export interface ThemeDef {
 }
 
 export const TERMINAL_THEMES: Record<TerminalThemeId, ThemeDef> = {
-  clientssh: {
-    label: 'ClientSSH',
-    dark: true,
-    theme: {
-      background: TERMINAL_BG,
-      foreground: '#e4e4e7',
-      cursor: '#fafafa',
-      cursorAccent: TERMINAL_BG,
-      selectionBackground: '#3f3f4680',
-      black: '#18181b',
-      red: '#f87171',
-      green: '#4ade80',
-      yellow: '#facc15',
-      blue: '#60a5fa',
-      magenta: '#c084fc',
-      cyan: '#22d3ee',
-      white: '#d4d4d8',
-      brightBlack: '#52525b',
-      brightRed: '#fca5a5',
-      brightGreen: '#86efac',
-      brightYellow: '#fde047',
-      brightBlue: '#93c5fd',
-      brightMagenta: '#d8b4fe',
-      brightCyan: '#67e8f9',
-      brightWhite: '#fafafa'
-    }
-  },
+  clientssh: { label: 'ClientSSH', dark: true, theme: xtermTheme },
   'meia-noite': {
     label: 'Meia-noite',
     dark: true,
@@ -123,7 +98,7 @@ export const TERMINAL_THEMES: Record<TerminalThemeId, ThemeDef> = {
 
 // Fontes empacotadas (V11: sem CDN) + a monoespaçada do sistema.
 export const TERMINAL_FONTS: Record<TerminalFontId, { label: string; stack: string }> = {
-  geist: { label: 'Geist Mono', stack: '"Geist Mono Variable", ui-monospace, monospace' },
+  geist: { label: 'Geist Mono', stack: "'Geist Mono', ui-monospace, monospace" },
   jetbrains: { label: 'JetBrains Mono', stack: '"JetBrains Mono Variable", ui-monospace, monospace' },
   system: { label: 'Monoespaçada do sistema', stack: 'ui-monospace, "SF Mono", Menlo, Consolas, "DejaVu Sans Mono", monospace' }
 }

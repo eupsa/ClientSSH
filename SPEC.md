@@ -9,8 +9,8 @@ App desktop Electron, cliente SSH + SFTP/SCP 100% local. Salva conexões em cofr
 - C1 sem servidor. Zero rede além das conexões SSH que user abre e da checagem de atualização em github.com (I.update, desligável). Sem telemetria, sem login/conta.
 - C2 plataformas: macOS (x64 + arm64), Windows, Linux. Build: `.dmg`, `.exe` (NSIS) + portable, AppImage + `.deb`. Nome do artefato mac/win ⊥ versão (ex.: `ClientSSH.dmg`, `ClientSSH-Setup.exe`, `ClientSSH-Portable.exe`). Instalador c/ arte própria no visual do app: fundo do DMG, imagens do NSIS, textos pt-BR. mac = DMG universal (x64+arm64 num arquivo só), assinatura ad-hoc, sem notarização. Linux: `ClientSSH-<arch>.AppImage/.deb`. mac também gera `ClientSSH.zip` (exigido p/ `latest-mac.yml`). Publica em releases do GitHub `eupsa/ClientSSH` via `npm run release` (I.update); `dist:*` ⊥ publica. Módulos nativos opcionais do ssh2 fora do pacote (fallback JS).
 - C3 stack: Electron + electron-vite + React + TypeScript + Vite. Libs ! última versão estável compatível (ver AGENTS.md).
-- C4 UI: Tailwind CSS v4, shadcn/ui (Radix), Motion, lucide-react, Geist Sans + Geist Mono, sonner, cmdk, react-resizable-panels, TanStack Table + Virtual, Zustand.
-- C5 terminal: `@xterm/xterm` + addons `webgl`, `fit`, `search`, `web-links`. Tema = tokens da UI.
+- C4 UI: Tailwind CSS v4, shadcn/ui (Radix), Motion, lucide-react, Geist Sans + Geist Mono (TTF do `@clientssh/ui`), sonner, cmdk, react-resizable-panels, TanStack Table + Virtual, Zustand.
+- C5 terminal: `@xterm/xterm` + addons `webgl`, `fit`, `search`, `web-links`. Tema "clientssh" = `xtermTheme` do `@clientssh/ui`.
 - C6 back (main process): `ssh2` p/ SSH, SFTP, SCP. Cripto só `node:crypto`. ⊥ módulo nativo de cripto (build cross-platform).
 - C7 idioma UI: só pt-BR. Sem i18n.
 - C8 protocolos: SSH terminal, SFTP, SCP. ⊥ FTP/FTPS.
@@ -94,6 +94,7 @@ T27|x|bandeja por plataforma (ícone 1x/2x, Linux minimiza), atualização pront
 T29|x|arquivos servidor→servidor: painel esquerdo escolhe este computador, servidor aberto ou conexão salva (abre aba em 2º plano); transfer `copy` SFTP→SFTP em fluxo, sem disco local nem credencial cruzada; painel volta p/ o computador se a sessão cair|I.ui,I.ipc,V1,V10
 T28|x|autocomplete no terminal: texto fantasma + →/Ctrl+→, histórico por servidor no cofre c/ filtro de segredos, comandos do servidor, snippets (sidebar + paleta), caminhos absolutos/~ via SFTP, opções geral e por conexão|I.autocomplete,V1,V10,V11
 T30|x|identidade v1.0: ícones icns/ico/png (Linux `build/icons`), bandeja por plataforma (mac template, Win claro/escuro conforme a barra), splash, tokens de cor, símbolo/wordmark e loadings da marca (`ui/brand.tsx`: Spinner braille no lugar do Loader2, Typing ao conectar, progresso ASCII nas transferências, skeleton), header do README|C10,V11,V21
+T31|x|design system `@clientssh/ui` em `packages/ui` (código-fonte via alias, sem build): tokens `--cssh-*` e fontes Geist do pacote, `index.css` só mapeia p/ shadcn, `data-cssh-theme` no `<html>`, loaders do pacote atrás de `ui/brand.tsx`, terminal = `xtermTheme`|C4,C5,C10
 
 ## §B — bugs
 
