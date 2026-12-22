@@ -1,11 +1,11 @@
 // ClientSSH UI — componentes React DOM (Electron renderer / web).
 // Mesma API de props do pacote native: troque a plataforma, não o código de tela.
-import { createContext, useContext, useEffect, useState, type ReactNode } from 'react';
+import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
 import { themes, type ThemeName, type TextVariant } from '../tokens';
 import {
   BRAILLE_FRAMES, HANDSHAKE_STEPS, asciiBar, clampPercent, connectionLabel, formatAddress, formatLatency,
   useBlink, useDelayedVisible, useFrame, useTyping,
-  type ButtonBaseProps, type ConnectionState, type EmptyStateBaseProps, type HostRowBaseProps, type InputBaseProps,
+  type ButtonBaseProps, type ConnectionState, type DialogBaseProps, type EmptyStateBaseProps, type HostRowBaseProps, type InputBaseProps,
 } from '../core';
 
 export * from '../tokens';
@@ -86,7 +86,7 @@ export function Button({ variant = 'secondary', size = 'md', loading, disabled, 
 }
 
 export interface InputProps extends InputBaseProps { id?: string; autoFocus?: boolean; onSubmit?: () => void }
-export function Input({ id, label, hint, error, mono, value, placeholder, secure, disabled, onChangeText, autoFocus, onSubmit }: InputProps) {
+export function Input({ id, label, hint, error, mono, value, placeholder, secure, disabled, onChangeText, onBlur, keyboardType, autoFocus, onSubmit }: InputProps) {
   const fid = id ?? `cssh-${label?.replace(/\W+/g, '-').toLowerCase() ?? 'input'}`;
   return (
     <div className="cssh-field">
@@ -104,11 +104,41 @@ export function Input({ id, label, hint, error, mono, value, placeholder, secure
         autoComplete="off"
         aria-invalid={!!error || undefined}
         aria-describedby={error || hint ? `${fid}-msg` : undefined}
+        inputMode={keyboardType === 'numeric' ? 'numeric' : undefined}
         onChange={e => onChangeText?.(e.target.value)}
+        onBlur={onBlur}
         onKeyDown={e => { if (e.key === 'Enter') onSubmit?.(); }}
       />
       {(error || hint) && <span id={`${fid}-msg`} className={error ? 'cssh-field-error' : 'cssh-t-caption cssh-muted'}>{error ?? hint}</span>}
     </div>
+  );
+}
+
+export function Dialog({ open, title, description, confirmLabel, cancelLabel, destructive, onConfirm, onCancel }: DialogBaseProps) {
+  const ref = useRef<HTMLDialogElement>(null);
+  // <dialog> nativo: showModal prende o foco e o Esc dispara `cancel`.
+  useEffect(() => {
+    const d = ref.current;
+    if (open && d && !d.open) d.showModal();
+    else if (!open && d?.open) d.close();
+  }, [open]);
+  return (
+    <dialog
+      ref={ref}
+      className="cssh-dialog"
+      aria-label={title}
+      onCancel={e => { e.preventDefault(); onCancel(); }}
+      onClick={e => { if (e.target === e.currentTarget) onCancel(); }}
+    >
+      <div className="cssh-dialog-body">
+        <Text variant="heading" as="h2">{title}</Text>
+        {description && <Text muted as="p">{description}</Text>}
+        <div className="cssh-dialog-actions">
+          <Button variant="ghost" onPress={onCancel}>{cancelLabel}</Button>
+          <Button variant={destructive ? 'danger' : 'primary'} onPress={onConfirm}>{confirmLabel}</Button>
+        </div>
+      </div>
+    </dialog>
   );
 }
 

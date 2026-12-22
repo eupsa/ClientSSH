@@ -99,7 +99,8 @@ Regras:
 | `ThemeProvider`, `useTheme` | Tema `dark` / `light` / `system` | Dark é o padrão |
 | `Text` | Todo texto | `variant`, `muted`, `selectable` |
 | `Button` | Ações | `primary` (1 por tela), `secondary`, `ghost` (barras e ícones), `danger` (destrutivo). `loading` troca o ícone por braille |
-| `Input` | Campos | `label`, `hint`, `error`, `mono` (host, porta, usuário), `secure` (senha) |
+| `Input` | Campos | `label`, `hint`, `error`, `mono` (host, porta, usuário), `secure` (senha), `onBlur` (validar ao sair), `keyboardType` (`numeric` na porta) |
+| `Dialog` | Confirmação | `title`, `description`, `confirmLabel`, `cancelLabel`, `destructive`; Esc/voltar/fora = cancelar |
 | `Card` | Agrupar conteúdo | Borda, sem sombra |
 | `StatusDot` | Estado da conexão | Pisca em `connecting`/`reconnecting` |
 | `HostRow` | Linha da lista de hosts | Nome + `user@host:porta` + latência/estado |
@@ -223,7 +224,7 @@ Hooks e utilitários compartilhados: `useBlink`, `useFrame`, `useTyping`, `useDe
 ## O que ainda falta (próximas versões)
 
 - **Ver o app Electron atual.** Este guia e o pacote foram feitos a partir da marca; não tive acesso ao código do app. Comparar telas reais com o guia é o próximo passo.
-- Componentes que ainda não estão no pacote: `Modal/Dialog`, `Menu`, `Tooltip`, `Tabs`, `Toast`, `Switch`, `Select`, `SearchField`, `Banner` de reconexão, `TerminalView` (wrapper de xterm para Electron e WebView).
+- Componentes que ainda não estão no pacote: `Modal` com conteúdo livre, `Menu`, `Tooltip`, `Tabs`, `Toast`, `Switch`, `Select`, `SearchField`, `Banner` de reconexão, `TerminalView` (wrapper de xterm para Electron e WebView).
 - Storybook (web) + Storybook RN para ver tudo lado a lado; testes visuais.
 - Ícones: definir a lista oficial do Lucide e tamanho (16 desktop / 20–24 toque).
 - Publicação do pacote: npm privado, GitHub Packages ou monorepo com workspaces.

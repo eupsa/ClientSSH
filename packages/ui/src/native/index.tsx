@@ -2,14 +2,14 @@
 // Mesma API de props do pacote web. Metro resolve este arquivo pela condição "react-native".
 import React, { createContext, useContext, useEffect, useState, type ReactNode } from 'react';
 import {
-  AccessibilityInfo, ActivityIndicator, Pressable, StyleSheet, Text as RNText, TextInput, View, useColorScheme,
+  AccessibilityInfo, ActivityIndicator, Modal, Pressable, StyleSheet, Text as RNText, TextInput, View, useColorScheme,
   type StyleProp, type TextStyle, type ViewStyle,
 } from 'react-native';
-import { control, fontFamily, radius, space, themes, typography, type ThemeColors, type ThemeName, type TextVariant } from '../tokens';
+import { control, fontFamily, palette, radius, space, themes, typography, type ThemeColors, type ThemeName, type TextVariant } from '../tokens';
 import {
   BRAILLE_FRAMES, HANDSHAKE_STEPS, asciiBar, clampPercent, connectionLabel, formatAddress, formatLatency,
   useBlink, useDelayedVisible, useFrame, useTyping,
-  type ButtonBaseProps, type ConnectionState, type EmptyStateBaseProps, type HostRowBaseProps, type InputBaseProps,
+  type ButtonBaseProps, type ConnectionState, type DialogBaseProps, type EmptyStateBaseProps, type HostRowBaseProps, type InputBaseProps,
 } from '../core';
 
 export * from '../tokens';
@@ -114,7 +114,7 @@ export function Button({ variant = 'secondary', size = 'md', loading, disabled, 
 }
 
 export interface InputProps extends InputBaseProps { autoFocus?: boolean; onSubmit?: () => void }
-export function Input({ label, hint, error, mono, value, placeholder, secure, disabled, onChangeText, autoFocus, onSubmit }: InputProps) {
+export function Input({ label, hint, error, mono, value, placeholder, secure, disabled, onChangeText, onBlur, keyboardType, autoFocus, onSubmit }: InputProps) {
   const { colors } = useTheme();
   const [focused, setFocused] = useState(false);
   return (
@@ -134,7 +134,8 @@ export function Input({ label, hint, error, mono, value, placeholder, secure, di
         onChangeText={onChangeText}
         onSubmitEditing={onSubmit}
         onFocus={() => setFocused(true)}
-        onBlur={() => setFocused(false)}
+        onBlur={() => { setFocused(false); onBlur?.(); }}
+        keyboardType={keyboardType === 'numeric' ? 'number-pad' : 'default'}
         style={[
           s.input,
           textStyle(mono ? 'mono' : 'body'),
@@ -144,6 +145,26 @@ export function Input({ label, hint, error, mono, value, placeholder, secure, di
       />
       {(error || hint) && <Text variant="caption" style={error ? { color: colors.error } : { color: colors.textMuted }}>{error ?? hint}</Text>}
     </View>
+  );
+}
+
+export function Dialog({ open, title, description, confirmLabel, cancelLabel, destructive, onConfirm, onCancel }: DialogBaseProps) {
+  const { colors } = useTheme();
+  const reduce = useReducedMotion();
+  return (
+    <Modal visible={open} transparent statusBarTranslucent animationType={reduce ? 'none' : 'fade'} onRequestClose={onCancel}>
+      <View style={s.overlay}>
+        <Pressable accessible={false} onPress={onCancel} style={s.scrim} />
+        <View accessibilityViewIsModal style={[s.card, s.dialog, { backgroundColor: colors.elevated, borderColor: colors.border }]}>
+          <Text variant="heading">{title}</Text>
+          {description && <Text muted>{description}</Text>}
+          <View style={s.actions}>
+            <Button variant="ghost" onPress={onCancel}>{cancelLabel}</Button>
+            <Button variant={destructive ? 'danger' : 'primary'} onPress={onConfirm}>{confirmLabel}</Button>
+          </View>
+        </View>
+      </View>
+    </Modal>
   );
 }
 
@@ -278,6 +299,10 @@ const s = StyleSheet.create({
   btn: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: space[2], borderRadius: radius.md, minWidth: control.minTouchTarget },
   input: { height: control.touch.md, paddingHorizontal: space[3], borderRadius: radius.md, borderWidth: 1 },
   card: { borderWidth: 1, borderRadius: radius.lg, padding: space[4] },
+  overlay: { flex: 1, justifyContent: 'center', padding: space[6] },
+  scrim: { position: 'absolute', top: 0, right: 0, bottom: 0, left: 0, backgroundColor: palette.terminalBlack, opacity: 0.7 },
+  dialog: { gap: space[3] },
+  actions: { flexDirection: 'row', justifyContent: 'flex-end', gap: space[2] },
   dot: { width: 8, height: 8, borderRadius: 4 },
   host: { flexDirection: 'row', alignItems: 'center', gap: space[3], minHeight: control.minTouchTarget, paddingHorizontal: space[4], paddingVertical: space[2], borderRadius: radius.md },
 });

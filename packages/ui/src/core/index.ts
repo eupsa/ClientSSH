@@ -123,6 +123,23 @@ export interface InputBaseProps {
   secure?: boolean;
   disabled?: boolean;
   onChangeText?: (v: string) => void;
+  /** Saiu do campo: hora de validar. */
+  onBlur?: () => void;
+  /** 'numeric' abre o teclado só com números (porta). */
+  keyboardType?: 'default' | 'numeric';
+}
+
+/** Confirmação modal. Esc, voltar do Android ou tocar fora = cancelar. */
+export interface DialogBaseProps {
+  open: boolean;
+  title: string;
+  description?: string;
+  confirmLabel: string;
+  cancelLabel: string;
+  /** A confirmação apaga algo: botão em vermelho em vez de primário. */
+  destructive?: boolean;
+  onConfirm: () => void;
+  onCancel: () => void;
 }
 
 export interface HostRowBaseProps {
