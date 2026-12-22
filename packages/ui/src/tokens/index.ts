@@ -125,7 +125,7 @@ export const typography: Record<TextVariant, { size: number; lineHeight: number;
 /** Altura de controles. Desktop é denso; toque precisa de 44pt (Apple HIG). */
 export const control = {
   desktop: { sm: 28, md: 32, lg: 40 },
-  touch: { sm: 36, md: 44, lg: 52 },
+  touch: { sm: 40, md: 48, lg: 52 },
   minTouchTarget: 44,
 } as const;
 

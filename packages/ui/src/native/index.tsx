@@ -62,7 +62,9 @@ function fontFor(v: TextVariant): string {
 export function textStyle(v: TextVariant): TextStyle {
   const t = typography[v];
   // No RN o peso vem do arquivo da fonte; não setar fontWeight evita fallback para a fonte do sistema.
-  return { fontFamily: fontFor(v), fontSize: t.size, lineHeight: t.lineHeight };
+  // No toque a tela fica mais longe que no desktop e os textos pequenos sobem 2px.
+  const up = t.size < 16 ? 2 : 0;
+  return { fontFamily: fontFor(v), fontSize: t.size + up, lineHeight: t.lineHeight + up };
 }
 
 /* ---------- Primitivos ---------- */
@@ -100,7 +102,7 @@ export function Button({ variant = 'secondary', size = 'md', loading, disabled, 
         s.btn,
         { height: control.touch[size], paddingHorizontal: size === 'sm' ? space[3] : space[4] },
         variant === 'primary' && { backgroundColor: colors.inverseBg },
-        variant === 'secondary' && { borderColor: colors.borderStrong, borderWidth: 1 },
+        variant === 'secondary' && { backgroundColor: colors.border },
         variant === 'danger' && { borderColor: colors.error, borderWidth: 1 },
         pressed && !off && { opacity: 0.7 },
         off && { opacity: 0.4 },
@@ -108,7 +110,7 @@ export function Button({ variant = 'secondary', size = 'md', loading, disabled, 
       ]}
     >
       {loading ? <ActivityIndicator size="small" color={fg} /> : icon}
-      {children != null && <RNText style={[textStyle('label'), { color: fg, fontSize: size === 'lg' ? 16 : 15 }]}>{children}</RNText>}
+      {children != null && <RNText style={[textStyle('label'), { fontFamily: fontFamily.native.sansSemiBold, color: fg, fontSize: size === 'sm' ? 15 : 16 }]}>{children}</RNText>}
     </Pressable>
   );
 }
@@ -198,7 +200,7 @@ export function HostRow({ name, user, hostname, port, state = 'idle', latencyMs,
         <Text variant="label" numberOfLines={1}>{name}</Text>
         <Text variant="code" muted numberOfLines={1}>{formatAddress({ user, hostname, port })}</Text>
       </View>
-      <Text variant="code" muted>{state === 'connected' ? formatLatency(latencyMs) : connectionLabel[state]}</Text>
+      {state !== 'idle' && <Text variant="code" muted>{state === 'connected' ? formatLatency(latencyMs) : connectionLabel[state]}</Text>}
     </Pressable>
   );
 }
@@ -296,7 +298,7 @@ export function Delayed({ active, children }: { active: boolean; children: React
 }
 
 const s = StyleSheet.create({
-  btn: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: space[2], borderRadius: radius.md, minWidth: control.minTouchTarget },
+  btn: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: space[2], borderRadius: radius.lg, minWidth: control.minTouchTarget },
   input: { height: control.touch.md, paddingHorizontal: space[3], borderRadius: radius.md, borderWidth: 1 },
   card: { borderWidth: 1, borderRadius: radius.lg, padding: space[4] },
   overlay: { flex: 1, justifyContent: 'center', padding: space[6] },
