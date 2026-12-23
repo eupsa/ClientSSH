@@ -2,14 +2,14 @@
 // Mesma API de props do pacote web. Metro resolve este arquivo pela condição "react-native".
 import React, { createContext, useContext, useEffect, useState, type ReactNode } from 'react';
 import {
-  AccessibilityInfo, ActivityIndicator, Pressable, StyleSheet, Text as RNText, TextInput, View, useColorScheme,
+  AccessibilityInfo, ActivityIndicator, Modal, Pressable, StyleSheet, Text as RNText, TextInput, View, useColorScheme,
   type StyleProp, type TextStyle, type ViewStyle,
 } from 'react-native';
-import { control, fontFamily, radius, space, themes, typography, type ThemeColors, type ThemeName, type TextVariant } from '../tokens';
+import { control, fontFamily, palette, radius, space, themes, typography, type ThemeColors, type ThemeName, type TextVariant } from '../tokens';
 import {
   BRAILLE_FRAMES, HANDSHAKE_STEPS, asciiBar, clampPercent, connectionLabel, formatAddress, formatLatency,
   useBlink, useDelayedVisible, useFrame, useTyping,
-  type ButtonBaseProps, type ConnectionState, type EmptyStateBaseProps, type HostRowBaseProps, type InputBaseProps,
+  type ButtonBaseProps, type ConnectionState, type DialogBaseProps, type EmptyStateBaseProps, type HostRowBaseProps, type InputBaseProps,
 } from '../core';
 
 export * from '../tokens';
@@ -62,7 +62,9 @@ function fontFor(v: TextVariant): string {
 export function textStyle(v: TextVariant): TextStyle {
   const t = typography[v];
   // No RN o peso vem do arquivo da fonte; não setar fontWeight evita fallback para a fonte do sistema.
-  return { fontFamily: fontFor(v), fontSize: t.size, lineHeight: t.lineHeight };
+  // No toque a tela fica mais longe que no desktop e os textos pequenos sobem 2px.
+  const up = t.size < 16 ? 2 : 0;
+  return { fontFamily: fontFor(v), fontSize: t.size + up, lineHeight: t.lineHeight + up };
 }
 
 /* ---------- Primitivos ---------- */
@@ -100,7 +102,7 @@ export function Button({ variant = 'secondary', size = 'md', loading, disabled, 
         s.btn,
         { height: control.touch[size], paddingHorizontal: size === 'sm' ? space[3] : space[4] },
         variant === 'primary' && { backgroundColor: colors.inverseBg },
-        variant === 'secondary' && { borderColor: colors.borderStrong, borderWidth: 1 },
+        variant === 'secondary' && { backgroundColor: colors.border },
         variant === 'danger' && { borderColor: colors.error, borderWidth: 1 },
         pressed && !off && { opacity: 0.7 },
         off && { opacity: 0.4 },
@@ -108,13 +110,13 @@ export function Button({ variant = 'secondary', size = 'md', loading, disabled, 
       ]}
     >
       {loading ? <ActivityIndicator size="small" color={fg} /> : icon}
-      {children != null && <RNText style={[textStyle('label'), { color: fg, fontSize: size === 'lg' ? 16 : 15 }]}>{children}</RNText>}
+      {children != null && <RNText style={[textStyle('label'), { fontFamily: fontFamily.native.sansSemiBold, color: fg, fontSize: size === 'sm' ? 15 : 16 }]}>{children}</RNText>}
     </Pressable>
   );
 }
 
 export interface InputProps extends InputBaseProps { autoFocus?: boolean; onSubmit?: () => void }
-export function Input({ label, hint, error, mono, value, placeholder, secure, disabled, onChangeText, autoFocus, onSubmit }: InputProps) {
+export function Input({ label, hint, error, mono, value, placeholder, secure, disabled, onChangeText, onBlur, keyboardType, autoFocus, onSubmit }: InputProps) {
   const { colors } = useTheme();
   const [focused, setFocused] = useState(false);
   return (
@@ -134,7 +136,8 @@ export function Input({ label, hint, error, mono, value, placeholder, secure, di
         onChangeText={onChangeText}
         onSubmitEditing={onSubmit}
         onFocus={() => setFocused(true)}
-        onBlur={() => setFocused(false)}
+        onBlur={() => { setFocused(false); onBlur?.(); }}
+        keyboardType={keyboardType === 'numeric' ? 'number-pad' : 'default'}
         style={[
           s.input,
           textStyle(mono ? 'mono' : 'body'),
@@ -144,6 +147,26 @@ export function Input({ label, hint, error, mono, value, placeholder, secure, di
       />
       {(error || hint) && <Text variant="caption" style={error ? { color: colors.error } : { color: colors.textMuted }}>{error ?? hint}</Text>}
     </View>
+  );
+}
+
+export function Dialog({ open, title, description, confirmLabel, cancelLabel, destructive, onConfirm, onCancel }: DialogBaseProps) {
+  const { colors } = useTheme();
+  const reduce = useReducedMotion();
+  return (
+    <Modal visible={open} transparent statusBarTranslucent animationType={reduce ? 'none' : 'fade'} onRequestClose={onCancel}>
+      <View style={s.overlay}>
+        <Pressable accessible={false} onPress={onCancel} style={s.scrim} />
+        <View accessibilityViewIsModal style={[s.card, s.dialog, { backgroundColor: colors.elevated, borderColor: colors.border }]}>
+          <Text variant="heading">{title}</Text>
+          {description && <Text muted>{description}</Text>}
+          <View style={s.actions}>
+            <Button variant="ghost" onPress={onCancel}>{cancelLabel}</Button>
+            <Button variant={destructive ? 'danger' : 'primary'} onPress={onConfirm}>{confirmLabel}</Button>
+          </View>
+        </View>
+      </View>
+    </Modal>
   );
 }
 
@@ -177,7 +200,7 @@ export function HostRow({ name, user, hostname, port, state = 'idle', latencyMs,
         <Text variant="label" numberOfLines={1}>{name}</Text>
         <Text variant="code" muted numberOfLines={1}>{formatAddress({ user, hostname, port })}</Text>
       </View>
-      <Text variant="code" muted>{state === 'connected' ? formatLatency(latencyMs) : connectionLabel[state]}</Text>
+      {state !== 'idle' && <Text variant="code" muted>{state === 'connected' ? formatLatency(latencyMs) : connectionLabel[state]}</Text>}
     </Pressable>
   );
 }
@@ -275,9 +298,13 @@ export function Delayed({ active, children }: { active: boolean; children: React
 }
 
 const s = StyleSheet.create({
-  btn: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: space[2], borderRadius: radius.md, minWidth: control.minTouchTarget },
+  btn: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: space[2], borderRadius: radius.lg, minWidth: control.minTouchTarget },
   input: { height: control.touch.md, paddingHorizontal: space[3], borderRadius: radius.md, borderWidth: 1 },
   card: { borderWidth: 1, borderRadius: radius.lg, padding: space[4] },
+  overlay: { flex: 1, justifyContent: 'center', padding: space[6] },
+  scrim: { position: 'absolute', top: 0, right: 0, bottom: 0, left: 0, backgroundColor: palette.terminalBlack, opacity: 0.7 },
+  dialog: { gap: space[3] },
+  actions: { flexDirection: 'row', justifyContent: 'flex-end', gap: space[2] },
   dot: { width: 8, height: 8, borderRadius: 4 },
   host: { flexDirection: 'row', alignItems: 'center', gap: space[3], minHeight: control.minTouchTarget, paddingHorizontal: space[4], paddingVertical: space[2], borderRadius: radius.md },
 });

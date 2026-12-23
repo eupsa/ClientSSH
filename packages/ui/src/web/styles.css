@@ -81,6 +81,13 @@
 .cssh-input[aria-invalid='true'] { border-color: var(--cssh-error); }
 .cssh-field-error { color: var(--cssh-error); font: 400 12px/16px var(--cssh-font-sans); }
 
+/* Dialog */
+.cssh-dialog { padding: 0; max-width: 420px; border-radius: var(--cssh-r-lg); border: 1px solid var(--cssh-border); background: var(--cssh-elevated); color: var(--cssh-text); }
+.cssh-dialog::backdrop { background: rgb(10 10 10 / .7); }
+.cssh-dialog-body { display: grid; gap: 12px; padding: 16px; }
+.cssh-dialog-body > * { margin: 0; }
+.cssh-dialog-actions { display: flex; justify-content: flex-end; gap: 8px; }
+
 /* Card e listas */
 .cssh-card { background: var(--cssh-surface); border: 1px solid var(--cssh-border); border-radius: var(--cssh-r-lg); padding: 16px; }
 .cssh-host { display: grid; grid-template-columns: 8px 1fr auto; align-items: center; gap: 12px; padding: 8px 12px;
